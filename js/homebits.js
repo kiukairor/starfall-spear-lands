@@ -6,12 +6,14 @@
 const HBITS = [
   // the lane at the station's side door
   ['front', 517.00, 348.83, 1.571, 5.6, 1, 3], ['front', 517.00, 338.49, 1.571, 5.0, 0, 2], ['front', 517.00, 365.74, 1.571, 4.0, 2, 4],
+  // inside the station, along the wall with the side door and the one across the hall
+  ['front', 539.42, 356.00, 1.571, 5.8, 0, 2], ['front', 539.42, 340.00, 1.571, 5.8, 1, 3], ['front', 610.58, 356.00, -1.571, 5.8, 1, 0], ['front', 610.58, 340.00, -1.571, 5.8, 2, 4],
   // the market square
-  ['front', 351.89, 389.74, 0.062, 5.6, 0, 2], ['front', 362.32, 389.08, 0.062, 5.0, 1, 4], ['front', 344.00, 420.02, 1.571, 5.4, 2, 3], ['front', 359.03, 457.93, 3.141, 5.6, 0, 6], ['front', 390.69, 460.45, 0.048, 5.6, 1, 7], ['front', 433.85, 478.14, 1.953, 5.6, 2, 1], ['bikes', 367.29, 457.93, 3.141], ['charge', 436.00, 413.54, -1.571],
+  ['front', 351.34, 389.77, 0.062, 5.6, 0, 2], ['front', 362.32, 389.08, 0.062, 5.0, 1, 4], ['front', 344.00, 420.02, 1.571, 5.4, 2, 3], ['front', 359.03, 457.93, 3.141, 5.6, 0, 6], ['front', 386.28, 460.66, 0.048, 5.6, 1, 7], ['front', 433.85, 478.14, 1.953, 5.6, 2, 1], ['bikes', 367.29, 457.93, 3.141], ['charge', 436.00, 421.50, -1.573],
   // the yard of the kiln
   ['front', 732.60, 460.53, -0.300, 5.6, 0, 0], ['front', 744.25, 483.24, -1.871, 5.2, 1, 8], ['front', 701.12, 526.17, -1.862, 5.0, 2, 6], ['bikes', 746.63, 475.54, -1.870],
   // the wide street at the ball court
-  ['front', 687.65, 278.99, 2.415, 5.8, 1, 4], ['front', 707.04, 296.24, 2.415, 4.0, 2, 2], ['front', 740.92, 282.50, -2.297, 4.8, 0, 1], ['front', 717.55, 308.56, -2.297, 3.4, 1, 6], ['front', 709.95, 253.27, -2.324, 3.6, 0, 7], ['front', 745.72, 290.50, -0.727, 5.4, 2, 8], ['bikes', 727.06, 314.04, 2.415], ['charge', 730.09, 246.04, -0.725],
+  ['front', 687.65, 278.99, 2.415, 5.8, 1, 4], ['front', 707.04, 296.24, 2.415, 4.0, 2, 2], ['front', 740.92, 282.50, -2.297, 4.8, 0, 1], ['front', 717.55, 308.56, -2.297, 3.4, 1, 6], ['front', 709.95, 253.27, -2.324, 3.6, 0, 7], ['front', 745.72, 290.50, -0.727, 5.4, 2, 8], ['bikes', 723.43, 310.82, 2.415], ['charge', 730.09, 246.04, -0.725],
   // the street that ends at the raised bridge
   ['front', 616.14, 188.82, -0.713, 4.1, 2, 6], ['front', 622.46, 191.00, 0.000, 4.3, 0, 1], ['front', 640.68, 195.76, -2.511, 5.4, 1, 4], ['front', 650.16, 188.84, -2.511, 4.0, 2, 2], ['front', 655.80, 179.65, -1.925, 4.2, 0, 0], ['bikes', 638.00, 204.67, -1.571],
   // the streets down to the quay: steep, so the shops are narrow
@@ -39,6 +41,13 @@ function bitsTurn(first) { // what the light of today has reached stands there; 
 }
 function bitsSolid(q) { const n = LAND.n, H = (n - 1) / EARTH.S, r = 4.5, c = Math.cos(q.h), s = Math.sin(q.h), hx = q.w / 2, hz = q.deep / 2, X = q.x + s * hz, Z = q.z + c * hz; for (let j = Math.floor((Z - r) * H); j <= (Z + r) * H; j++) for (let i = Math.floor((X - r) * H); i <= (X + r) * H; i++) { const x = i / H - X, z = j / H - Z, a = Math.abs(c * x - s * z) - hx, b = Math.abs(s * x + c * z) - hz, d = Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0), k = j * n + i; if (-d > LAND.d[k]) LAND.d[k] = -d; } }
 function bitOver(x, z) { if (!HBI.L) return false; for (const q of HBI.L) { if (!q.on) continue; const dx = x - q.x, dz = z - q.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const c = Math.cos(q.h), s = Math.sin(q.h), v = s * dx + c * dz; if (Math.abs(c * dx - s * dz) < q.w / 2 + 0.35 && v > -0.4 && v < q.deep + 0.45) return true; } return false; }
-{ const was = buildEarth; buildEarth = function () { const r = was.apply(this, arguments); bitsBuild(); return r; }; }
-{ const was = homeStep; homeStep = function () { const r = was.apply(this, arguments); if (HBI.g && HBI.world !== R.world) bitsDrop(); if (HBI.g) { bitsTurn(); lsbStep(HBI.g, R.camera); } return r; }; }
+// A row of four lamps in the passage from the lane into the station's hall, warm white, each under a small dark shade. They are there once the station is home; their light on stone and floor is reckoned with that of the hall (EARTH_LAMPS, js/earthlook.js).
+const HBR = { mesh: null, world: null };
+function bitsRow() {
+  const y = EARTH_HALL.y, lite = GFX.quality === 'light', C = (r0, r1, h, at, n, col, open) => { const g = new THREE.CylinderGeometry(r1, r0, h, n, 1, !!open); g.translate(0, at, 0); return [g, col]; }, D = [0.012, 0.013, 0.015], one = [C(0.022, 0.022, 0.24, 3.29, 4, D, true), C(0.27, 0.07, 0.18, 3.10, lite ? 8 : 14, D), [new THREE.SphereGeometry(0.15, lite ? 8 : 14, lite ? 6 : 10).translate(0, 2.99, 0), [3.3, 2.85, 2.35]]], G = [];
+  for (let i = 0; i < 4; i++) for (const [g0, col] of one) { const g = g0.clone(); g.translate(530.4 + i * 2.6, y, 349); g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).map((_, k) => col[k % 3]), 3)); G.push(g); }
+  const m = track(new THREE.MeshBasicMaterial({ vertexColors: true })); m.defines = { NO_HILL: '' }; const o = HBR.mesh = new THREE.Mesh(track(THREE.BufferGeometryUtils.mergeBufferGeometries(G)), m); o.visible = false; o.frustumCulled = false; /* its height is its own: the hill is not added */ o.matrixAutoUpdate = false; HBR.world = R.world; R.world.add(o);
+}
+{ const was = buildEarth; buildEarth = function () { const r = was.apply(this, arguments); bitsRow(); bitsBuild(); return r; }; }
+{ const was = homeStep; homeStep = function () { const r = was.apply(this, arguments); if (HBR.world === R.world) { const c = R.camera.position; HBR.mesh.visible = c.x > 505 && c.x < 645 && c.z > 290 && c.z < 420 && !!homeHas(2, 535, 349) && dawnK() < 0.9; } if (HBI.g && HBI.world !== R.world) bitsDrop(); if (HBI.g) { bitsTurn(); lsbStep(HBI.g, R.camera); } return r; }; }
 { const was = homeThing; homeThing = function (q) { return bitOver(q.x, q.z) ? null : was(q); }; }

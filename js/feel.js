@@ -39,7 +39,7 @@ function updateFeel(dt) {
   if (G.focusT > 0) { G.focusT -= dt; if (G.focusT <= 0) sfx('unfocus'); }
   G.counterT = Math.max(0, (G.counterT || 0) - dt);
   p.bufAtk = Math.max(0, (p.bufAtk || 0) - dt);
-  if (p.bufDash > 0) { p.bufDash -= dt; if (p.dashCd <= 0) { p.bufDash = 0; dash(); } }
+  if (p.bufDash > 0) { p.bufDash -= dt; if (p.dashCd <= 0 && !inAir(p)) { p.bufDash = 0; dash(); } }
   if (G.bossDoneT > 0) { G.bossDoneT -= dt; if (G.bossDoneT <= 0) { if (currentStep().boss === 'scrap_titan') harrowFalls(completeStep); else completeStep(); } } // the story waits for the boss to finish falling
   G.combatT = Math.max(0, (G.combatT || 0) - dt);
   for (const e of G.enemies) if (!e.dead && e.spawnT <= 0 && dist(e.x, e.y, p.x, p.y) < 340 && !e.fleeT) { G.combatT = 2.5; break; }

@@ -103,7 +103,7 @@ function lakeTalk(id) {
 
 function updateWater(p, zone, dt) {
   const was = p.depth, moving = held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright');
-  p.dive = p.dive || 0; p.depth = waterDepthAt(p.x, p.y, zone); const deep = p.depth >= SWIM_DEPTH;
+  p.dive = p.dive || 0; p.depth = inAir(p) ? 0 : waterDepthAt(p.x, p.y, zone); const deep = p.depth >= SWIM_DEPTH;
   if (was < 0.15 && p.depth >= 0.15) { burst(p.x, p.y, '#bfe8ff', 14, 0.1); sfx('splash'); }
   if (p.depth > 0.1 && p.dive < 0.3 && (p.splashT -= dt) <= 0 && moving) { p.splashT = 0.22; puff(p.x, p.y, '#dff4ff', 0.02); R.rings.push({ x: p.x, y: p.y, r: 4, max: 34, life: 0.5, color: '#bfe8ff' }); }
   DV.rest = Math.max(0, DV.rest - dt); DV.strokeCd = Math.max(0, DV.strokeCd - dt);

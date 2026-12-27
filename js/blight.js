@@ -226,7 +226,7 @@ function blClimbStart() {
 }
 function blHands(dt) { // what js/game.js does for a free hero, while the fight holds them
   const p = G.player, w = currentWeapon(); p.dashCd -= dt; p.atkCd -= dt; p.invuln -= dt; p.kbx = p.kby = 0; if (p.dashT > 0) p.dashT -= dt; G.shieldT = Math.max(0, G.shieldT - dt); if (G.healT > 0) { G.healT -= dt; p.hp = Math.min(maxHp(), p.hp + (GADGETS.nano_heal.heal / GADGETS.nano_heal.duration) * dt); } watchKits(p); mendHero(p, dt);
-  if (!unarmed() && (held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0) startAttack(p, w); if (p.atkT >= 0) { p.atkT += dt; if (p.atkT > attackDuration(w)) { p.atkT = -1; p.comboAt = G.time; p.fin = false; } }
+  if (!unarmed() && (strikeHeld() || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0) startAttack(p, w); if (p.atkT >= 0) { p.atkT += dt; if (p.atkT > attackDuration(w)) { p.atkT = -1; p.comboAt = G.time; p.fin = false; } }
 }
 const blKeys = () => ({ fwd: (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0), side: (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0) });
 function blClimbHold(dt) {
@@ -260,7 +260,7 @@ function blHeartHold(dt) {
   const goal = next || { x: 0, d: 1.9 }; if (K.fwd > 0 && !K.side) { const gx = goal.x - H.x, gd = H.d - goal.d, g = Math.hypot(gx, gd); if (g > 0.15 && (calm || gd > 0)) { mx = gx / g; md = Math.max(calm ? -1 : 0, gd / g); } else if (g <= 0.15) { mx = 0; md = next ? 0 : 0; } } // forwards is always towards the light
   H.push = Math.max(0, (H.push || 0) - dt * 2); if (H.push > 0) { mx = 0; md = -1; v = H.push * 7 * (calm ? 0.4 : 1); } H.x = clamp(H.x + mx * v * dt, -7, 7); H.d = clamp(H.d - md * v * dt, 1.8, 40); H.v = Math.hypot(mx, md) * v; if (H.v > 0.2 && !(H.push > 0)) p.angle = lerpAngle(p.angle, B.side + Math.PI + Math.atan2(mx, md) * 1, 0.2);
   const safe = H.lights.some((l, i) => i <= H.got && Math.hypot(l.x - H.x, l.d - H.d) < R0 + 0.1); H.safe = safe; if (next && Math.hypot(next.x - H.x, next.d - H.d) < R0 * 0.8) { H.got++; next.k = 1; p.hp = Math.min(maxHp(), p.hp + maxHp() * 0.2); blFx('colour', next, H.got); if (H.got === 5) { H.wave = null; blFx('stopped'); } }
-  if (H.got < 5) { H.beat += dt; const P = blv('beat'); H.pull = clamp((H.beat - P + 0.9) / 0.9, 0, 1); if (H.beat > P) { H.beat = 0; H.wave = { r: 0 }; blFx('beat'); } if (H.wave) { const w = H.wave, was = w.r; w.r += dt * 15; const me = Math.hypot(H.x, H.d); if (was < me && w.r >= me && !safe && p.dashT <= 0) { H.push = 1; H.dim = 1; if (!calm) blHurt(24, p.x / PX - B.f.x, p.y / PX - B.f.z); p.kbx = p.kby = 0; blFx('washed'); } if (w.r > 46) H.wave = null; } }
+  if (H.got < 5) { H.beat += dt; const P = blv('beat'); H.pull = clamp((H.beat - P + 0.9) / 0.9, 0, 1); if (H.beat > P) { H.beat = 0; H.wave = { r: 0 }; blFx('beat'); } if (H.wave) { const w = H.wave, was = w.r; w.r += dt * 15; const me = Math.hypot(H.x, H.d); if (was < me && w.r >= me && !safe && p.dashT <= 0 && !hopWave(p)) { H.push = 1; H.dim = 1; if (!calm) blHurt(24, p.x / PX - B.f.x, p.y / PX - B.f.z); p.kbx = p.kby = 0; blFx('washed'); } if (w.r > 46) H.wave = null; } }
   else { H.pull = damp(H.pull || 0, 0, 2, dt); H.still += dt; if (H.d < 4.4) { H.near += dt; const s = p.atkT >= 0 && p.swingId !== B.swing; if (s || H.near > (calm ? 5 : 14) || unarmed() && H.near > 1.5) { B.swing = p.swingId; blTheBlow(); } } }
   if (H.got < 5) B.swing = p.swingId || B.swing; H.dim = Math.max(0, (H.dim || 0) - dt * 0.6); blHeartPut(H);
 }

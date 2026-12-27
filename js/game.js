@@ -108,8 +108,9 @@ function resolveCollision(ent) {
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) {
       const dx = ent.x - c.x, dy = ent.y - c.y;
-      const d = Math.hypot(dx, dy), min = c.r + ent.r;
+      const d = Math.hypot(dx, dy); let min = c.r + ent.r;
       if (d < min && d > 0.001) {
+        if (ent === G.player) { if (hopOver(ent, c)) continue; min = hopPush(d, min); } // js/jump.js: over it, or standing on it
         ent.x = c.x + (dx / d) * min;
         ent.y = c.y + (dy / d) * min;
       }
@@ -376,8 +377,9 @@ function onKeyPress(k, printed = k) {
   else if (k === 'h') drinkPotion();
   else if (k === 'f') useGadget();
   else if (k === 't') cycleGadget();
-  else if (k === 'shift') { if (lwQuiet()) return; if (G.player.dashCd > 0) G.player.bufDash = FEEL.buffer; else dash(); }
-  else if (k === ' ') { if (!moonHop()) G.player.bufAtk = FEEL.buffer; }
+  else if (k === 'shift') { if (lwQuiet()) return; if (G.player.dashCd > 0 || inAir(G.player)) G.player.bufDash = FEEL.buffer; else dash(); }
+  else if (k === jumpKey()) jumpPress(); // js/jump.js
+  else if (k === strikeKey()) { if (!moonHop()) G.player.bufAtk = FEEL.buffer; }
   else if (k === 'c') cycleCamera();
   else if (k === 'v') toggleSneak();
   else if (k === 'n') toggleMap();
@@ -795,7 +797,7 @@ function updatePlayer(dt) {
   let speed = PLAYER.speed;
   p.hazardT -= dt;
   for (const h of zone.hazards) {
-    if (h.kind === 'lava' && p.hazardT <= 0 && dist(p.x, p.y, h.x, h.y) < h.r) { p.hazardT = 0.5; hurtPlayer(8, h.x, h.y); }
+    if (h.kind === 'lava' && p.hazardT <= 0 && !hopClear(p, JUMP.pool) && dist(p.x, p.y, h.x, h.y) < h.r) { p.hazardT = 0.5; hurtPlayer(8, h.x, h.y); }
   }
   updateWater(p, zone, dt);
   speed *= 1 - (underWater() ? 0.42 : 0.55) * Math.min(1, p.depth / SWIM_DEPTH); if (DV.ride) speed = 0;
@@ -806,12 +808,11 @@ function updatePlayer(dt) {
   p.dashCd -= dt;
   if (p.dashT > 0) {
     p.dashT -= dt;
-    p.x += p.dashX * PLAYER.dashSpeed * dt;
-    p.y += p.dashY * PLAYER.dashSpeed * dt;
+    const way = PLAYER.dashSpeed * dt, n = Math.ceil(way / (0.3 * PX)); // in pieces of at most 0.3 m: at 20 pictures a second a roll went through a bench
+    for (let i = 0; i < n; i++) { if (i) resolveCollision(p); p.x += p.dashX * way / n; p.y += p.dashY * way / n; }
   } else {
     const slow = busy ? 0.55 : p.atkT >= 0 ? 0.8 : 1;
-    p.x += mx * speed * slow * dt;
-    p.y += my * speed * slow * dt;
+    hopMove(p, mx * speed * slow, my * speed * slow, dt); // js/jump.js: on the ground at once, in the air with some weight
   }
   p.x += p.kbx * dt; p.y += p.kby * dt;
   const damp = Math.pow(0.001, dt);
@@ -822,7 +823,7 @@ function updatePlayer(dt) {
   p.recoil = Math.max(0, p.recoil - dt * 6);
   updateAimHeat(dt);
   if (unarmed() && !G.grabbed) { if (p.bufAtk > 0) { p.bufAtk = 0; if (!matchOn() && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH && !matchOn()) whistle(true); } } // no weapon: a click sends your friends (js/friends.js)
-  else if (!MN.carry && (held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH && !matchOn()) startAttack(p, w);
+  else if (!MN.carry && (strikeHeld() || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH && !matchOn()) startAttack(p, w);
   if (p.atkT >= 0) {
     p.atkT += dt;
     if (p.atkT > attackDuration(w)) { p.atkT = -1; p.comboAt = G.time; p.fin = false; }
