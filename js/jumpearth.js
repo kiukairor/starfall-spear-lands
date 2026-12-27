@@ -5,7 +5,7 @@
 //   LOWS.cut     the field of the ground without the low boxes. Only for the hero, and only while their feet are off the ground; walls, water, cracks and holes stay in it, so nothing leads out of the town
 // Everything here is a box with a turn: { x, y (pixels), jump: { rect, top, g, nu, nv, hx, hz, cos, sin } }.
 
-const LOWS = { world: null, box: [], near: [], own: new WeakMap(), at: [1e9, 1e9], t: 0, cut: null, ease: 0, x0: 0, y0: 0, car: null, out: null, nod: 0, nodV: 0, tip: 0, tipV: 0, dip: 0, dipV: 0, honk: {} };
+const LOWS = { world: null, box: [], near: [], own: new WeakMap(), at: [1e9, 1e9], t: 0, cut: null, ease: 0, x0: 0, y0: 0, car: null, out: null, inn: 0, nod: 0, nodV: 0, tip: 0, tipV: 0, dip: 0, dipV: 0, honk: {} };
 const lowsOn = () => LOWS.world !== null && LOWS.world === R.world && onEarth();
 const lowBox = (x, z, cos, sin, [hx, hz, nu, nv, top, g, sharp], o) => Object.assign({ x: x * PX, y: z * PX, r: Math.hypot(hx, hz) * PX, low: [o.what, 1], jump: { rect: true, top, g, nu, nv, hx, hz, cos, sin, sharp: !!sharp } }, o);
 function lowOf(q, x, z, cos, sin, T, o) { let b = LOWS.own.get(q); if (!b || b.row !== T) { b = lowBox(x, z, cos, sin, T, o); b.row = T; if (o.car) { b.jump.round = true; b.jump.sway = (u, v) => (LOWS.car === q ? LOWS.nod * u - LOWS.tip * v - LOWS.dip : 0); } LOWS.own.set(q, b); } b.x = x * PX; b.y = z * PX; b.jump.cos = cos; b.jump.sin = sin; return b; } // always the same box for the same thing: js/jump.js remembers what one stands on
@@ -53,9 +53,10 @@ function lowsStop(p) { // the side of a car, the back of a bench: what is higher
 }
 // Feet on the street in the middle of a parked car: a film began while you stood on it. Its round solids do not push somebody who is that deep inside. Out by the nearest side with room.
 function lowsOut(p) {
-  for (const q of LOWS.near) { if (!q.car || q.drives || Math.abs(q.x - p.x) > q.r || Math.abs(q.y - p.y) > q.r) continue; const J = q.jump, X = (p.x - q.x) / PX, Y = (p.y - q.y) / PX, u = X * J.cos + Y * J.sin, v = -X * J.sin + Y * J.cos; if (Math.abs(u) > J.hx - 0.1 || Math.abs(v) > J.hz - 0.1) continue; const G0 = LOWS.out && LOWS.out.car === q.car && G.time - LOWS.out.t < 0.2 ? LOWS.out : null;
+  let deep = false; for (const q of LOWS.near) { if (!q.car || q.drives || Math.abs(q.x - p.x) > q.r || Math.abs(q.y - p.y) > q.r) continue; const J = q.jump, X = (p.x - q.x) / PX, Y = (p.y - q.y) / PX, u = X * J.cos + Y * J.sin, v = -X * J.sin + Y * J.cos; if (Math.abs(u) > J.hx - 0.1 || Math.abs(v) > J.hz - 0.1) continue; deep = true; if (p.dashT > 0 || (LOWS.inn += HOP.dt) < 0.15) return; /* a roll that brushes a corner is the business of the round solids, as ever */ const G0 = LOWS.out && LOWS.out.car === q.car && G.time - LOWS.out.t < 0.2 ? LOWS.out : null;
     let best = null, d = 1e9; for (const [a, c] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const far = a ? J.hx - a * u : J.hz - c * v, x = p.x + (a * J.cos - c * J.sin) * (far + 0.45) * PX, y = p.y + (a * J.sin + c * J.cos) * (far + 0.45) * PX; if (G0 && (G0.side[0] !== a || G0.side[1] !== c)) continue; if (far < d && landD(x / PX, y / PX) < 0 && !blockedAt(x, y, 8)) { d = far; best = [a, c]; } }
     if (best) { LOWS.out = { car: q.car, t: G.time, side: best }; /* once chosen, that side; and its own round solids let go meanwhile */ const [a, c] = best, s = Math.min(d + 0.05, 4 * HOP.dt) * PX; p.x += (a * J.cos - c * J.sin) * s; p.y += (a * J.sin + c * J.cos) * s; } return; }
+  if (!deep) LOWS.inn = 0;
 }
 function lowsStep(dt) { // before the hero moves
   if (!onEarth()) return; if (LOWS.world !== R.world) { if (!R.world || !LAND.layout || !LAND.layout.city) return; lowsBegin(); } const p = G.player; LOWS.t -= dt; LOWS.ease = Math.max(0, LOWS.ease - dt); if (LOWS.t < 0 || Math.hypot(p.x / PX - LOWS.at[0], p.y / PX - LOWS.at[1]) > 3) lowsNear(p); LOWS.x0 = p.x; LOWS.y0 = p.y;
