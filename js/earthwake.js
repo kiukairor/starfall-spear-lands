@@ -48,7 +48,7 @@ function wakePrograms() {
 }
 function wakeOver() { const E = EWAKE; E.dark = false; E.early = []; if (E.away && CROWD.world === R.world) CROWD.list = E.away.concat(CROWD.list); E.away = null; } // everybody shows
 const wakeSeen = () => { // who stands there at the first step, and the hero's companions (made for the fog of another world: they came one by one at the opening, 0.3 s each). Every object, not every surface once: a fine and a coarse body can wear the same one and need two programs
-  const Q = POCKET, was = Q.town; Q.town = []; for (const o of [...CV2.bodies.map(b => b.model), CV2.tops, ...CV2.coats, WV.root, BD.view, DG.view]) if (o) townAhead(o); const L = Q.town; Q.town = was; return L; };
+  const Q = POCKET, was = Q.town; Q.town = []; for (const o of [...CV2.bodies.map(b => b.model), CV2.tops, ...CV2.coats, WV.root, BD.view, DG.view, R.particleMesh]) if (o) townAhead(o); const L = Q.town; Q.town = was; return L; };
 const wakeFar = new Set([wakeAll, wakeGive, wakeRest, wakePrograms]); // steps of the dark that whoever leaves does not wait for: the game makes these programs one after the other (js/inside.js)
 // The film was left and not all is there. When the card has programs to make, the cover comes at once and stays until they are there. When it knows them all (a second landing, the end of the dark), only the rules have something to do: then the old picture stays,
 // and the cover comes only if that takes longer than 0.4 s (readyCover).
