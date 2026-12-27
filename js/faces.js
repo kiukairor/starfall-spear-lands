@@ -5,7 +5,7 @@
 //   facesStep()                                     once per picture, after everybody has been moved and before the picture is drawn
 //   A part (js/look-face.js: faceMake, js/look-body.js: bodyMake) has: meshes() as a list of now, on(), off(), step(dt, api), level(fine, step), free()
 // Distances in metres from the camera. file: its file is read. load: made. on: exchanged where one can see it, but no nearer than seen (whoever is late keeps the old one until one looks away). hid: exchanged while the person is outside the picture. off: back to the old one, a little earlier while nobody looks (so never to and fro at one place). drop: given back
-const FACES = { who: { awa: { head: 'awa', want: { low: 0.185, mid: 0.185, high: 0.185 } }, odile: { head: 'odile' }, marius: { head: 'marius' }, tosca: { head: 'tosca' }, sana: { head: 'sana' } }, file: 82, load: 60, on: 18, seen: 9, hid: 24, off: 26, drop: 72, hands: { light: 1, low: 1.2, mid: 1.2, high: 1.15 }, most: { light: 1, low: 2, mid: 2, high: 3 }, make: { light: 2, low: 2, mid: 2, high: 3 }, piece: 6, began: 0, gap: 0, usual: 20, list: new Map(), making: null, t: 0, waits: [], files: {}, lost: {}, ahead: [], use: true, log: [], cam: new THREE.Matrix4(), sees: new THREE.Frustum(), ball: new THREE.Sphere(new THREE.Vector3(), 0.7), p: new THREE.Vector3() };
+const FACES = { who: { awa: { head: 'awa', want: { low: 0.185, mid: 0.185, high: 0.185 } }, odile: { head: 'odile' }, marius: { head: 'marius' }, tosca: { head: 'tosca' }, sana: { head: 'sana' } }, cover: true, file: 82, load: 60, on: 18, seen: 9, hid: 24, off: 26, drop: 72, hands: { light: 1, low: 1.2, mid: 1.2, high: 1.15 }, most: { light: 1, low: 2, mid: 2, high: 3 }, make: { light: 2, low: 2, mid: 2, high: 3 }, piece: 6, began: 0, gap: 0, usual: 20, list: new Map(), making: null, t: 0, waits: [], files: {}, lost: {}, ahead: [], use: true, log: [], cam: new THREE.Matrix4(), sees: new THREE.Frustum(), ball: new THREE.Sphere(new THREE.Vector3(), 0.7), p: new THREE.Vector3() };
 FACES.api = {
   load: src => FACES.files[src] || (FACES.files[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(); s.onerror = () => { delete FACES.files[src]; s.remove(); const l = FACES.lost[src] = FACES.lost[src] || { n: 0, t: 0 }; l.n++; l.t = performance.now(); no(new Error('not there: ' + src)); }; document.head.appendChild(s); })),
   get level() { return GFX.quality; }, get lite() { return GFX.quality === 'light'; },
@@ -65,7 +65,20 @@ function facesWarmOne(q) { // true: everything is there
   } return true;
 }
 
-// Nothing of all this behind the cover of a landing: it would last longer by that, and whoever stands near is ready a few seconds later in any case.
+// ---------- Behind the cover of a landing ----------
+// A program takes the card a tenth to half a second, and some drivers show no picture meanwhile: so all of them are made while the cover is up (js/ready.js). A small group with every kind of surface a new head has, on nets of
+// one triangle (js/look-face.js: faceWarm), lies under the pavement and is drawn there with everything else that is new. It is kept: the card throws a program away as soon as nobody uses it any more.
+// Only for whoever stands near the place where one lands; for all others it is done on the way, one at a time while they are still far away (facesWarm). And not on Light: a landing may not last longer there.
+const facesNamed = id => GFX.quality === 'light' || !FACES.cover ? [] : Object.keys(FACES.who).filter(k => { const w = FACES.who[k]; if (!w.head || (w.world || 'earth') !== id || !facesMeasured(w.head) || facesLost(w.head)) return false; const f = typeof EARTH_FOLK === 'object' && EARTH_FOLK[k] && EARTH_FOLK[k].npc || typeof STRANDED === 'object' && STRANDED.folk[k]; let q = null; try { q = f && f.at && f.at(); } catch (e) { /* not placed yet */ } return !!q && Math.hypot(q.x - G.player.x / PX, q.z - G.player.y / PX) < FACES.file; }).map(k => FACES.who[k].head);
+function facesCover(id) {
+  const F = FACES, L = facesNamed(id); if (!L.length || !F.use || typeof faceWarm !== 'function' || READY.off) return; const t = performance.now(), key = GFX.quality + L.join(), g = F.kinds && F.kinds.key === key ? F.kinds.g : faceWarm(F.api, L);
+  F.kinds = { key, g, n: 0 }; g.position.set(G.player.x / PX, -4, G.player.y / PX); g.traverse(o => { o.frustumCulled = false; }); R.scene.add(g); F.log.push(['cover', Math.round(performance.now() - t)]);
+  // Not before the surroundings are painted that shining things mirror: they are part of a program's name, and every one would be made twice.
+  const scene = R.scene, show = () => { g.visible = !!scene.environment || LIGHT.on; if (!g.visible && g.parent === scene) requestAnimationFrame(show); }; show();
+}
+function facesCoverOver() { const g = FACES.kinds && FACES.kinds.g; if (g && g.parent) g.parent.remove(g); }
+// Away with it, too, when the cover has run out of time (then nothing of `last` is done any more) and when the next cover begins before this one is over: otherwise it stayed in the scene and was drawn on every world after that.
+{ const was = window.readyBegin; window.readyBegin = function (name, o = {}) { facesCoverOver(); const mine = facesNamed(name).length > 0, done = o.done; was(name, mine ? Object.assign({}, o, { done: () => { facesCoverOver(); if (done) done(); }, last: [...o.last || [], () => { const g = FACES.kinds && FACES.kinds.g; if (g && !g.visible) { g.visible = true; return 'again'; } facesCoverOver(); }] }) : o); if (mine) try { facesCover(name); } catch (e) { console.warn('faces, behind the cover', e); facesCoverOver(); } }; }
 
 // ---------- On, off, and given back ----------
 // The gate of js/ready.js holds back whatever is drawn for the first time in the first seconds after a landing until its program is there, up to four seconds: in the talk the fine skin came after the hat and the eyes that way, and somebody stood there without
