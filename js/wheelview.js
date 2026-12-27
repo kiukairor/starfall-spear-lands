@@ -116,7 +116,7 @@ function lensAlong(L, x, z, fx, fz, len, far, dt, y = 0, top = 99) {
   const up = clamp((len - L.d) * 0.62 + Math.max(0, Math.abs(a - L.a) - 0.3) * 2.5, 0, 4.6); L.up += first ? up : clamp((up - L.up) * Math.min(1, dt * 6), -9 * dt, 9 * dt); const q = [x + Math.cos(b + L.a) * L.d, z + Math.sin(b + L.a) * L.d], w = q.slice(); out(w, 0.2); const k = clamp((top + 0.8 - y - L.up) / 1.6, 0, 1); q[0] += (w[0] - q[0]) * k; q[1] += (w[1] - q[1]) * k; return q;
 }
 // Over the water: as soon as the boat goes under a bridge the lens goes down to the water behind it and looks through the same opening, and it stays down until it is through itself. From above, the stone would hide the boat.
-const waterWall = (x, z) => waterD(x, z) + 0.4;
+const waterWall = (x, z) => Math.max(waterD(x, z) + 0.4, boatStone(x, z) + 0.2);
 function underBridge(x, z, fx, fz, len, y) { // how far down from y
   let low = y; for (let s = -2; s <= len + 3; s += 1) { const b = earthBridgeAt(x + fx * s, z + fz * s); if (!b) continue; const dx = b[5] - b[3], dz = b[6] - b[4], t = clamp(((x + fx * s - b[3]) * dx + (z + fz * s - b[4]) * dz) / (dx * dx + dz * dz), 0, 1); low = Math.min(low, clamp(hillAt(b[3] + dx * t, b[4] + dz * t) * 0.8 - 0.9, 1, 1.5)); } return low - y;
 }
