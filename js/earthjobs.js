@@ -124,6 +124,8 @@ function herdHere() {
   const H = EJ.grazing && home ? EJ.grazing : new HerdRules(q.x + (home ? 0 : 3), q.z, home ? 0.4 : Math.atan2(g.z - q.z, g.x - q.x), landD); if (home && H !== EJ.grazing) H.cows.forEach(c => { const a = c.i * 2.4, r = 1.8 + (c.i % 5) * 1.15; c.x = q.x + Math.cos(a) * r; c.z = q.z + Math.sin(a) * r; c.a = a * 1.7; }); if (home) H.home = [q.x, q.z]; else if (S) H.lay(S); else herdStands(H); H.home0 = !!home; EJ.still = H; return H;
 }
 CROWD.fixed.push(() => { const H = herdHere(), L = []; for (const c of H.cows) L.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v, id: 'cow' + c.i }); return L; });
+// As long as they stand, whoever comes along passes them in the middle of the road, where no car drives, and nobody crosses over between them.
+{ const was = crowdCars; crowdCars = function () { const H = EJ.herd ? null : herdHere(); if (H && Math.hypot(H.cows[0].x - CROWD.hx, H.cows[0].z - CROWD.hz) < 90) for (const w of CROWD.list) if ((w.mode === 'walk' || w.mode === 'cross') && H.cows.some(c => Math.hypot(c.x - w.x, c.z - w.z) < 5.5)) { w.mode = 'walk'; w.pass = 2; } return was(); }; }
 
 // ---------- The match on the roof: two all, one minute, and then the next goal ----------
 // Five against five in a cage of wire on two wet roofs. The ball skids on the water and dies in the puddle on the centre spot.
