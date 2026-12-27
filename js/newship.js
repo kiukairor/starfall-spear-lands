@@ -46,17 +46,29 @@ function potLid(L, fine) {
 // Soot and scraped glaze, for the hull that nobody has mended yet and for the wreck.
 const shipSoot = (k, where = '0.7 * smoothstep(-0.9, -1.35, p.z) * smoothstep(-3.0, -1.4, p.z)') => Object.assign(s => {
   s.vertexShader = 'varying vec3 vIn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vIn = position;');
-  s.fragmentShader = 'varying vec3 vIn; float soH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float soN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(soH(i), soH(i + vec3(1, 0, 0)), f.x), mix(soH(i + vec3(0, 1, 0)), soH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(soH(i + vec3(0, 0, 1)), soH(i + vec3(1, 0, 1)), f.x), mix(soH(i + vec3(0, 1, 1)), soH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  s.fragmentShader = 'varying vec3 vIn; float soH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float soN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(soH(i), soH(i + vec3(1, 0, 0)), f.x), mix(soH(i + vec3(0, 1, 0)), soH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(soH(i + vec3(0, 0, 1)), soH(i + vec3(1, 0, 1)), f.x), mix(soH(i + vec3(0, 1, 1)), soH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }\n' + `float soRaw = 0.0, soHigh = 0.0;
+    #ifndef LITE
+    vec3 soCell(vec3 x) { vec3 i = floor(x), f = fract(x); float a = 8.0, b = 8.0, id = 0.0; for (int u = -1; u < 2; u++) for (int v = -1; v < 2; v++) for (int w = -1; w < 2; w++) { vec3 g = vec3(float(u), float(v), float(w)), k = i + g, o = vec3(soH(k), soH(k + 17.3), soH(k + 31.7)), r = g + o - f; float d = dot(r, r); if (d < a) { b = a; a = d; id = o.x; } else if (d < b) b = d; } return vec3(sqrt(a), sqrt(b), id); }
+    #endif\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     // It comes from where she broke and from the engines, runs backwards with the wind in long streaks, and thins out.
-    float soot; { vec3 p = vIn; float wind = soN(p * vec3(7.0, 9.0, 0.45) + 2.0) * 0.6, bits = 0.0, film = soN(p * vec3(1.5, 2.2, 0.5) + 3.0);
+    // From near it is a powder: its edge falls apart into specks. Where the heat was the glaze has a net of fine cracks with soot in them, and here and there a chip is off and the raw clay shows.
+    float soot; { vec3 p = vIn; float wind = soN(p * vec3(7.0, 9.0, 0.45) + 2.0) * 0.6, film = soN(p * vec3(1.5, 2.2, 0.5) + 3.0), grain = 0.0, crack = 0.0, near = 0.0, chip = 0.0;
+      float from = max(smoothstep(-2.1, -4.0, p.z), ${where});
       #ifndef LITE
-        wind += soN(p * vec3(21.0, 25.0, 0.9)) * 0.28 + soN(p * vec3(60.0, 60.0, 9.0)) * 0.12; float px = length(fwidth(p)) * 130.0; if (px < 1.0) bits = smoothstep(0.66, 0.84, soN(p * vec3(130.0, 130.0, 2.4))) * smoothstep(0.50, 0.78, soN(p * vec3(3.0, 4.0, 1.2) + 7.0)) * (1.0 - px); // hair scratches along the flight, in patches, only from near
+        wind += soN(p * vec3(21.0, 25.0, 0.9)) * 0.28 + soN(p * vec3(60.0, 60.0, 9.0)) * 0.12; float px = length(fwidth(p)); near = 1.0 - smoothstep(0.0012, 0.0045, px);
+        if (near > 0.0) { grain = (soN(p * vec3(95.0, 95.0, 40.0)) * 0.35 + soN(p * vec3(290.0, 290.0, 170.0)) * 0.35 + soN(p * vec3(700.0, 700.0, 520.0)) * 0.30 - 0.5) * near;
+          float heat = smoothstep(0.30, 0.85, from + 0.9 * (soN(p * vec3(2.6, 2.6, 1.6) + 11.0) - 0.5)); if (heat > 0.0) { vec3 q = p * 30.0; q += (vec3(soN(p * 13.0), soN(p * 13.0 + 5.0), soN(p * 13.0 + 9.0)) - 0.5) * 1.5; vec3 c = soCell(q); float w = max(0.010, px * 30.0 * 0.7); crack = (1.0 - smoothstep(w * 0.3, w * 1.7, c.y - c.x)) * min(1.0, 0.016 / w) * heat * near * (0.35 + 0.65 * c.z); float b = soN(p * 62.0 + 3.0) + 0.16 * soN(p * 210.0); chip = smoothstep(0.985, 1.0, b) * step(0.55, heat) * near; } }
       #else
         wind += 0.20;
       #endif
-      float from = max(smoothstep(-2.1, -4.0, p.z), ${where}); soot = smoothstep(0.30, 1.05, from * 1.05 + 0.16 * film + (wind - 0.5) * (0.5 + 0.9 * from * (1.0 - from) * 4.0 * 0.5));
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.16, 0.135, 0.12), soot * ${k.toFixed(2)}) * mix(vec3(1.0), vec3(0.90, 0.78, 0.64), 2.4 * soot * (1.0 - soot) * ${Math.min(1, k * 1.2).toFixed(2)}) * (1.0 - 0.35 * bits); }`)
-    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.95, soot);').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.clearcoat *= 1.0 - soot;');
+      soot = smoothstep(0.30, 1.05, from * 1.05 + 0.16 * film + (wind - 0.5) * (0.5 + 0.9 * from * (1.0 - from) * 4.0 * 0.5) + grain * 1.05 * smoothstep(0.02, 0.35, from)); soRaw = chip; soHigh = (soot * (0.6 + grain) * 0.0007 - chip * 0.0012 - crack * 0.0005) * near;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.47, 0.37, 0.27) * (0.85 + 0.5 * grain), chip);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.16, 0.135, 0.12) * (1.0 + 1.5 * grain), soot * ${k.toFixed(2)} * (1.0 - 0.45 * chip)) * mix(vec3(1.0), vec3(0.90, 0.78, 0.64), 2.4 * soot * (1.0 - soot) * ${Math.min(1, k * 1.2).toFixed(2)}) * mix(vec3(1.0), vec3(0.42, 0.35, 0.29), crack * 0.75); }`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.95, max(soot, soRaw));').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.clearcoat *= 1.0 - max(soot, soRaw);')
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      #ifndef LITE
+        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, normal), b = cross(normal, sx); float d = dot(sx, a); normal = normalize(abs(d) * normal - sign(d) * (dFdx(soHigh) * a + dFdy(soHigh) * b)); }
+      #endif`);
 }, { key: 'soot' + k }); // k: how black; where: 1 at the break, falling to 0 (on Haven: the old crack behind the cockpit)
 function makeNewShip(look, broken) { // the same shape as makeShipModel gives: a pad, and the ship on it as userData.ship
   const g = new THREE.Group(), ship = new THREE.Group(), L = newBody(broken ? 'broken' : look); mesh(cyl(4.6, 4.9, 0.16, 40), mat('#5c5f62', { rough: 0.9, tex: 'stone' }), 0, 0.08, 0, g).receiveShadow = true;
