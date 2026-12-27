@@ -83,7 +83,7 @@ function walkReach(up, fore, hand, to, out) {
 }
 const wrV = Array.from({ length: 4 }, () => new THREE.Vector3());
 // Which way the elbow goes when the hand is in the pocket: as near to the body as it can be without being more than `most` behind its middle (`mid`; seen from the side the arm looks pulled back otherwise), and never so far out that somebody seems to have the hands on the hips. Each arm for itself: how long it is and how high the pocket sits differs.
-const WALK_ELBOW = { most: 0.07, out: -0.55, back: -0.95 };
+const WALK_ELBOW = { most: 0.10, out: -0.55, back: -0.95 }; // 10 cm: chosen by eye. At 15 the arms look pulled back, at 5 everybody has the hands on the hips
 function walkElbow(up, fore, hand, to, side, front, mid, most, out) {
   const S = up.getWorldPosition(wrV[0]), E = fore.getWorldPosition(wrV[1]), W = hand.getWorldPosition(wrV[2]), a = S.distanceTo(E), b = E.distanceTo(W), t = wrV[3].copy(to).sub(S), d = clamp(t.length(), Math.abs(a - b) + 0.01, (a + b) * 0.995); t.normalize(); const c = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), h = a * Math.sqrt(1 - c * c);
   const at = S.addScaledVector(t, a * c).sub(mid).dot(front), F = E.copy(front).addScaledVector(t, -front.dot(t)), m = F.length() || 1; F.divideScalar(m); const k = clamp((-most - at) / Math.max(1e-4, h * m), WALK_ELBOW.back, WALK_ELBOW.out), L = W.copy(side).addScaledVector(t, -side.dot(t)); L.addScaledVector(F, -L.dot(F)).normalize();
