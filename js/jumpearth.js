@@ -50,6 +50,8 @@ function lowsMore(B) {
   const by = id => B.find(b => b.id === id), L = by('b16'), F = by('f0'), P = JUMP_EARTH.pool; if (L) { L.parts = LETTERS_OF(); L.what = 'tin'; L.jump.spot = lowSpots(L.jump, 0.8, 1.45, 0.05, 2); }
   for (const [id, x] of [['h0', 552], ['h1', 598]]) { const b = by(id); if (b) b.core = [x, 313.1, 7.2, 0.15]; } // the screen behind the counter
   { const q = LST_SOLID2[25], e = TOWER.edge, b = lowBox(575 + q[0], 371 + q[1], 1, 0, [e, e, 1, 1, TOWER.top, '0'], { id: 'b25', what: 'stone', street: true, hard: true, of: q, parts: [q], core: [q[0], q[1], 4.4, 4.4] }); b.jump.shape = (u, v) => { const m = Math.max(Math.abs(u), Math.abs(v)); return m > e + 0.15 ? 0 : m < TOWER.wall ? 9 : TOWER.top; }; b.jump.spot = (u, v) => { const m = Math.max(Math.abs(u), Math.abs(v)), w = 4.95, side = Math.abs(u) > Math.abs(v); return [side ? Math.sign(u) * w : clamp(u, -w, w), side ? clamp(v, -w, w) : Math.sign(v) * w, m - e]; }; B.push(b); }
+  // For the camera these were walls up to the roof (EARTH.tops, a point every metre): whoever stood on them looked through their own eyes. As high as they are, only where somebody can stand.
+  const T = EARTH.tops, N = EARTH.S + 1, low = (x, z, h) => { const k = Math.round(z) * N + Math.round(x), y = earthY(x, z) + h; if (T[k] > y) T[k] = y; }; if (T) { for (const x0 of [552, 598]) for (let x = x0 - 8; x <= x0 + 8; x++) for (const z of [314, 315]) low(x, z, 1.2); for (let z = 501; z <= 509; z++) for (let x = 493; x <= 500; x++) if (Math.hypot(x - 496.5, z - 504.75) > 1.9) low(x, z, 1); }
   LOWS.pool = null; if (F) { F.core = [496.5, 504.75, 1.0, 1.0]; F.jump.loose = true; if (P) LOWS.pool = F; }
 }
 // The big fountain: over the rim one stands in the water up to the knees, on its floor. No swimming: one walks slower, and one jump leads out again.
@@ -100,6 +102,10 @@ function wingStep() {
   J.shape = wingShape(J); J.spot = lowSpots(J, 0.5, 1.3, JUMP_SHIP[2]); b.solid = null; solidsNear(x * PX, z * PX, c => { if (c.tall && !b.solid && Math.hypot(c.x / PX - x, c.y / PX - z) < 0.5) b.solid = c; });
   Object.assign(LOWS, { ship: b, world: R.world, box: [b], near: [], at: [1e9, 1e9], t: 0, cut: new Map(), pool: null, car: null, out: null });
 }
+// For the camera the ship is a round tower without an end: with you on it, it looks past its real shape instead.
+{ const was = camHit; camHit = function (x, y, z) {
+  const S = LOWS.ship, p = G.player; if (!S || !S.solid || !(p.air || p.hop > 0.3) || !lowsOn()) return was(x, y, z); const c = S.solid, r = c.r; c.r = -100; let hit; try { hit = was(x, y, z); } finally { c.r = r; }
+  if (hit === 2 || Math.hypot(x - S.x / PX, z - S.y / PX) > 6) return hit; const h = jumpTopAt(S, x * PX, z * PX); return h > 0.3 && y < h + 0.2 && y > h - 0.7 ? 2 : hit; }; }
 // ---------- Whoever stands on the big letters for the first time ----------
 function lettersStep(dt) {
   const p = G.player, b = !p.air && p.hop > 0.6 && HOP.on, on = b && b.id === 'b16'; if (!on) { LOWS.say = 0; return; } if ((LOWS.say += dt) < 0.45 || LOWS.say > 9) return; LOWS.say = 99;
