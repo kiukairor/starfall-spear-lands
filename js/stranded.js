@@ -169,15 +169,29 @@ function strandSlate(f, m) { // a tablet at three per cent: a slim slate with ro
     const [g, back, p, light] = STRANDED.slate; f.slate = new THREE.Mesh(g, back); f.screen = new THREE.Mesh(p, light); f.slate.add(f.screen); m.add(f.slate); }
   f.screen.visible = Math.hypot(R.camera.position.x - f.pos.x, R.camera.position.z - f.pos.z) < 7; m.updateMatrixWorld(true); const k = f.k / (m.scale.x || 1), p = u.hands[0].getWorldPosition(stP), q = u.hands[1].getWorldPosition(stQ); f.slate.position.copy(m.worldToLocal(p.add(q).multiplyScalar(0.5))); f.slate.position.y += 0.05 * k; f.slate.position.z += 0.062 * k; f.slate.rotation.set(0.62, 0, 0); f.slate.scale.setScalar(k);
 }
-// Nobody close by is without a face (there are ten bodies of today on Balanced, six on Light). Whoever stands there for you gets their own body back from a passer-by whom nobody sees just now; and whoever comes nearer than 9 m without one gets that of the person farthest away (from 9.5 m on), who is a simple shape from then on.
+// Nobody close by is without a face (there are ten bodies of today on Balanced, six on Light). Whoever stands there for you gets their own body back from a passer-by whom nobody sees just now; and whoever comes nearer than 9 m without one gets that of somebody far away (from 9.5 m on), who is a simple shape from then on.
+// Whoever waits in one place (look0: they and nobody else) may get a stranger's body that way: then one of the same sex, about as old and with nearly the same skin, if there is one. They get their own as soon as it is there and nobody looks: behind the lens, more than 25 m from it, or while the cover is closed.
+const strandWrong = w => w.look0 !== undefined && !!w.body && w.body.today && w.body.lk !== w.look0, strandUnseen = w => READY.on && !READY.open || crowdBehind(w, 1) || crowdHidden(w.x, w.z, 25);
+const strandUnlike = (b, w) => { const q = TODAY_LOOKS[b.lk], o = TODAY_LOOKS[w.look0 ?? w.lk]; return (q.figure === o.figure ? 0 : 20) + (!q.old === !o.old ? 0 : 6) + Math.abs(q.tone - o.tone) + (b.w && b.w.look0 !== undefined ? 10 : 0); };
+function strandGive(w, b) { if (w.body) w.body.w = null; if (b.w) b.w.body = null; b.w = w; w.body = b; b.lampW = null; b.wear(w); b.bib = null; }
+function strandRoom(L, B) { // there are as many bodies as this level has, and none is that of somebody who waits near you: one that nobody sees makes room, and the next to be made is theirs (todayWanted, js/today.js)
+  const W = CV2.want; if (!W || B.length < W[0] + W[1] || Math.abs(G.time - (STRANDED.roomT ?? -9)) < 2 || READY.on && !READY.open) return; const F = L.filter(w => w.look0 !== undefined && w.now && !w.ownModel && (w.hd ?? 99) < 60), near = earthLite() ? 20 : 40; if (!F.some(w => w.hd < near && !B.some(b => b.today && b.lk === w.look0))) return;
+  const old = B.filter(b => !b.today).length > W[0], b = B.filter(b => (b.today ? !F.some(w => w.look0 === b.lk) : old) && (!b.w || b.w.look0 === undefined && crowdHidden(b.w.x, b.w.z, 32))).sort((a, b) => (a.today ? 1 : 0) - (b.today ? 1 : 0) || (b.w ? b.w.hd : 999) - (a.w ? a.w.hd : 999))[0]; if (!b) return; // first those of the older days, when there are more than their share
+  STRANDED.roomT = G.time; if (b.w) b.w.body = null; b.w = null; B.splice(B.indexOf(b), 1); R.world.remove(b.model); freeMade(b.model); TODAY.next = undefined; // chosen for this number of bodies already (todayNext), and now it is somebody else's turn
+}
 { const was = crowdBodies; crowdBodies = function (L, B, most) {
-  const T = B.filter(b => b.today && b.w && b.w.hd !== undefined), bare = L.filter(w => w.now && !w.body && !w.ownModel && (w.hd ?? 99) < 12 && !crowdSimple(w));
-  for (const w of bare) if (w.look0 !== undefined) { const b = T.find(b => b.lk === w.look0 && b.w && b.w.look0 === undefined && crowdHidden(b.w.x, b.w.z, 32)); if (b) { b.w.body = null; b.w = null; } }
+  strandRoom(L, B);
+  const T = B.filter(b => b.today), mine = L.filter(w => w.look0 !== undefined && w.now && !w.ownModel), bare = L.filter(w => w.now && !w.body && !w.ownModel && (w.hd ?? 99) < 12 && !crowdSimple(w)), free = b => !b.w || b.w.look0 === undefined && crowdHidden(b.w.x, b.w.z, 32);
+  for (const w of mine) { if (strandWrong(w)) { const b = T.find(b => b.lk === w.look0); if (b && (free(b) || strandWrong(b.w) && strandUnseen(b.w)) && strandUnseen(w)) strandGive(w, b); } else if (!w.body && w.lk !== w.look0) todayAs(w, w.look0); } // without a body, too, they are themselves again
+  for (const w of bare) if (w.look0 !== undefined) { const b = T.find(b => b.lk === w.look0 && b.w && free(b)); if (b) { b.w.body = null; b.w = null; } }
+  const lend = w => { const F = T.filter(b => !b.w || b.w.hd > Math.max(9.5, w.hd + 2.5)).sort((a, b) => strandUnlike(a, w) - strandUnlike(b, w) || (b.w ? b.w.hd : 999) - (a.w ? a.w.hd : 999)); if (F[0]) strandGive(w, F[0]); return !!F[0]; };
+  for (const w of bare) if (w.look0 !== undefined && w.hd < 9 && !crowdBehind(w, 1) && !T.some(b => b.lk === w.look0 && !b.w)) lend(w);
   was(L, B, most);
-  for (const w of bare) if (!w.body && w.hd < 9 && !crowdBehind(w, 1)) { const F = T.filter(b => b.w && b.w.hd > Math.max(9.5, w.hd + 2.5)).sort((a, b) => (a.woman === !!w.woman ? 0 : 1) - (b.woman === !!w.woman ? 0 : 1) || b.w.hd - a.w.hd), b = F[0]; if (!b) break; b.w.body = null; b.w = w; w.body = b; b.lampW = null; b.wear(w); b.bib = null; }
+  for (const w of bare) if (!w.body && w.hd < 9 && !crowdBehind(w, 1) && !lend(w)) break;
 }; }
 // Who stands close by has a face in the first picture: these bodies are made while the cover is still closed (js/ready.js); later one in 0.15 s instead of one in half a second.
 { const was = viewCrowd; viewCrowd = function (dt, make) { // make: in the dark of the film bodies are only made for whoever asks for it (js/earthwake.js)
   const lacks = () => CV2.world === R.world && (!CV2.want || CV2.bodies.length < CV2.want[0] + CV2.want[1]) && STRANDED.wait.some(w => !w.body && w.look0 !== undefined && w.hd < 9);
-  if (lacks()) { if (READY.on && !READY.open) { for (let i = 0; i < 4 && lacks(); i++) { CV2.buildT = CV2.pickT = -1; was(0, make); } } else CV2.buildT = Math.min(CV2.buildT, 0.15); } was(dt, make);
+  const lent = () => CV2.world === R.world && !(READY.on && !READY.open) && CROWD.list.some(w => strandWrong(w) && w.hd < 25 && !CV2.bodies.some(b => b.lk === w.look0)); // their own body is not made yet
+  if (lacks()) { if (READY.on && !READY.open) { for (let i = 0; i < 4 && lacks(); i++) { CV2.buildT = CV2.pickT = -1; was(0, make); } } else CV2.buildT = Math.min(CV2.buildT, 0.15); } else if (lent()) CV2.buildT = Math.min(CV2.buildT, 0.15); was(dt, make);
 }; }
