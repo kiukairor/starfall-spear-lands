@@ -1,10 +1,10 @@
 // THE TOWN ASKS FOR ITS PROGRAMS WHILE IT IS STILL BEING RECKONED.
 // A program is the dearest thing at a landing: the driver needs 0.05 to 0.5 seconds for one and makes them one after the other. Whoever has them from the last time does not notice; whoever plays a new version for the first
-// time waited 6 to 9 seconds for them behind the cover, with the town long there. Yet for the seconds in which the town is planned, carved and built the driver had nothing to do.
-// So the dear ones are asked for with the streets (ntEarly, js/newtown.js): at the click, on a flight as soon as it goes to Earth, and at the title when the last saved game stands on Earth. The question is put with a surface of its
+// time waited 6 to 9 seconds for them behind the cover, with the town long there. Yet at the title and on the flight there the driver had nothing to do.
+// So the dear ones are asked for with the streets (ntEarly, js/newtown.js): on a flight as soon as it goes to Earth, and at the title when the last saved game stands on Earth. The question is put with a surface of its
 // own (a "seed") that nobody ever sees, made by the same function that makes the real one later; three.js finds the finished program by its name. Nothing of the picture changes: whatever is missing here is asked for later, as before.
 // Only what may be asked for so early stands in the list: the text of such a program must not hang on anything the saved game or the plan of the town decides. (The bench writes its height into its own text: it is asked for in buildEarth, js/earthcity.js.)
-const TAH = { on: window.__townAhead !== 0, one: window.__tahOne !== 0, todo: [], seeds: [], had: new Set(), asked: [], log: [] };
+const TAH = { on: window.__townAhead !== 0, todo: [], seeds: [], had: new Set(), asked: [], log: [] };
 const TAH_U = new Proxy({}, { get: (o, k) => (typeof k === 'string' ? o[k] || (o[k] = { value: null }) : undefined) }); // the numbers of the town before there is a town: every name is there, none has a value
 
 // Runs f as if nothing of the town had been made yet, and leaves everything as it was: the makers keep what they made (EL.wall, WS.one), and a seed must not be taken for the real thing.
@@ -37,16 +37,14 @@ function tahBegin() { // from ntEarly
 }
 const tahKey = () => [GFX.quality, LIGHT.on].join(); // the level of the pictures: another one, other programs
 function tahDrop() { TAH.todo = []; TAH.key = ''; for (const o of TAH.seeds.concat(TAH.old || [])) o.material.dispose(); TAH.seeds = []; TAH.old = null; TAH.had.clear(); } // away from Earth (ntDrop, js/newtown.js). What the town itself still uses stays with it
-const tahHurry = () => (READY.hold || READY.building) && !G.flight; // the cover of the landing is up: nobody sees a picture, and all of it is needed soon
-// At the title and in the flight one at a time, and the next one only when the driver has finished the last. Behind the cover all of them, in pieces of 40 ms.
+// One at a time, and the next one only when the driver has finished the last. In the flight this runs by itself, at the title the queue there calls it (js/ahead.js). Behind the cover nothing more is asked for: there the town asks for everything itself (BEGUN, js/ready.js),
+// and to have asked a second earlier opened the cover no sooner; all of them at once held the picture for five seconds (27 Dec 2026, Balanced, a driver with an empty store).
+const tahCover = () => (READY.hold || READY.building) && !G.flight, tahQuiet = () => READY.open && !document.hidden && !NT.fresh.length && tahFree();
 async function tahRun() {
-  try { while (TAH.todo.length) {
-    if (TAH.key !== tahKey()) { TAH.todo = []; break; }
-    const quick = tahHurry(); if (TAH.one) { if (tahFree() && (quick || READY.open && !document.hidden && !NT.fresh.length)) tahAsk(); await tahPause(quick ? 4 : 30); continue; }
-    if (!quick && (!READY.open || document.hidden || NT.fresh.length || !tahThrough())) { await tahPause(60); continue; } // not behind the cover of the title or of the take-off: that one would wait for them, too
-    const t = performance.now(); do tahAsk(); while (TAH.todo.length && quick && performance.now() - t < 40); await tahPause(quick ? 0 : 30);
-  } } finally { TAH.runs = false; for (const o of TAH.old || []) o.material.dispose(); TAH.old = null; TAH.log.push(['asked', Math.round(performance.now()), TAH.asked.length]); }
+  try { while (TAH.todo.length) { if (TAH.key !== tahKey() || tahCover()) { TAH.todo = []; break; } if (!G.title && tahQuiet()) tahAsk(); await tahPause(30); } }
+  finally { TAH.runs = false; for (const o of TAH.old || []) o.material.dispose(); TAH.old = null; TAH.log.push(['asked', Math.round(performance.now()), TAH.asked.length]); }
 }
+function tahTitle() { if (!TAH.on || NT.failed) return; if (TAH.key !== tahKey()) return 'wait'; /* the list comes with the streets (ntEarly) */ if (!TAH.todo.length) return; if (!tahQuiet()) return 'wait'; tahAsk(); return TAH.todo.length ? 'more' : undefined; }
 // Is the driver through with everything that was asked for? One question can bring two programs (glass with two sides).
 function tahFree() { const P = R.renderer.info.programs, gl = R.renderer.getContext(); if (!BEGUN.ext) return true; for (let i = Math.max(0, P.length - 3); i < P.length; i++) if (P[i].program && !gl.getProgramParameter(P[i].program, READY_DONE)) return false; return true; }
 const tahPause = ms => new Promise(ok => setTimeout(ok, ms));

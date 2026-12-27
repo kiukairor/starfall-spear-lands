@@ -162,6 +162,7 @@ function aheadKinds() {
   const far = z => Math.max(0, Math.hypot(z.cx - p.x, z.cy - p.y)); for (const z of [...here].sort((a, b) => far(a) - far(b))) for (const id of [...(z.enemies || []), ...(isNight() ? z.night || [] : [])]) add(id); return L;
 }
 function aheadLand() { // from readyWorld (js/ready.js): the world is built, nothing of it is drawn yet. A raid or a ride that begins right after it puts its own things in the place of these
+  if (!G.title && TITLEP.key && G.planet && G.planet.id !== TITLEP.planet) titleLet(); // another world than the one of the saved game: nobody will wear these
   if (G.flight || G.title || !R.world || !G.prog || aheadLast()) return; let t = 0;
   aheadStage(g => [() => { t = performance.now(); if (OPENER.g !== g || !G.player) return; aheadFight(g); aheadKinds().slice(0, AHEAD_KINDS).forEach((id, i) => READY.prep.push(() => { if (performance.now() - t < AHEAD_BUILD) aheadStand(g, id, i); })); }], true);
 }
@@ -186,15 +187,38 @@ function aheadOpening() { // in every picture: true while these minutes are its 
 //   titleWork(rank, name, step)   the lower rank comes first. step(ms) does one piece, of ms milliseconds at the most, and answers 'more', or 'wait' when it has nothing to do just now (something is being unpacked, the driver is at work: then the next in the queue has this picture),
 //                                 or nothing at all when everything is done: then it is asked again only at the next title
 //   titleEarth()                  does a saved game stand on Earth, the player's own or the Captain's? Read once for each title
+//   titleSave()                   the saved game that Continue leads to (never the Captain's: that one is chosen in a window of its own), or null. Read once for each title
 // Nothing in the first two seconds, nothing for two seconds after a key or a button, nothing behind a cover, and at most four full pictures in a row are left alone.
-const TITLEQ = { L: [], n: 0, on: false, from: 0, full: 0, earth: null, quiet: 2000, most: 8, log: {} };
+const TITLEQ = { L: [], n: 0, on: false, from: 0, full: 0, earth: null, save: undefined, quiet: 2000, most: 8, log: {} };
 function titleWork(rank, name, step) { TITLEQ.L = TITLEQ.L.filter(q => q.name !== name).concat({ rank, name, step, done: false }).sort((a, b) => a.rank - b.rank); }
 const titleEarth = () => TITLEQ.earth ??= [SAVE_KEY, CAPTAIN_KEY].some(k => { const s = loadSaveFrom(k); return !!s && s.planet === 'earth'; });
+const titleSave = () => (TITLEQ.save === undefined ? (TITLEQ.save = loadSave()) : TITLEQ.save);
 function titlePiece(ts) { // after every picture
-  const Q = TITLEQ; if (!G.title) { Q.on = false; return; } const now = performance.now(); if (!Q.on) { Q.on = true; Q.n++; Q.earth = null; Q.from = 0; for (const q of Q.L) q.done = false; }
+  const Q = TITLEQ; if (!G.title) { Q.on = false; return; } const now = performance.now(); if (!Q.on) { Q.on = true; Q.n++; Q.earth = null; Q.save = undefined; Q.from = 0; for (const q of Q.L) q.done = false; }
   if (READY.on && !READY.open || READY.building || READY.hold || document.hidden) { Q.from = 0; return; } if (!Q.from) Q.from = now; if (now - Q.from < Q.quiet) return;
   const spent = now - ts; if (spent > 8 && Q.full++ < 4) return; Q.full = 0; const ms = clamp(13 - spent, 4, Q.most); // what is left of a sixtieth of a second
   for (const q of Q.L) { if (q.done) continue; let r; try { r = q.step(ms); } catch (e) { console.warn('title,', q.name, e); } if (r === 'wait') continue; if (r !== 'more') q.done = true; const l = Q.log[q.name] ||= [0, 0, 0], d = performance.now() - now; l[0]++; l[1] += d; l[2] = Math.max(l[2], d); return; } // log: pieces, milliseconds, the longest
 }
 for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (TITLEQ.on) TITLEQ.from = performance.now(); }, true); // whoever does something has the whole picture
 { const was = frame; frame = function (ts) { was(ts); titlePiece(ts); }; }
+
+// ---------- The title: programs ----------
+// What the first minutes of the saved game need of the graphics chip: on Earth the list of the town (js/townahead.js), anywhere else the lists of js/aheadlist.js. One program a piece, and the next one only when the driver has finished the last:
+// it makes them one after the other anyway, and whoever presses Continue in between waits for one of them and not for the whole lot. three.js throws a program away as soon as nobody wears it, so they are held until the hero is in another world.
+const TITLEP = { on: window.__titleAhead !== 0, key: '', planet: '', list: [], jobs: [], begun: [], held: [], W: null, log: [] };
+// The scene of a world that is not there yet, as far as the name of a program goes: lamps and the light round about are those of the title, the haze is its own.
+function titleWorld(id) { const S = new THREE.Scene(); S.environment = R.scene.environment; for (const l of R.scene.children) if (l.isLight && l.visible) S.add(l.clone()); const dark = S.clone(); S.fog = new THREE.Fog(0, 1, 2); if (hazeSecond(id)) S.fog.isFogExp2 = true; dark.environment = S.environment; return { world: S, shadow: dark }; }
+function titleLet() { const T = TITLEP, L = R.renderer.info.programs; for (const p of T.held) if (p.program && --p.usedTimes === 0) { const i = L.indexOf(p); if (i >= 0) { L[i] = L[L.length - 1]; L.pop(); } p.destroy(); } for (const j of T.jobs) if (j.f) j.f(); Object.assign(T, { key: '', planet: '', list: [], jobs: [], begun: [], held: [], W: null }); }
+function titleMake(e) { // one of a kind, and a piece of work for each of its programs
+  const T = TITLEP, S = T.W[e.scene], v = e.make(), seen = new Set(), put = o => { for (const m of o.material ? [].concat(o.material) : []) { const k = m && m.uuid + aheadKind(o, m, S.fog); if (!m || !m.visible || seen.has(k)) continue; seen.add(k); T.jobs.push({ o, m, S, C: R.camera, who: e.who }); } };
+  if (v.traverse) v.traverse(put); else put(v); if (!e.real) T.jobs.push({ f: () => aheadBye(v) });
+}
+function titleAsk() {
+  const T = TITLEP, q = titleSave(); if (!T.on || !SOON.on || READY.off || !q || !R.renderer || !R.renderer.compile) return; if (!POST.rt || !R.scene.environment) return 'wait'; if (q.planet === 'earth') return tahTitle();
+  const key = [TITLEQ.n, GFX.quality, LIGHT.on].join(); if (T.key !== key) { titleLet(); Object.assign(T, { key, planet: q.planet, list: aheadWanted(q), W: titleWorld(q.planet) }); if (aheadReady({ program: null }) && !SOON.par) T.list = []; /* a browser that cannot say when the driver is through: nothing early */ }
+  if (!T.begun.every(aheadReady)) return 'wait'; T.begun = [];
+  const j = T.jobs.shift(); if (j && j.f) j.f(); else if (j) { const p = aheadBegin(j); SOON.at = performance.now(); if (p) for (const x of [p, ...SOON.more]) { x.usedTimes++; T.held.push(x); T.begun.push(x); T.log.push([j.who, Math.round(SOON.at), x]); } }
+  else { const i = T.list.findIndex(e => e.ready()); if (i < 0) return T.list.length ? 'wait' : undefined; titleMake(T.list.splice(i, 1)[0]); }
+  return T.jobs.length || T.list.length ? 'more' : undefined;
+}
+titleWork(3, 'programs', titleAsk);

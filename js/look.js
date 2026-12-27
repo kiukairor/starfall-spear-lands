@@ -144,10 +144,11 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
 // mood: two kinds of the same fog. three.js builds a program of its own for the second kind (it says FOG_EXP2 there) and looks again as soon as the fog of a scene is another one.
 // The fog itself is ours in both. So washes, rain on everything, the bare grove and the Citadel under the feet are only in the programs of Verdant and Nocturne,
 // and wherever else one of them is switched on; a question about a number would be asked for every point of every picture.
+const hazeSecond = id => id === 'verdant' || id === 'nocturne' || lookOf(PLANET_BY_ID[id]).rain > 0; // the worlds that have the second kind from the start. Where it can rain, too: no new programs when the first drop falls
 function fogKind() {
   const S = R.scene; if (!R.fogs) { if (G.flight || !S.fog) return; R.fogs = [S.fog, null]; } const F = R.fogs; if (S.fog !== F[0] && S.fog !== F[1]) return; // a scene with a fog of its own, or none
   if (!F[1]) { const f = F[1] = new THREE.Fog(0, 1, 2), one = F[0]; f.isFogExp2 = true; for (const k of ['color', 'near', 'far']) Object.defineProperty(f, k, { get: () => one[k], set: v => { one[k] = v; } }); }
-  const id = G.planet && G.planet.id, w = FOGU.wash, u = GRASS.uniforms; S.fog = F[id === 'verdant' || id === 'nocturne' || id && lookOf(G.planet).rain > 0 /* where it can rain, from the start: no new programs when the first drop falls */ || w[0] > 0 || w[2] > 0 || w[3] > 0 || HILL[DECK + 3] === 1 /* the Citadel; 2 is Earth */ || u.uBare.value.w > 0 || u.uFew.value > 0 ? 1 : 0];
+  const id = G.planet && G.planet.id, w = FOGU.wash, u = GRASS.uniforms; S.fog = F[id && hazeSecond(id) || w[0] > 0 || w[2] > 0 || w[3] > 0 || HILL[DECK + 3] === 1 /* the Citadel; 2 is Earth */ || u.uBare.value.w > 0 || u.uFew.value > 0 ? 1 : 0];
 }
 
 // ---------- See-through scenery ----------
