@@ -7,7 +7,7 @@ const EJV = { world: null, cows: null, bell: null, cage: null, team: null, puff:
 // ---------- Red cattle ----------
 // One body out of soft shapes (js/sculpt.js), so there is no seam between shoulder and flank; its bones are moved in the shader, twelve at once.
 const COW = { bones: [['body', 0, 1, 0], ['neck', 0, 1.16, 0.72], ['head', 0, 1.36, 1.26], ['fl', -0.2, 0.88, 0.6], ['fr', 0.2, 0.88, 0.6], ['bl', -0.21, 0.95, -0.66], ['br', 0.21, 0.95, -0.66], ['fl2', -0.2, 0.47, 0.6], ['fr2', 0.2, 0.47, 0.6], ['bl2', -0.21, 0.5, -0.74], ['br2', 0.21, 0.5, -0.74], ['tail', 0, 1.3, -0.95]] };
-BODIES.earthcow = { cell: 0.021, soft: 0.07, hide: 'metal', sculpt(S) {
+BODIES.earthcow = { cell: 0.028, soft: 0.07, hide: 'metal', sculpt(S) {
   const par = { neck: 'body', head: 'neck', fl: 'body', fr: 'body', bl: 'body', br: 'body', fl2: 'fl', fr2: 'fr', bl2: 'bl', br2: 'br', tail: 'body' }; for (const [n, x, y, z] of COW.bones) S.bone(n, x, y, z, par[n] || null);
   const red = '#6b5649', deep = '#44382f', pale = '#8c7d70', horn = '#8d8168', hoof = '#25211e', nose = '#66524a', o = { rough: 0.7 }; S.paint(red, o);
   // trunk: deep ribs, a level back, square hips
@@ -20,8 +20,9 @@ BODIES.earthcow = { cell: 0.021, soft: 0.07, hide: 'metal', sculpt(S) {
   for (const s of [-1, 1]) { const a = s < 0 ? 'fl' : 'fr', b = s < 0 ? 'bl' : 'br'; S.paint(red, o); S.limb(a, [s * 0.2, 0.86, 0.58], [s * 0.2, 0.48, 0.6], 0.105, 0.065, 0.1); S.limb(b, [s * 0.2, 0.9, -0.68], [s * 0.21, 0.52, -0.76], 0.14, 0.062, 0.1); S.paint(deep, o); S.limb(a + '2', [s * 0.2, 0.47, 0.6], [s * 0.2, 0.13, 0.6], 0.056, 0.045, 0.04); S.limb(b + '2', [s * 0.21, 0.51, -0.76], [s * 0.21, 0.13, -0.7], 0.056, 0.045, 0.04); S.paint(hoof, { rough: 0.5 }); S.limb(a + '2', [s * 0.2, 0.09, 0.61], [s * 0.2, 0.035, 0.63], 0.05, 0.06, 0.02); S.limb(b + '2', [s * 0.21, 0.09, -0.69], [s * 0.21, 0.035, -0.67], 0.05, 0.06, 0.02); }
   S.paint(deep, o); S.limb('tail', [0, 1.33, -0.94], [0, 0.72, -1.04], 0.036, 0.018, 0.05); S.ball('tail', [0, 0.58, -1.05], [0.045, 0.14, 0.045], 0.04); return {};
 } };
+BODIES.earthcowlite = { ...BODIES.earthcow, cell: 0.034 }; // for Light and Fast: the same animal from a coarser grain, fewer triangles (a grain of 0.021 for all was 460 thousand for the twelve, more than half of a whole picture of the town)
 function cowMesh() {
-  if (!SCULPTS.earthcow) { if (!askSculpt('earthcow')) sculptSlice('earthcow', 5); return null; } const src = SCULPTS.earthcow.geometry, g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'surf', 'skinIndex', 'skinWeight']) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index); g.userData.keep = true; const act = new THREE.InstancedBufferAttribute(new Float32Array(HERD.n * 4), 4); act.setUsage(THREE.DynamicDrawUsage); g.setAttribute('act', act);
+  const id = earthLite() ? 'earthcowlite' : 'earthcow'; if (!SCULPTS[id]) { if (!askSculpt(id)) sculptSlice(id, 5); return null; } const src = SCULPTS[id].geometry, g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'surf', 'skinIndex', 'skinWeight']) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index); g.userData.keep = true; const act = new THREE.InstancedBufferAttribute(new Float32Array(HERD.n * 4), 4); act.setUsage(THREE.DynamicDrawUsage); g.setAttribute('act', act);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, envMapIntensity: 0.7 }), P = COW.bones.map(b => `vec3(${b[1].toFixed(3)}, ${b[2].toFixed(3)}, ${b[3].toFixed(3)})`);
   m.onBeforeCompile = s => { // act: step, stride, head down, time
     s.vertexShader = `attribute vec4 skinIndex, skinWeight, act, surf; varying float vRough; varying vec3 vHide;
@@ -42,7 +43,7 @@ function cowMesh() {
 const ejM = new THREE.Matrix4(), ejQ = new THREE.Quaternion(), ejE = new THREE.Euler(), ejP = new THREE.Vector3(), ejS = new THREE.Vector3();
 function viewHerd(dt) {
   const H = herdHere(), p = G.player, d = Math.hypot(H.cows[0].x - p.x / PX, H.cows[0].z - p.y / PX); if (!EJV.cows) { const m = cowMesh(); if (!m) return; EJV.cows = m; m.visible = false; R.world.add(m); townAhead(m); /* at once and unseen, like the ball court: their program is made while one is on the way somewhere, not in the middle of a drive */ }
-  const near = EJV.cows.visible = d < 100 || d < (earthLite() ? 120 : 150) && !!R.renderer.properties.get(EJV.cows.material).currentProgram; /* the whole herd is 450 thousand triangles: no further than one can see into their street, which is 110 m */ if (!near) return;
+  const near = EJV.cows.visible = d < 100 || d < (earthLite() ? 120 : 150) && !!R.renderer.properties.get(EJV.cows.material).currentProgram; /* they are heavy: no further than one can see into their street, which is 110 m */ if (!near) return;
   if (!EJ.herd && !EJ.stillT) for (const c of H.cows) { c.graze = H.home0 && (c.i + Math.floor(G.time / 7)) % 3 ? 1 : 0; c.v = 0; }
   const act = EJV.cows.userData.act; H.cows.forEach((c, i) => { c.down = damp(c.down || 0, c.graze ? 1.15 : EJ.herd ? 0.12 : 0.3 + 0.2 * Math.sin(G.time * 0.3 + i * 2), 2, dt); const s = 0.94 + (i * 5 % 7) * 0.018; ejM.compose(ejP.set(c.x, 0, c.z), ejQ.setFromEuler(ejE.set(0, Math.PI / 2 - c.a, 0)), ejS.setScalar(s)); EJV.cows.setMatrixAt(i, ejM); act.setXYZW(i, c.step * 3.1, Math.min(0.42, c.v * 0.24), c.down, G.time + i * 3.7); }); EJV.cows.instanceMatrix.needsUpdate = true; act.needsUpdate = true;
   if ((EJV.puff -= dt) < 0) { EJV.puff = 0.35; const c = pick(H.cows), d = Math.hypot(c.x - p.x / PX, c.z - p.y / PX); if (d < 30) puff((c.x + Math.cos(c.a) * 1.8) * PX, (c.z + Math.sin(c.a) * 1.8) * PX, '#aeb6be', c.down > 0.8 ? 0.35 : 1.2); } // breath like smoke
