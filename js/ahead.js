@@ -217,7 +217,10 @@ function titleAsk() {
   const T = TITLEP, q = titleSave(); if (!T.on || !SOON.on || READY.off || !q || !R.renderer || !R.renderer.compile) return; if (!POST.rt || !R.scene.environment) return 'wait'; if (q.planet === 'earth') return tahTitle();
   const key = [TITLEQ.n, GFX.quality, LIGHT.on].join(); if (T.key !== key) { titleLet(); Object.assign(T, { key, planet: q.planet, list: aheadWanted(q), W: titleWorld(q.planet) }); if (aheadReady({ program: null }) && !SOON.par) T.list = []; /* a browser that cannot say when the driver is through: nothing early */ }
   if (!T.begun.every(aheadReady)) return 'wait'; T.begun = [];
-  const j = T.jobs.shift(); if (j && j.f) j.f(); else if (j) { const p = aheadBegin(j); SOON.at = performance.now(); if (p) for (const x of [p, ...SOON.more]) { x.usedTimes++; T.held.push(x); T.begun.push(x); T.log.push([j.who, Math.round(SOON.at), x]); } }
+  const j = T.jobs.shift(); if (j && j.f) j.f(); else if (j) {
+    const p = aheadBegin(j), old = R.renderer.properties.get(j.m).currentProgram, L = p ? [p, ...SOON.more] : old ? [old] : []; SOON.at = performance.now(); for (const x of L) { x.usedTimes++; T.held.push(x); } // one that is there already is worn by the title, and would go with it
+    if (p) { T.begun = L; T.log.push(...L.map(x => [j.who, Math.round(SOON.at), x])); }
+  }
   else { const i = T.list.findIndex(e => e.ready()); if (i < 0) return T.list.length ? 'wait' : undefined; titleMake(T.list.splice(i, 1)[0]); }
   return T.jobs.length || T.list.length ? 'more' : undefined;
 }
