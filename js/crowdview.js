@@ -125,17 +125,17 @@ function crowdClose() {
 }
 // Sewing takes 0.1 s for each of them, and behind the cover it costs just that, wherever one puts it: the card waits for the page there as well. So it is done before: on the title, when the last saved game stands on Earth (as js/newtown.js does with its streets), a sixth of each picture, the nearest to the landing first.
 // Who comes without a title (a jump of the captain) gets the three nearest sewn in the pictures in which the cover only waits (crowdIdle, from earthWakeIdle, js/earthwake.js), a little in each: whole sets in one picture would hold up the next programs.
-const CROWD_SEWS = { k: -1, ms: 11, title: null, at: [557.5, 390.8] }, crowdSewn = k => folkSome(crowdLook(k), 0), crowdStand = (x, z) => { const far = q => Math.hypot(q.x - x, q.z - z); return WAITERS.filter(q => far(q) < CROWD_CLOSE && !(q.few && earthLite())).sort((a, b) => far(a) - far(b)); };
+const CROWD_SEWS = { k: -1, ms: 11, title: null, full: 0, at: [557.5, 390.8] }, crowdSewn = k => folkSome(crowdLook(k), 0), crowdStand = (x, z) => { const far = q => Math.hypot(q.x - x, q.z - z); return WAITERS.filter(q => far(q) < CROWD_CLOSE && !(q.few && earthLite())).sort((a, b) => far(a) - far(b)); };
 function crowdIdle() {
   const S = CROWD_SEWS; if (G.kart || !HUMANS.ready) return;
   if (S.k < 0) { const L = CROWD.world === R.world && CROWD.list.some(w => w.hd !== undefined) ? CROWD.list.filter(w => w.now && crowdBare(w)).sort((a, b) => a.hd - b.hd).map(w => w.look0 ?? w.lk) : strandNow() ? crowdStand(G.player.x / PX, G.player.y / PX).filter(q => !strandHome(q.part)).map(q => q.lk) : []; S.k = L.slice(0, CROWD_SURE).find(k => !crowdSewn(k)) ?? -1; if (S.k < 0) return; }
   if (folkSome(crowdLook(S.k), S.ms)) S.k = -1;
 }
-function crowdAhead() { // after every picture of the title
+function crowdAhead(ts) { // after every picture of the title; not after one that is full already (the houses are being made at the same time), but at the latest after the fifth
   const S = CROWD_SEWS; if (!G.title) { S.title = null; return; } if (!HUMANS.ready || READY.on && !READY.open) return; if (!S.title) { const s = loadSave(); S.title = s && s.planet === 'earth' ? crowdStand(...S.at).map(q => q.lk) : []; }
-  if (S.title.length && folkSome(crowdLook(S.title[0]))) S.title.shift();
+  if (!S.title.length || performance.now() - ts > 8 && S.full++ < 4) return; S.full = 0; if (folkSome(crowdLook(S.title[0]))) S.title.shift();
 }
-{ const was = frame; frame = function (ts) { was(ts); crowdAhead(); }; }
+{ const was = frame; frame = function (ts) { was(ts); crowdAhead(ts); }; }
 function crowdBodies(L, B, most = 12) {
   const far = w => w.hd - (w.keep ? 8 : 0) + (w.hd > 7 && crowdBehind(w, 1) ? 14 : 0), C = L.filter(w => (w.hd ?? 99) < 30 && !w.ownModel && !crowdSimple(w)).sort((a, b) => far(a) - far(b)).slice(0, most), keep = new Set(C);
   for (const b of B) if (b.w && crowdSimple(b.w)) { b.w.fade = 0; b.w.body = null; b.w = null; b.model.visible = false; }
