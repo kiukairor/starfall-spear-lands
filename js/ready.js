@@ -93,8 +93,8 @@ function readyMisses(m) { // of this figure: what has no program yet. It is aske
 function readyFigures() { // before a picture of the world: who stays out of it
   const out = [], one = (m, free) => { if (!m || !m.visible) return; let f = FIGURES.get(m); if (!f) FIGURES.set(m, f = { land: -1, whole: false, t: 0 }); if (f.land !== READY.land) { f.land = READY.land; f.whole = false; f.t = performance.now(); } if (f.whole) return; if (free || performance.now() - f.t > 4000 || !readyMisses(m)) { f.whole = true; return; } m.visible = false; out.push(m); };
   if (typeof CV2 === 'object') for (const b of CV2.bodies) one(b.model); if (typeof LWV === 'object' && LWV.actors) for (const a of LWV.actors) one(a.root); if (!G.player) return out;
-  const px = G.player.x / PX, pz = G.player.y / PX, L = G.dialogue && G.dialogue.lines, near = m => Math.hypot(m.position.x - px, m.position.z - pz) < FIGURE_NEAR;
-  for (const v of R.npcViews || []) one(v.model, near(v.model) || !!L && L.some(q => q[0] === v.npc.id)); if (R.views) for (const [e, m] of R.views) one(m, near(m) || e.aware || e.windT > 0 || e.chargeT > 0 || e.hp < e.maxHp || e.type.boss); return out;
+  const px = G.player.x / PX, pz = G.player.y / PX, L = G.dialogue && G.dialogue.lines, near = m => !m || Math.hypot(m.position.x - px, m.position.z - pz) < FIGURE_NEAR;
+  for (const v of R.npcViews || []) one(v.model, near(v.model) || !!L && L.some(q => q[0] === v.npc.id)); if (R.views) for (const [e, m] of R.views) if (e.type && e.maxHp) /* shots, thrown spears, grenades, skipping stones and what lies there to be picked up are in this list too (syncEntities, js/render3d.js): they are no figures, have no type, and nobody waits for them */ one(m, near(m) || e.aware || e.windT > 0 || e.chargeT > 0 || e.hp < e.maxHp || e.type.boss); return out;
 }
 // The gate: every drawing of the game goes through this one function of the renderer.
 function readyGate() {
