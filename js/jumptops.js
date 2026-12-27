@@ -165,15 +165,15 @@ const JUMP_EARTH = {
     h4: [601,330,1,0,2.3,0.55,23,6,0.5,'0aaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaa0'],
     h5: [601,350,1,0,2.3,0.55,23,6,0.5,'0aaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaa0'],
   },
-  cars: { // in the frame of the car, from the back to the front
+  cars: { // in the frame of the car, from the back to the front; etown, family and taxi measured again 2026-12-27 for the three new cars of v0.27
     city: [1.85,0.8,19,8,1.44,'hlnommmommmnligggfahmsssssssssomjhhgfdhmssttttttspmjhhhfehmssttttttspmjhhhgehmssttttttspmjhhhgehmssttttttspmjhhhfehmrsssssssspmjhhgfdhlnommmommmmlihggfa'],
     cab: [2.45,0.95,25,9,1.61,'dhiikmmjjjmjjjjjiiiihhhg0hhiknpsttttttsonkiiiihhgfhiiknpttuuuuttpnkjiiiihhghiiknpttuuwuttpnkjjiiihhghiiknpttuuwuttpnkjjiiiihghiiknpttuuwuttpnkjjiiihhghiijmpttuuuuttpnkjiiiihhghhijmosttttttspnkiiiihhgfdhiikmmjjjmjjjjljiiihhhg0'],
     van: [2.6,1,26,10,1.75,'zzzzzzzzzzzzzzzzzzzytpnliazzzzzzzzzzzzzzzzzzzyupnmkczzzzzzzzzzzzzzzzzzzytpnmlezzzzzzzzzzzzzzzzzzzytqomljzzzzzzzzzzzzzzzzzzzytqomljzzzzzzzzzzzzzzzzzzzytqomljzzzzzzzzzzzzzzzzzzzytqomljzzzzzzzzzzzzzzzzzzzytpnmlezzzzzzzzzzzzzzzzzzzyupnmkczzzzzzzzzzzzzzzzzzzytpnli9'],
     trike: [1.4,0.68,14,7,1.75,'zzzzzzzzzzz000zzzzzzzzzzzh00zzzzzzzzzzzig0zzzzzzzzzzzjggzzzzzzzzzzzig0zzzzzzzzzzzh00zzzzzzzzzzz000'],
     tug: [1.25,0.63,13,6,1.2,'dgdddd66hhhg8dgddff66hhhhgdddoff6jkhhhgdddoff6jkhhhgddddff66hhhhgdddddd66hhhg8'],
-    etown: [1.8,0.83,18,8,1.53,'jorsssssssqpomkjigluuuuuuuuuuspnkjjiluuuuuuvvuuspnkjjiluuuuuuvvuuspnkkjjkuuuuuuvvuuspnkkjjkuuuuuuvvuuspnkkjijtuuuuuuuuuspnljjijnrsssssssqqomkjig'],
-    family: [2.18,0.92,22,9,1.7,'knstrtrrtrrrrqpnllllk0lvwxxyyyyyxxvsqnmllllklvxxxxxxxxxxvsqnmmmllkmvxxxxxxxxxxvsqnmmmmlkmvxxxxxxxxxxvsqommmmllmvxxxxxxxxxxvsqommmmlklvxxxxxxxxxxvsqommmllklvwxxyyyyyxxvsqomllllkkoqtrtrrtrrrrqpmllllk0'],
-    taxi: [2.18,0.92,22,9,1.7,'knstrtrrtrrrrqpnllllk0lvwxxyyyyyxxvsqnmllllklvxxxxxxxxxxvsqnmmmllkmvxxxxxxxxxxvsqnmmmmlkmvxxxxxxxxxxvsqommmmllmvxxxxxxxxxxvsqommmmlklvxxxxxxxxxxvsqommmllklvwxxyyyyyxxvsqomllllkkoqtrtrrtrrrrqpmllllk0'],
+    etown: [1.8,0.83,18,8,1.46,'hpppqppopoonnmkjjgmrttttttttsqomkjjimrttttttttsqomkjjimrttttttttsqomkjjimrttttttttsqomkjjimrttttttttsqomkjjimrttttttttsqomkjjihpppqppopoonnmkjjg'],
+    family: [2.18,0.92,22,9,1.61,'0mopqrqqppqppopnmmlke0jrtvwwwwwwvutrpnnmmllgmruvwwwwwwvutrpnnmmllkmruvwwwwwwvutrpnnmmllkmruwwwwwwwvuurpnnmmllkmruvwwwwwwvutrpnnmmllkmruvwwwwwwvutrpnnmmllkjrtvwwwwwwvutrpnnmmllg0mopqrqqppqppopnmmlke0'],
+    taxi: [2.18,0.92,22,9,1.46,'0ilmnonnnnnnnmmmlkjh00hmoqrstttttssqomlkkji0lmoqrstttttssqomlkkjiglmoqrstttttssqomlkkjiglmoqrttttttssqomlkkjiglmoqrstttttssqomlkkjiglmoqrstttttssqomlkkjighmoqrstttttssqomlkkji00ilmnonnnnnnnmmmlkjh00'],
   },
   forms: { // js/earththings.js, js/earthhome.js
     bench: [0.9,0.35,9,4,0.47,'000000000999999999999999999999999999'],
