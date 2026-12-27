@@ -163,7 +163,7 @@ function hopTell(dt) {
 
 // ---------- The Captain's list ----------
 R10_EXTRAS.push(
-  { tab: 'extras', name: 'Jumping: the low wall and the hen on Haven', go: () => captainGo({ step: STEP_AT.h_ruins, film: () => { captainAt(27.8, 97.8, 0.5); const p = G.player, [x, z] = yardAt(FWALL.low); p.angle = R.cam.yaw = Math.atan2(z * PX - p.y, x * PX - p.x); R.cam.ready = false; } }) },
-  { tab: 'extras', name: 'Jumping: the floor is lava, on Pyra', go: () => captainGo({ step: STEP_AT.p_camp, film: () => captainAt(FLOOR.x, FLOOR.z, 5.6) }) },
-  { tab: 'extras', name: 'Jumping: over the waves of the Scrap Titan', go: () => captainGo({ step: STEP_AT.h_titan }) },
+  { tab: 'extras', name: 'Jump over the low wall and the hen, on Haven', go: () => captainGo({ step: STEP_AT.h_ruins, film: () => { captainAt(27.8, 97.8, 0.5); const p = G.player, [x, z] = yardAt(FWALL.low); p.angle = R.cam.yaw = Math.atan2(z * PX - p.y, x * PX - p.x); R.cam.ready = false; } }) },
+  { tab: 'extras', name: 'Jump from stone to stone: the floor is lava, on Pyra', go: () => captainGo({ step: STEP_AT.p_camp, film: () => captainAt(FLOOR.x, FLOOR.z, 5.6) }) },
+  { tab: 'extras', name: 'Jump over the waves of the Scrap Titan, on Haven', go: () => captainGo({ step: STEP_AT.h_titan }) },
 );
