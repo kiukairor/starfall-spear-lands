@@ -3,8 +3,8 @@
 //   p.air    true between take-off and landing. p.hopV: metres a second, upwards.
 // What it may never do is decided elsewhere and is not touched here: keepOnLand (js/world.js), the rails of the wagons, the doors of the Hall, the bars of the story. They
 // do not know height, so no height helps anybody past them. Only solids with a KNOWN top (js/jumptops.js) can be cleared or stood on; whatever has none stops you as before.
-const JUMP = { up: 7.6, rise: 22, top: 16, down: 33, fall: 17, cut: 0.48, grace: 0.13, memory: 0.16, reach: 0.35, step: 0.3, stand: 1.7, steer: 3.4, drift: 1.1, wave: 0.42, pool: 0.12, beam: 0.55,
-  slam: { up: 0.55, hang: 0.07, down: 16, r: 1.9, most: 1.5, part: 0.6, rest: 0.3, stun: 0.35 } };
+const JUMP = { up: 7.6, rise: 22, top: 16, down: 33, fall: 17, cut: 0.48, grace: 0.13, memory: 0.16, reach: 0.35, step: 0.3, stand: 1.7, steer: 3.6, drift: 2.2, help: { gentle: 0.95, explorer: 0.75, breaker: 0.4 }, wave: 0.42, pool: 0.12, beam: 0.55,
+  slam: { up: 0.55, hang: 0.07, down: 16, r: 1.9, most: 1.4, part: 0.55, other: 0.55, rest: 0.3, stun: 0.2 } }; // part: of what plain striking would have done in the same time; other: for everybody but the nearest
 const HOP = { buf: 0, t: 0, cut: false, lead: 0, vx: 0, vy: 0, base: 0, cam: 0, dip: 0, dipV: 0, land: 9, hard: 0, soft: 0, left: 9, loud: 0, check: 0, free: null, freeT: 0, g: null, slam: 0, hang: 0, rest: 0, kind: 'grass', on: null, clip: null, spot: null, lag: 0, world: null, said: null, dt: 0.016, passed: 0 };
 
 // ---------- Keys: "Space: jump" or, for old hands, "Space: strike" ----------
@@ -21,7 +21,7 @@ function toggleSpace() { SPACE_IS = SPACE_IS === 'jump' ? 'strike' : 'jump'; loc
 const inAir = p => !!(p && p.air);
 function jumpRefused() {
   const p = G.player; if (!p || G.kart || CV.fly || CV.hold || MN.carry || matchOn() || footballOn() || G.dialogueGrace > 0 || p.hp <= 0 || G.cine || G.dialogue || G.modal) return null;
-  if (p.depth >= SWIM_DEPTH || p.dive > 0) return null; // Space dives
+  if (p.depth >= SWIM_DEPTH || p.dive > 0 || EJ.bell && EJ.bell.near || typeof bkHold === 'function' && G.holdHero === bkHold) return null; // Space dives, pulls the rope of the bell; the picture is being changed
   if (LW.quiet && (p.under || lwQuiet())) return 'Not now, they would hear you.';
   if (G.holdHero) return WALK.on || DRUM.on ? null : typeof blHeartHold === 'function' && G.holdHero === blHeartHold ? '' : typeof blClimbHold === 'function' && G.holdHero === blClimbHold ? 'You need both hands to hold on.' : 'Not now.';
   if (p.over) return 'You need both hands to hold on.';
@@ -53,6 +53,10 @@ function hopOver(p, c) {
 }
 const hopPush = (d, min) => (HOP.soft > 0 ? Math.min(min, d + 210 * HOP.dt) : min); // out of what you came down in: you slide off, you do not jump sideways
 
+// For the small friends (js/buddy.js): what they cannot hop over, and how high they are while they do.
+function lowBlocked(x, y, r) { if (!walkable(x, y, r)) return true; let hit = false; solidsNear(x, y, c => { if (!hit && dist(x, y, c.x, c.y) < c.r + r) { const J = jumpThing(c); hit = !J || J.top > 1.45; } }); return hit; }
+function lowUnder(b, dt) { let up = 0; solidsNear(b.x, b.y, c => { const d = dist(b.x, b.y, c.x, c.y) - c.r; if (d > 24) return; const J = jumpThing(c); if (J && J.top <= 1.45) up = Math.max(up, d < 2 ? Math.max(jumpTopAt(c, b.x, b.y), J.flat || b.speed < 20 ? 0 : J.top * 0.7) : (J.top + 0.12) * sstep(24, 2, d)); }); const h = b.hz || 0; return h + clamp(up - h, -5 * dt, 9 * dt); }
+
 // ---------- One step ----------
 function jumpReset(p) { p.hop = 0; p.hopV = 0; p.air = false; Object.assign(HOP, { buf: 0, land: 9, soft: 0, left: 9, cam: 0, dip: 0, dipV: 0, slam: 0, rest: 0, g: null, free: null, check: 0, on: null, base: 0, clip: null }); }
 function jumpUp(p) {
@@ -61,7 +65,7 @@ function jumpUp(p) {
 }
 function jumpStep(dt) { // up and down. Before the hero's own step (updatePlayer).
   const p = G.player; HOP.dt = dt; if (HOP.world !== R.world) { const buf = HOP.buf; HOP.world = R.world; jumpReset(p); HOP.buf = buf; } if (CV.fly || G.kart) { if (p.air || p.hop) jumpReset(p); return; }
-  yardStep(dt); HOP.t += dt; HOP.land += dt; HOP.left += dt; HOP.soft = Math.max(0, HOP.soft - dt); HOP.rest = Math.max(0, HOP.rest - dt); HOP.loud = Math.max(0, HOP.loud - dt);
+  yardStep(dt); floorStep(dt); HOP.t += dt; HOP.land += dt; HOP.left += dt; HOP.soft = Math.max(0, HOP.soft - dt); HOP.rest = Math.max(0, HOP.rest - dt); HOP.loud = Math.max(0, HOP.loud - dt);
   const rolling = p.dashT > 0; if (HOP.buf > 0) { const can = !p.air ? !rolling && HOP.rest <= 0 : HOP.left < JUMP.grace; if (can && jumpRefused() === '') jumpUp(p); else if (!rolling && HOP.rest <= 0) HOP.buf -= dt; }
   if (!p.air) { // standing on something: up and down with it, and off its edge
     if (!(p.hop > 0) && !HOP.on) return; const top = jumpSupport(p); if (top < p.hop - JUMP.step) { p.air = true; p.hopV = 0; HOP.t = 1; HOP.left = 0; HOP.base = p.hop; HOP.soft = 0.4; HOP.slam = 0; } else { p.hop += (top - p.hop) * (1 - Math.exp(-dt * 16)); if (!top && p.hop < 0.02) p.hop = 0; HOP.base = p.hop; return; }
@@ -89,7 +93,13 @@ function jumpAfter(dt) { // after the hero's own step: the ground may have risen
 function hopMove(p, vx, vy, dt) {
   if (HOP.rest > 0) { vx *= 0.2; vy *= 0.2; }
   if (p.air) { const w = Math.hypot(vx, vy) > 1, k = 1 - Math.exp(-dt * (HOP.slam === 2 ? 9 : w ? JUMP.steer : JUMP.drift)); if (HOP.slam === 2) vx = vy = 0; HOP.vx += (vx - HOP.vx) * k; HOP.vy += (vy - HOP.vy) * k; } else { HOP.vx = vx; HOP.vy = vy; } // in the air you steer, but you do not turn on the spot
-  p.x += HOP.vx * dt; p.y += HOP.vy * dt;
+  if (p.air && p.hopV < 1 && !HOP.slam) hopHelp(p, dt); p.x += HOP.vx * dt; p.y += HOP.vy * dt;
+}
+// Coming down close beside the top of a stone or a crate you are drawn onto it, as if the foot had looked for it. Less of it on Starbreaker. Thin things (walls, posts) draw nobody.
+function hopHelp(p, dt) {
+  const far = (JUMP.help[G.prog.difficulty] ?? 0.75) * PX; let best = null, bd = 1e9; const lx = p.x + HOP.vx * 0.3, ly = p.y + HOP.vy * 0.3;
+  for (const [x, y] of [[p.x, p.y], [lx, ly]]) solidsNear(x, y, c => { if (c.r < 0.3 * PX) return; const J = jumpThing(c); if (!J || J.sharp || J.top > p.hop + JUMP.reach || J.top < 0.2) return; const h = Math.max(0, p.hop - J.top), v = Math.max(0, -p.hopV), t = (Math.sqrt(v * v + 2 * JUMP.down * h) - v) / JUMP.down + 0.03; if (t > 0.5) return; const ex = p.x + HOP.vx * t - c.x, ey = p.y + HOP.vy * t - c.y, d = Math.hypot(ex, ey) - c.r; if (d < far && d < bd) { bd = d; best = { c, ex, ey, t }; } });
+  if (!best || bd < -0.25 * best.c.r) return; const { c, ex, ey, t } = best, l = Math.hypot(ex, ey) || 1, w = c.r * 0.55, gx = c.x + ex / l * w, gy = c.y + ey / l * w, k = 1 - Math.exp(-dt * 16); HOP.vx += ((gx - p.x) / t - HOP.vx) * k; HOP.vy += ((gy - p.y) / t - HOP.vy) * k; const s = Math.hypot(HOP.vx, HOP.vy), m = PLAYER.speed * 1.25; if (s > m) { HOP.vx *= m / s; HOP.vy *= m / s; }
 }
 
 // ---------- In a fight ----------
@@ -108,7 +118,8 @@ function strikeRate(w) { const n = comboLength(w), end = Math.max(w.cooldown * 1
 function slamHit(p) {
   const S = JUMP.slam, w = currentWeapon(), k = Math.min(S.most, S.part * strikeRate(w) * (HOP.t + S.rest)), hit = Object.assign({}, w, { damage: w.damage * k, knockback: Math.max(240, w.knockback || 0), stun: Math.max(S.stun, w.cls === 'hammer' ? w.stun || 0 : 0) }), glow = w.glow || '#ffe0b0';
   p.swingId = (p.swingId || 0) + 1; p.combo = 0; p.comboAt = G.time; HOP.rest = S.rest; p.atkCd = Math.max(p.atkCd || 0, S.rest); p.dashCd = Math.max(p.dashCd || 0, S.rest * 0.8); let n = 0; HOP.dealt = k;
-  for (const e of G.enemies) { if (e.dead || e.spawnT > 0) continue; const d = dist(p.x, p.y, e.x, e.y); if (d > S.r * PX + e.r) continue; damageEnemy(e, hit, (e.x - p.x) / (d || 1), (e.y - p.y) / (d || 1), true); n++; }
+  const L = G.enemies.filter(e => !e.dead && !(e.spawnT > 0) && dist(p.x, p.y, e.x, e.y) <= S.r * PX + e.r).sort((a, b) => dist(p.x, p.y, a.x, a.y) - a.r - dist(p.x, p.y, b.x, b.y) + b.r), less = Object.assign({}, hit, { damage: hit.damage * S.other });
+  for (const e of L) { const d = dist(p.x, p.y, e.x, e.y); damageEnemy(e, n ? less : hit, (e.x - p.x) / (d || 1), (e.y - p.y) / (d || 1), true); n++; }
   const cx = p.x + Math.cos(p.angle) * 26, cy = p.y + Math.sin(p.angle) * 26; R.rings.push({ x: cx, y: cy, r: 6, max: S.r * PX, life: 0.26, color: glow }); sparks(cx, cy, glow, n ? 16 : 9, 0.15, 0, 0, 1); shakeCamera(n ? 9 : 5); sfx('thump', 0.7); if (n) stopTime(0.045);
 }
 
