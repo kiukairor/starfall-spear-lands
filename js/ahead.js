@@ -219,6 +219,7 @@ function titleMake(e) { // one of a kind, and a piece of work for each of its pr
 }
 function titleAsk() {
   const T = TITLEP, q = titleSave(); if (!T.on || !SOON.on || READY.off || !q || !R.renderer || !R.renderer.compile) return; if (!POST.rt || !R.scene.environment) return 'wait'; if (q.planet === 'earth') { if (T.key) titleLet(); return tahTitle(); }
+  if (NT.up && !NT.world) { ntAhead(); return 'wait'; } // the streets of the town come down first; one that is just being laid is laid to its end before
   const key = [TITLEQ.n, TITLEQ.aims, GFX.quality, LIGHT.on].join(); if (T.key !== key) { titleLet(); Object.assign(T, { key, planet: q.planet, list: aheadWanted(q), W: titleWorld(q.planet) }); if (aheadReady({ program: null }) && !SOON.par) T.list = []; /* a browser that cannot say when the driver is through: nothing early */ }
   if (!T.begun.every(aheadReady)) return 'wait'; T.begun = [];
   const j = T.jobs.shift(); if (j && j.f) j.f(); else if (j) {
