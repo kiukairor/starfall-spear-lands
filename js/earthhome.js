@@ -14,7 +14,7 @@
 const EARTH_HOME = {
   corner: { from: [560.4, 402.7], to: [[6, 556.8, 403.4]] }, // the lamp over the bus shelter
   e_lines: { from: [564, 367], to: [[529, 302, 621, 371], [8, 523, 352, 545, 350]] }, // the inside of the station, and the lane at its side door
-  e_bus: { from: [432.5, 467.5], to: [[31, 362, 430, 418, 430], [14, 432.5, 467.5]] }, // the market square, and the stop
+  e_bus: { from: [432.5, 467.5], to: [[25, 362, 436, 418, 436], [14, 432.5, 467.5]] }, // the market square with its hall as far as the house line of the boulevard (z 411), and the stop
   e_plates: { from: [735, 470], to: [[30, 735, 470], [12, 735, 470, 700, 512]] }, // the kiln's yard, and the river road under it
   e_match: { from: [717, 267], to: [[24, 713, 284]] }, // the wide street at the foot of the ball court's stairs; the court itself is a roof and stays ours
   e_jump: { from: [665, 195], to: [[26, 660, 190]] }, // the raised bridge, and the street that ends at it
