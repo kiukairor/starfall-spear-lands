@@ -61,9 +61,9 @@ The other creatures, buildings, ships, weapons and terrain shapes are made in co
 written for this game (`js/scorebook.js`) and is played live on the recorded notes above; two of its instruments, a soft pad and a
 pulse, are made in code. `tools/score/` cuts the notes out of the two libraries and measures the result.
 
-## Look 1, the avenue and the place before the station (`js/look-street.js`, `assets/look-street-set.js`, `assets/look-street-1.js`, `assets/look-street-2.js`)
+## Look 1, the avenue and the place before the station (`js/look-street.js`, `assets/look-street-set.js`, `assets/look-street-1.js` to `-3.js`)
 
-Everything seen there was drawn for this game with tools of our own in Blender (GPL; the pictures and forms made with it are ours): houses, shops, cars, bicycles, furniture; the light on them was reckoned with Cycles and cleaned with Intel Open Image Denoise 2.3.3 (Apache 2.0, a tool, not part of the game). Shop names are plain words. Only the outlines of the letters on the shop signs come from these fonts (as forms, not as font files), taken from Google Fonts, https://fonts.google.com, on 26 December 2026:
+Everything seen there was drawn for this game with tools of our own in Blender (GPL; the pictures and forms made with it are ours): houses, shops, cars, bicycles, furniture; the light on them was reckoned with Cycles and cleaned with Intel Open Image Denoise 2.3.3 (Apache 2.0, a tool, not part of the game). Shop names are plain words. Only the letters on the shop signs come from these fonts (as forms or as a picture, not as font files), taken from Google Fonts, https://fonts.google.com, on 26 December 2026:
 
 | Font | Copyright | Licence |
 | --- | --- | --- |
