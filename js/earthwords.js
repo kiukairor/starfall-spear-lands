@@ -27,7 +27,7 @@ const EW = {
   E004: ['aria', 'Four keys will open it this far. It is enough. Do you hear that? That is rain.'], // the Gate opens a hand's width
   // Arrival
   E005: ['aria', 'It is twelve minutes past four, on a Tuesday. I have never been anywhere so exact.'], // touching down
-  E006: ['aria', 'Limoges. France. Earth. Forty-five degrees fifty north. And raining, which nobody warned me about.'],
+  E006: ['aria', 'MogeLi. France. Earth. Forty-five degrees fifty north. And raining, which nobody warned me about.'],
   E007: ['colette', 'You cannot leave that here.'], // she is already there
   E008: ['colette', 'Taxi rank. Taxis only. That is not a taxi. I do not know what that is, and I have a box for it anyway.'],
   E009: ['aria', 'She has given us a ticket. Date: Tuesday. Time: twelve past four. Offence: "other".'], // the ticket
@@ -36,7 +36,7 @@ const EW = {
   E012: ['aria', 'Stop. Look down. Those are stars. Under the street.', () => earthStep() === 'e_ticket' && earthEdgeNear(CROWD.hx, CROWD.hz, 30)], // the first seam
   E013: ['aria', 'This town has been dropped, like a plate. And somebody has mended it with the wrong pieces.', () => dawnK() < 0.5],
   E014: ['aria', 'That part of the town should be on the ground. ... One window is lit. Somebody is awake up there.', () => !earthProg().fin && dawnK() < 0.5], // looking up
-  E015: ['aria', 'I have drawn you a map. The dots are lamps. Where a lamp still burns, somebody is still trying. You are the smudge.', () => !!MAPV.big], // the first time M is pressed
+  E015: ['aria', 'I have drawn you a map. The yellow dots are lamps. Where a lamp still burns yellow, somebody is still trying. You are the smudge.', () => !!MAPV.big], // the first time M is pressed
   // ARIA in the town (once each, in passing, with `remark`)
   E016: ['aria', 'Begun in twelve seventy-three. Finished in eighteen eighty-eight. Six hundred and fifteen years. I like these people already.'], // the cathedral
   E017: ['aria', 'Seven arches, no two the same. One half of this town built it so as not to need the other half\'s bridge. It was two towns once. It has practice at this.'], // the old bridge

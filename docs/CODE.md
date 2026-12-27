@@ -99,10 +99,12 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/dress.js` | "Change clothes" in the pause menu, on the page of `js/avatar.js` |
 | `js/hangout.js` | People on Earth in street clothes: four who stand about two by two, three among those who walk by |
 | `js/today.js`, `js/todaywear.js`, `js/todayfar.js` | Earth, the people of today in the crowd: who they are (24 looks, `TODAY_LOOKS`), how many there are in which street, their bodies, their walk and their hands, the light of the lamps on them; their clothes; their shapes from afar |
-| `js/stranded.js` | Earth, six people of today with a name and the others who wait: where they stand before and after their street comes home, what they say and when, the bench at the football court |
+| `js/stranded.js` | Earth, people of today with a name and the others who wait: where they stand before and after a hole closes, what they say and when, the bench at the football court |
 | `js/ahead.js` | Asks the graphics chip early, one thing at a time, for what the last hour of the story needs, so that no picture waits for it |
 | `js/earthwake.js` | Earth wakes up during the film of the arrival: in the clouds one of everything is made, hidden, and its programs begin; in the dark at the end cars, wheels and passers-by are made a step per picture, and the door of the ship waits for them |
-| `js/earthhome.js`, `assets/earthtoday.js`, `assets/earthshops.js` | Streets come home: a job done brings its part of the town to 2026, lamp by lamp, in six seconds (white lamps, shops, paint on the road, shelters with the date, the market hall lit); nothing is saved, it follows from the jobs. The shops are dealt out anew at every landing and always the same |
+| `js/earthhome.js`, `assets/earthtoday.js`, `assets/earthshops.js` | The two looks of the town: new everywhere, old in ten places ("holes"); a job done closes one of them in four to five seconds (paint window by window, white lamps, shops, paint on the road). Which part a place belongs to, the shop fronts dealt out house by house, the colours of the lit rooms; nothing is saved |
+| `js/earthedge.js` | The edges of the ten holes: islands of old cobbles, the thin line of gold that stays, the white posts round them, the town from above with its ten stains, the avenue that opens after the first one |
+| `js/homebits.js`, `js/look-bits.js`, `assets/look-bits.js` | Open shops, stands of bicycles and charging cars in the old quarters: one table of places (`HBITS`), seen where the town is new |
 | `js/ready.js` | The cover at the start and at every landing: a world is made a step per picture behind a cloud with its name and a bar; a watchdog if a driver never says that it is ready |
 
 ## Features

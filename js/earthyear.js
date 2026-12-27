@@ -22,6 +22,8 @@ Object.assign(EW, {
   // The first lamp (Awa)
   R074: ['awa', 'That lamp has been dying since twelve past four. It cannot manage it.'], // the lamp over her
   R075: ['awa', 'There is a light under that door. Somebody in there is still trying. Start with him.'], // after the corner is home; she points at the station's side door
+  // The first edge
+  R076: ['street', 'Mind your step. The street has worn through, like a sock. That is the old one, underneath. Nobody mends anything any more.'],
   // The court, and those who wait at their work
   R007: ['yanis', 'Two minutes late. First time in my life. I start at four. I have been two minutes late for nine hours.'],
   R008: ['yanis', 'My boss is in there, baking. I can smell it. I cannot find the door. The door was on a street.'],
@@ -69,10 +71,10 @@ Object.assign(EW, {
   R045: ['street', 'It says "next bus". It has said "next bus" for some time.'], // in a hat, at a screen
   R046: ['kim', 'It does telephones? Leave it with me. I shall feed it.'], // Zapachou charges her tablet
   R047: ['street', 'Seven per cent. From a small animal. I have paid more for less.'], // Zapachou charges a telephone
-  // The last drive
+  // On the road
   R048: ['yanis', 'Left at the bakery! The lit one!'], // at the bakery
   R049: ['bakary', 'Round her! She will not move for anybody!'], // beside Odile's bus
-  // The morning
+  // Later
   R050: ['awa', 'You look as if you had been up all night.'], // in the street, passing you
   R051: ['street', 'Is that a spear? On a Wednesday.'], // in the street
   R052: ['bakary', 'No ticket? Sit down. I did not see you.'], // you board
@@ -88,7 +90,7 @@ Object.assign(EW, {
   R062: ['street', 'Do not move it. I am filming. Nobody move it.'], // filming
   R063: ['aria', 'They are all filming. Nobody will believe them. Good.'],
   R064: ['lurdes', 'He never likes anybody. He likes that. I do not know what that is.'], // her dog and Zapachou
-  R065: ['street', 'She slept. Four hours. I am a new man. I shall be an old one by noon.'], // the father; in the morning
+  R065: ['street', 'She slept. Four hours. I am a new man. I shall be an old one by noon.'], // the father; later
   R066: ['deniz', 'Wire is up over the gold. Do not thank me. Thank the gold. It holds a bolt.'], // any time after job 2
   // The hull, and a door
   R067: ['ines', 'Not him. He has never fired anything that thin. Nobody has.'],
@@ -102,6 +104,6 @@ Object.assign(EW, {
 });
 // Said by whoever stands there, a man (street1) or a woman (street2), like EARTH_POOLS in js/earthmood.js. The father, the rider, Olivier and Samia are one figure each: 'street', with a voice of their own.
 const YEAR_POOLS = {
-  stranded: ['R038', 'R039', 'R040', 'R041'], home: ['R042', 'R043'], hat: ['R044'], hatscreen: ['R045'], charged: ['R047'],
+  night: ['R038'], stranded: ['R038', 'R039', 'R040', 'R041'], home: ['R042', 'R043'], hat: ['R044'], hatscreen: ['R045'], charged: ['R047'],
   wednesday: ['R051', 'R061'], ontime: ['R057'], onbus: ['R058'], filming: ['R062'],
 };

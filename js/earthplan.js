@@ -101,9 +101,11 @@ const EARTH_HEIGHTS = [
 const EARTH_FLATS = [[540, 387, 38, 17, 24, 12], [390, 430, 44, 26, 29, 12], [606, 572, 48, 30, 22, 9], [575, 336, 48, 36, 24, 10], [487.2, 554, 30, 21, 23.3, 12], [594, 378, 22, 8, 24, 9], [724, 474, 20, 12, 7.6, 9], [170, 508, 20, 16, 14.4, 14], [398, 830, 22, 14, 1.3, 6], [300, 440, 18, 12, 20.4, 16]];
 
 const earthRnd = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
-const earthBox = (x, z, cx, cz, hx, hz, c, t) => { const s = Math.sin(t), k = Math.cos(t), dx = x - cx, dz = z - cz, u = Math.abs(dx * k + dz * s) - hx + c, v = Math.abs(dz * k - dx * s) - hz + c; return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - c; };
+const earthBox = (x, z, cx, cz, hx, hz, c, t) => { const s = t ? Math.sin(t) : 0, k = t ? Math.cos(t) : 1, dx = x - cx, dz = z - cz, u = Math.abs(dx * k + dz * s) - hx + c, v = Math.abs(dz * k - dx * s) - hz + c; return (u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v)) - c; };
 // The rim and the cracks are broken, not cut: long shallow chips with sharp points between them.
-const earthChip = (s, seed) => { let y = 0; for (const [l, a] of [[23, 1], [9, 0.45], [3.7, 0.2]]) { const t = s / l + seed * 7.3, i = Math.floor(t), f = t - i; y += a * ((earthRnd(i, seed) * (1 - f) + earthRnd(i + 1, seed) * f) - 0.5 - 0.7 * f * (1 - f)); } return y; };
+const EARTH_CHIPS = [], earthChipAt = (i, seed) => { if (!(i >= 0 && i < 4096)) return earthRnd(i, seed); const T = EARTH_CHIPS[seed] || (EARTH_CHIPS[seed] = new Float64Array(4096).fill(-1)); return T[i] < 0 ? (T[i] = earthRnd(i, seed)) : T[i]; }; // a million points of the grid ask for the same few hundred numbers: each is reckoned once
+const earthChipPart = (s, seed, l, a) => { const t = s / l + seed * 7.3, i = Math.floor(t), f = t - i; return a * ((earthChipAt(i, seed) * (1 - f) + earthChipAt(i + 1, seed) * f) - 0.5 - 0.7 * f * (1 - f)); };
+const earthChip = (s, seed) => earthChipPart(s, seed, 23, 1) + earthChipPart(s, seed, 9, 0.45) + earthChipPart(s, seed, 3.7, 0.2); // between -1.12 and 0.83
 const earthRim = (x, z) => { const dx = x - 480, dz = z - 480, a = Math.atan2(dz, dx); return Math.hypot(dx, dz) - EARTH.R - earthChip((a + 4) * EARTH.R, 5) * 9; };
 
 // Writes the smallest distance to a line (or box) into a grid, only near it.
@@ -114,10 +116,11 @@ function earthStamp(f, n, step, x0, z0, x1, z1, fn) {
 function earthLine(f, n, step, half, pts, from, pad, chip, tell) {
   let run = 0;
   for (let i = from; i + 3 < pts.length; i += 2) {
-    const ax = pts[i], az = pts[i + 1], bx = pts[i + 2], bz = pts[i + 3], l = Math.hypot(bx - ax, bz - az) || 1, r = half + pad, s0 = run;
+    const ax = pts[i], az = pts[i + 1], bx = pts[i + 2], bz = pts[i + 3], l = Math.hypot(bx - ax, bz - az) || 1, r = half + pad, s0 = run, dx = bx - ax, dz = bz - az, ll = dx * dx + dz * dz || 1, jag = Math.min(4, 0.6 + half * 0.55), more = half + (chip ? 1.12 * jag : 0);
     earthStamp(f, n, step, Math.min(ax, bx) - r, Math.min(az, bz) - r, Math.max(ax, bx) + r, Math.max(az, bz) + r, (x, z, k) => {
-      let d = segDist(x, z, ax, az, bx, bz) - half; if (d > pad) return 1e9;
-      if (chip) { const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / (l * l), 0, 1), side = (x - ax) * (bz - az) - (z - az) * (bx - ax) > 0 ? 1 : 2; d += earthChip(s0 + t * l, chip * 3 + side) * Math.min(4, 0.6 + half * 0.55); }
+      const T = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1), ex = x - ax - dx * T, ez = z - az - dz * T, m = f[k] + more; if (m <= 0 || ex * ex + ez * ez > m * m * 1.000001) return 1e9; /* something nearer is written there already: most points end here */
+      let d = Math.hypot(ex, ez) - half; if (d > pad) return 1e9;
+      if (chip) { const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / (l * l), 0, 1), side = (x - ax) * (bz - az) - (z - az) * (bx - ax) > 0 ? 1 : 2; d += earthChip(s0 + t * l, chip * 3 + side) * jag; }
       if (tell && d < f[k]) tell(k, d); return d;
     });
     run += l;
@@ -135,14 +138,18 @@ function earthPlan() {
   EARTH_SEAMS.forEach((s, i) => earthLine(hole, N, 1, s[0], s, 1, 24, i + 1, k => { what[k] = 1; }));
   for (const s of EARTH_WATER) earthLine(hole, N, 1, s[0], s, 1, 24, 0, k => { what[k] = 2; });
   for (const [q, w, b, c] of [[EARTH_HOLE, 4, 26, 3], [EARTH_CUT, 5, 1, 0]]) earthStamp(hole, N, 1, q[0] - q[2] - 24, q[1] - q[3] - 24, q[0] + q[2] + 24, q[1] + q[3] + 24, (x, z, k) => { const d = earthBox(x, z, q[0], q[1], q[2], q[3], b, 0) + (c ? earthChip(Math.atan2(z - q[1], x - q[0]) * 52 + 200, 9) * c : 0); if (d < hole[k]) what[k] = w; return d; });
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const e = -earthRim(i, j), k = j * N + i; if (e < hole[k]) { hole[k] = e; what[k] = 3; } }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { if ((i - 480) ** 2 + (j - 480) ** 2 < (EARTH.R - 34.5) ** 2) continue; /* further in than the 24 m that are kept, even with the longest chip */ const e = -earthRim(i, j), k = j * N + i; if (e < hole[k]) { hole[k] = e; what[k] = 3; } }
   for (const s of EARTH_SOLIDS) { const r = Math.hypot(s[3], s[4]) + 9; earthStamp(solid, N, 1, s[1] - r, s[2] - r, s[1] + r, s[2] + r, (x, z) => (s[0] === 'station' ? earthHallD(x, z) : earthBox(x, z, s[1], s[2], s[3], s[4], 0, s[5]))); }
   for (const s of EARTH_ROOFS) { const r = Math.hypot(s[3], s[4]) + 9; earthStamp(over, N, 1, s[1] - r, s[2] - r, s[1] + r, s[2] + r, (x, z) => earthBox(x, z, s[1], s[2], s[3] - 0.5, s[4] - (s[4] < 2 ? 0 : 0.5), 0, s[5])); }
   for (const b of EARTH_BRIDGES) earthLine(over, N, 1, b[0] / 2, b, 3, 8);
   // Where one walks: on a street or a square, not in a hole, not in a house; and on every bridge.
-  const at = (f, i, j) => { const u = i >> 1, v = j >> 1, k = v * N + u; if (!(i & 1)) return j & 1 ? (f[k] + f[k + N]) / 2 : f[k]; return j & 1 ? (f[k] + f[k + 1] + f[k + N] + f[k + N + 1]) / 4 : (f[k] + f[k + 1]) / 2; };
-  const d = new Float32Array(n * n); // half metres: a lane of 2.5 m needs them
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d[j * n + i] = Math.min(Math.max(at(road, i, j), 0.35 - at(hole, i, j), 0.3 - at(solid, i, j)), at(over, i, j));
+  const d = new Float32Array(n * n), most = (r, h, s, o) => { const a = 0.35 - h, b = 0.3 - s, m = r > a ? r : a, q = m > b ? m : b; return q < o ? q : o; }; // half metres: a lane of 2.5 m needs them
+  for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) { // the point itself, the one to the right of it, the one below, the one between all four
+    const k = v * N + u, q = v * 2 * n + u * 2, e = u < N - 1, s = v < N - 1, r0 = road[k], h0 = hole[k], s0 = solid[k], o0 = over[k]; d[q] = most(r0, h0, s0, o0);
+    if (e) d[q + 1] = most((r0 + road[k + 1]) / 2, (h0 + hole[k + 1]) / 2, (s0 + solid[k + 1]) / 2, (o0 + over[k + 1]) / 2);
+    if (s) d[q + n] = most((r0 + road[k + N]) / 2, (h0 + hole[k + N]) / 2, (s0 + solid[k + N]) / 2, (o0 + over[k + N]) / 2);
+    if (e && s) d[q + n + 1] = most((r0 + road[k + 1] + road[k + N] + road[k + N + 1]) / 4, (h0 + hole[k + 1] + hole[k + N] + hole[k + N + 1]) / 4, (s0 + solid[k + 1] + solid[k + N] + solid[k + N + 1]) / 4, (o0 + over[k + 1] + over[k + N] + over[k + N + 1]) / 4);
+  }
   return (EARTH.plan = { N, n, d, road, hole, solid, over, kind, what });
 }
 
@@ -156,7 +163,7 @@ function earthHeights() {
   const n = EARTH.HN, h = new Float32Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = i * EARTH.HS, z = j * EARTH.HS; let y = w[m] + w[m + 1] * x / 100 + w[m + 2] * z / 100; for (let k = 0; k < m; k++) y += w[k] * U(x - P[k][0], z - P[k][1]);
-    for (const f of EARTH_FLATS) { const q = earthBox(x, z, f[0], f[1], f[2], f[3], 2, 0); y += (f[4] - y) * (1 - sstep(0, f[5], q)); }
+    for (const f of EARTH_FLATS) { if (Math.abs(x - f[0]) > f[2] + f[5] || Math.abs(z - f[1]) > f[3] + f[5]) continue; const q = earthBox(x, z, f[0], f[1], f[2], f[3], 2, 0); y += (f[4] - y) * (1 - sstep(0, f[5], q)); }
     h[j * n + i] = clamp(y, 0.9, 40);
   }
   earthLevel(h); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] += earthHump(i * EARTH.HS, j * EARTH.HS);

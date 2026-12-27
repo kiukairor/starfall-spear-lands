@@ -251,7 +251,7 @@ const MOOD_FILM = `
 const MOOD_BRIGHT = `if (bright.y != 0.0) { c = clamp(c, 0.0, 1.0); float hb = 1.0 - max(c.r, max(c.g, c.b)); c *= 1.0 + bright.y * hb * hb; }`;
 const moodC = new THREE.Color(), moodC2 = new THREE.Color();
 function moodUniforms(u) { // from renderScene, before the paint
-  const L = G.planet && lookOf(G.planet), on = L && L.real && !G.flight; u.bright.value.set(1, BRIGHTNESS === 1 ? 0 : BRIGHTNESS * BRIGHTNESS - 1, on ? 0.55 : 0.42); if (!on) { u.air.value.x = 0; u.tone.value.set(0, 0, 1, 0); return; }
+  const L = G.planet && lookOf(G.planet), on = L && L.real && !G.flight; u.bright.value.set(1, BRIGHTNESS === 1 ? 0 : BRIGHTNESS * BRIGHTNESS - 1, on ? 0.55 : L && !G.flight && L.edge || 0.42); if (L && !G.flight && L.halo !== undefined) u.night.value *= L.halo; if (!on) { u.air.value.x = 0; u.tone.value.set(0, 0, 1, 0); return; }
   const c = R.camera, e = c.matrixWorld.elements, th = Math.tan(c.fov * Math.PI / 360), n = nightAmount(); u.tDepth.value = POST.rt.depthTexture; u.nearFar.value.set(c.near, c.far);
   u.eye.value.set(e[12], e[13], e[14]); u.eyeX.value.set(e[0], e[1], e[2]).multiplyScalar(th * c.aspect); u.eyeY.value.set(e[4], e[5], e[6]).multiplyScalar(th); u.eyeZ.value.set(-e[8], -e[9], -e[10]);
   const wet = typeof underWater === 'function' && underWater() || R.sky.visible === false, clear = 1 - 0.65 * (R.clearAir || 0), roof = (1 - (LAND.dark || 0) * 0.7) * (1 - 0.8 * (LAND.still || 0)); // still: under the roof of the Hall (js/hallbuild.js)

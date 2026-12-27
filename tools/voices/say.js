@@ -9,7 +9,7 @@ exports.SAY = {
   aria_1vcc3l1: { say: '[I](/ˌI/) [have](/hˈæv/). [p=0.6] That one I threw furthest of all. [p=0.4] Out of the circle. [p=0.45] To somebody who looks after things.', speed: 0.96, takes: 4 }, // E003: it answers "She has always known", so the weight lies on "have"
   aria_702ol3: { say: 'Four keys will open it this far. [p=0.3] It is enough. [p=0.6] Do you hear that? [p=0.8] That is rain.', speed: 0.94, takes: 5 }, // E004
   aria_d8x0ak: { say: 'It is twelve minutes past four, [p=0.15] on a Tuesday. [p=0.45] I have never been anywhere so exact.', speed: 0.97, takes: 3 }, // E005
-  aria_1cb73j0: { say: '[Limoges](/lɪmˈOʒ/). [p=0.35] France. [p=0.35] Earth. [p=0.4] Forty-five degrees fifty north. [p=0.35] And raining, [p=0.2] which nobody warned me about.', speed: 0.97, takes: 3 }, // E006
+  aria_1xeeaz: { say: '[MogeLi](/mˌɔʒlˈi/). [p=0.35] France. [p=0.35] Earth. [p=0.4] Forty-five degrees fifty north. [p=0.35] And raining, [p=0.2] which nobody warned me about.', speed: 0.97, takes: 6 }, // E006
   colette_1norly5: { say: 'You cannot leave that here.', speed: 1, takes: 3 }, // E007
   colette_3ugylv: { say: 'Taxi rank. [p=0.3] Taxis only. [p=0.35] That is not a taxi. [p=0.4] I do not know what that is, [p=0.2] and I have a box for it anyway.', speed: 1, takes: 3 }, // E008
   aria_6bgkle: { say: 'She has given us a ticket. [p=0.35] Date: [p=0.15] Tuesday. [p=0.3] Time: [p=0.15] twelve past four. [p=0.35] Offence: [p=0.3] other.', speed: 0.97, takes: 3 }, // E009
@@ -18,7 +18,7 @@ exports.SAY = {
   aria_vy3l84: { say: 'Stop. [p=0.5] Look down. [p=0.6] Those are stars. [p=0.5] Under the street.', speed: 0.92, takes: 5 }, // E012
   aria_145br83: { say: 'This town has been dropped, [p=0.15] like a plate. [p=0.5] And somebody has mended it [p=0.1] with the wrong pieces.', speed: 0.94, takes: 3 }, // E013
   aria_1qikl0f: { say: 'That part of the town should be on the ground. [p=0.9] One window is lit. [p=0.45] Somebody is awake up there.', speed: 0.93, takes: 5 }, // E014
-  aria_10fnyh0: { say: 'I have drawn you a map. [p=0.35] The dots are lamps. [p=0.35] Where a lamp still burns, somebody is still trying. [p=0.47] You are the smudge.', speed: 1, takes: 3 }, // E015
+  aria_1jwicam: { say: 'I have drawn you a map. [p=0.35] The yellow dots are lamps. [p=0.35] Where a lamp still burns yellow, somebody is still trying. [p=0.47] You are the smudge.', speed: 1, takes: 6 }, // E015
   aria_1srn4zh: { say: 'Begun in twelve seventy-three. [p=0.35] Finished in eighteen eighty-eight. [p=0.4] Six hundred and fifteen years. [p=0.5] I like these people already.', speed: 1, takes: 3 }, // E016
   aria_1hjvyev: { say: 'Seven arches, no two the same. [p=0.35] One half of this town built it so as not to need the other half\'s bridge. [p=0.35] It was two towns once. [p=0.47] It has practice at this.', speed: 1, takes: 3 }, // E017
   aria_f3zjnq: { say: 'Three hundred and twenty-eight small pictures of things to eat. [p=0.35] A fish. [p=0.35] A hare. [p=0.35] A cabbage. [p=0.47] It is the most honest sign I have ever read.', speed: 1, takes: 3 }, // E018
@@ -1012,6 +1012,7 @@ exports.SAY = {
   awa_grnp5s: { say: 'Do not ring. [p=0.4] The top floor is asleep. [p=0.55] At last.', speed: 0.95, takes: 6 }, // R070
   street_13gxr9c: { say: 'I plead in Paris at nine. [p=0.35] The train is at five. [p=0.5] I have never been so well prepared, [p=0.2] or so far from Paris.', speed: 1, takes: 6, v: 8 }, // R071
   street_1dsq4vl: { say: 'Night duty. [p=0.4] Nobody has rung since twelve past four. [p=0.45] I have put the cough syrups in order. [p=0.55] Twice.', speed: 1, takes: 6, v: 9 }, // R072
+  street_1tmxg6p: { say: 'Mind your step. [p=0.4] The street has worn through, [p=0.2] like a sock. [p=0.5] That is the old one, [p=0.15] underneath. [p=0.55] Nobody mends anything any more.', speed: 0.98, takes: 8, v: 4 }, // R076
   street_c3kgvq: { say: 'You are the first face at this hatch tonight. [p=0.4] You need nothing. [p=0.35] Nobody does. [p=0.5] They only want it lit.', speed: 0.97, takes: 6, v: 9 }, // R073
   // ----- Verdant, goal lines proposed to Forest (v0.19) -----
   aria_1ol27k7: { say: 'Nalu says a panther lives in the deep ferns. [p=0.4] Crouch, [p=0.25] and let it look at you.', speed: 0.96, takes: 3 },

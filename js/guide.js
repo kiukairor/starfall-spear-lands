@@ -140,7 +140,7 @@ const TRAIL = { from: 2.2, max: 44, looks: {
   haven: { kind: 0, gap: 1.7, n: 28, size: 0.26, color: '#ffce7a', say: 'Follow the fireflies' }, verdant: { kind: 0, gap: 1.9, n: 24, size: 0.22, color: '#d8c47a', cold: '#aebcd0', say: 'Follow the fireflies' },
   glacius: { kind: 1, gap: 0.74, n: 44, size: 0.19, color: '#ffb454', dark: '#1b2a44', say: 'Follow the footprints' }, kesh: { kind: 2, gap: 1.5, n: 30, size: 0.9, color: '#f0cf9a', say: 'Follow the sand in the wind' },
   nocturne: { kind: 0, gap: 2.6, n: 18, size: 0.30, color: '#aebcd0', slow: 0.55, say: 'Follow the pale lights' }, morning: { kind: 0, gap: 1.9, n: 24, size: 0.34, color: '#ff9238', slow: 0.7, say: 'Follow the fireflies' }, // pale lights cannot be seen on pale stone by day
-  pyra: { kind: 3, gap: 1.5, n: 30, size: 0.20, color: '#ff7a2c', say: 'Follow the sparks' }, earth: { kind: 0, gap: 2.4, n: 20, size: 0.19, color: '#ffce7a', say: 'Follow the lights' } /* only for who is guided */ } };
+  pyra: { kind: 3, gap: 1.5, n: 30, size: 0.20, color: '#ff7a2c', say: 'Follow the sparks' }, earth: { kind: 0, gap: 7, n: 8, size: 0.17, color: '#ffce7a', say: 'Follow the lights' } /* only for who is guided */ } };
 const trailLook = () => TRAIL.looks[G.planet && (G.planet.id === 'nocturne' && morningCame() ? 'morning' : G.planet.id)] || TRAIL.looks.haven, trailSay = () => trailLook().say;
 function trailGrid() {
   const g = GUIDE, n = Math.ceil(WORLD.width / PX), key = `${G.prog.story.step}:${goalStep().id}`; let q = g.grid;

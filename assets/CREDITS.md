@@ -58,3 +58,16 @@ Version 0.21 added the stone, the people and the record of Earth, named above; e
 The other creatures, buildings, ships, weapons and terrain shapes are made in code, and so are the area sounds. The music was
 written for this game (`js/scorebook.js`) and is played live on the recorded notes above; two of its instruments, a soft pad and a
 pulse, are made in code. `tools/score/` cuts the notes out of the two libraries and measures the result.
+
+## Earth, the avenue and the place before the station (`js/look-street.js`, `assets/look-street-set.js`, `assets/look-street-1.js`, `assets/look-street-2.js`, `assets/look-street-3.js`) and the small set for the old quarters (`js/look-bits.js`, `assets/look-bits.js`)
+
+Everything seen there was drawn for this game with tools of our own in Blender (GPL; the pictures and forms made with it are ours): houses, shops, cars, bicycles, furniture; the light on them was reckoned with Cycles and cleaned with Intel Open Image Denoise 2.3.3 (Apache 2.0, a tool, not part of the game). Shop names are plain words. Only the outlines of the letters on the shop signs come from these fonts (as forms or as a picture, not as font files), taken from Google Fonts, https://fonts.google.com, on 26 December 2026:
+
+| Font | Copyright | Licence |
+| --- | --- | --- |
+| Bebas Neue (https://fonts.google.com/specimen/Bebas+Neue) | 2010 by Dharma Type | SIL Open Font Licence 1.1 |
+| DM Serif Display (https://fonts.google.com/specimen/DM+Serif+Display) | 2014-2018 Adobe | SIL Open Font Licence 1.1 |
+| Krona One (https://fonts.google.com/specimen/Krona+One) | 2011 by Sorkin Type Co | SIL Open Font Licence 1.1 |
+| Pacifico (https://fonts.google.com/specimen/Pacifico) | 2018 The Pacifico Project Authors | SIL Open Font Licence 1.1 |
+| Poppins (https://fonts.google.com/specimen/Poppins) | 2020 The Poppins Project Authors | SIL Open Font Licence 1.1 |
+| Space Mono (https://fonts.google.com/specimen/Space+Mono) | 2016 The Space Mono Project Authors | SIL Open Font Licence 1.1 |

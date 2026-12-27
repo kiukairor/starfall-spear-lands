@@ -26,7 +26,7 @@ function crowdHidden(x, z, far = 95) {
 // ---------- Who they are ----------
 
 const CROWD_COATS = ['#2a2b2e', '#38322b', '#2e3128', '#20262f', '#3d3a35', '#2f2822', '#26282a', '#453c31', '#2b3134', '#333329', '#1d1f22', '#40352a'], CROWD_RED = '#4a2422'; // coats for a wet night, and in a whole street one in red (artist 2)
-const CROWD_UMBRELLAS = ['#1e2024', '#22252a', '#1c2026', '#26272a', '#2a2c32', '#202124', '#4a1c20', '#1e3a32', '#232c40', '#574326'];
+const CROWD_UMBRELLAS = ['#d8326a', '#159a86', '#1e2024', '#7ab33a', '#c8283a', '#22252a', '#1f9ad8', '#e9ecec', '#1c2026', '#e0508a']; // rose, turquoise, green, red, blue, white and three black; no yellow, that is the colour of the worn places
 function newWalker(x, z, more) {
   const id = CROWD.id++, r = i => earthRnd(id * 3.7 + i, i * 1.9);
   return Object.assign({ id, x, z, a: r(1) * TAU, side: r(2) < 0.5 ? 1 : -1, L: -(0.72 + r(3) * 0.5), v: 0, pace: 0.9 + r(4) * 0.35, mode: 'walk', t: 0, step: r(5) * 9, age: 0, um: r(6) < 0.42 ? Math.floor(r(7) * CROWD_UMBRELLAS.length) : -1, coat: Math.floor(r(8) * CROWD_COATS.length), tall: 0.93 + r(9) * 0.13, still: 0, dodge: 0, dl: 0, lift: 0, down: 1, look: null, talks: 0, chat: -99, px: x, pz: z, chk: r(10) * 2, seen: -99, coatHex: id % 37 === 11 ? CROWD_RED : undefined, woman: r(11) < 0.5, thing: null }, more);

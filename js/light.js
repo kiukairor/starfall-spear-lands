@@ -55,7 +55,7 @@ const lightClear = b => (b[0] === 0x52 ? b[15] === 0x4c || b[15] === 0x58 && (b[
 if (typeof createImageBitmap === 'function') {
   const make = window.createImageBitmap.bind(window);
   window.createImageBitmap = function (src, ...a) {
-    const r = make(src, ...a); if (!LIGHT.keep || !(src instanceof Blob)) return r; const clear = src.slice(0, 32).arrayBuffer().then(q => lightClear(new Uint8Array(q)));
+    const r = make(src, ...a); if (!LIGHT.keep || !(src instanceof Blob) || a[0] && a[0].whole) return r; /* whole: painted light (js/look-street.js) keeps every point */ const clear = src.slice(0, 32).arrayBuffer().then(q => lightClear(new Uint8Array(q)));
     return Promise.all([r, clear]).then(([b, whole]) => (whole || Math.max(b.width, b.height) <= LIGHT.keep || a.length > 1 ? b : make(b, { resizeWidth: Math.max(1, b.width >> 1), resizeHeight: Math.max(1, b.height >> 1), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(q => { b.close(); return q; }, () => b)));
   };
 }

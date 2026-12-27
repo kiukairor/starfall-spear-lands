@@ -1,10 +1,10 @@
-// EARTH, the people of today. The rainy town has lost its year: some of those who walk there wear felt hats and long coats, the others live now, in hoodies, tracksuits, quilted jackets and sneakers.
+// EARTH, the people of today, in hoodies, tracksuits, quilted jackets and sneakers. The town is theirs; only where it has worn through (js/earthhome.js) people come out in felt hats and long coats, take a few steps and go back.
 // They are walkers of the crowd like everybody (js/crowd.js) and are drawn by js/crowdview.js; this file knows who they are, how many there are in which part of the town, and what they do with their hands.
 //   townToday(x, z)      how many of those who come from there live in the present, 0 to 1 (TODAY.share = (piece, x, z) => 0..1 takes its place)
 //   todayDress(w)        a walker who has just come: is it somebody of today, and who
 //   todayBody(b)         a body for one of them: clothes and face stay with it (one mesh, one material), the colours change with whoever gets it
 // They come from everywhere and are of every age, as in any town of this size, and all of them do all things. Nobody here is a joke or a threat because of a hood or a headscarf.
-const TODAY = { share: null, away: [0.3, 0.05, 0.7], home: 0.9, turnT: 0 }; // away from the streets that are home: at the start, more with each job, at most
+const TODAY = { share: null, in: 0.3, edge: 0.75, wide: 40, reach: 75, turnT: 0 }; // how many are of today inside a worn place, and up to `wide` metres round it; elsewhere all of them. reach: from how far off one sees who walks there
 // Who: six steps of skin from light to dark, and on each of them two women and two men, one hoodie, one tracksuit, one quilted jacket and one jacket, one cap and one woollen hat, one old person. So no piece belongs to anybody more than to others.
 // figure, face, hair, colour of the hair; suit, headgear, what else they carry; beard, age, height; and three ways to wear it: [top, trousers, shoes, hat].
 const TODAY_SKIN = ['#cf9c79', '#c7926c', '#b7835f', '#8f5e41', '#643f2a', '#40281a'], TODAY_DARK = '#17130f';
@@ -58,8 +58,7 @@ function todayBlock(x, z) { // the block of houses somebody walks along (its num
   for (let i = 0; i < B.length; i++) { const P = B[i].pts; if (Math.abs(P[0][0] - x) > 160 || Math.abs(P[0][1] - z) > 160) continue; for (let j = 0; j < P.length; j++) { const a = P[j], b = P[(j + 1) % P.length], d = segDist(x, z, a[0], a[1], b[0], b[1]); if (d < m) { m = d; best = i; } } } M.set(k, best); return best;
 }
 const todayHome = (x, z) => { if (typeof homeAt === 'function') return homeAt(x, z); const E = G.prog && G.prog.earth, i = E && E.lit ? todayBlock(x, z) : -1; return i >= 0 && !!E.lit[EC.blocks[i].id]; };
-const todayAway = () => Math.min(TODAY.away[2], TODAY.away[0] + TODAY.away[1] * (G.prog && G.prog.earth ? jobsDone() : 0));
-function townToday(x, z) { return TODAY.share ? clamp(TODAY.share(earthPiece(x, z), x, z), 0, 1) : dawnK() > 0.5 ? 1 : todayHome(x, z) ? TODAY.home : todayAway(); }
+function townToday(x, z) { if (TODAY.share) return clamp(TODAY.share(earthPiece(x, z), x, z), 0, 1); if (dawnK() > 0.5) return 1; const d = homeHole(x, z).d; return d < 0 ? TODAY.in : d < TODAY.wide ? TODAY.edge : 1; }
 // Which of the looks somebody would have, or has: fixed by who they are. Their height is that one's from the start, in a long coat too, so nobody grows when a street comes home.
 function todayWho(w) { const L = TODAY_LOOKS.map((q, i) => i).filter(i => TODAY_LOOKS[i].tone === w.tone && (TODAY_LOOKS[i].figure === 'woman') === !!w.woman); return L[Math.floor(earthRnd(w.id * 2.9 + 5, 20.5) * 1.99)]; }
 // Somebody's year is that of the street they come from (bx, bz) and goes with them into other streets. tone, sex and height never change.
@@ -78,7 +77,7 @@ function todayTurn(dt) {
 // ---------- A body ----------
 // How many bodies of each kind there are, for `most` that may be seen at once: of before enough for a street that is not home, of today enough for one that is.
 const todayMost = most => { const q = todayShare(most), near = CROWD.list.filter(w => w.keep && w.now && w.hd < 45).length; if (near && q[1] <= near) { q[1] = Math.min(most, near + 1); q[0] = Math.min(q[0], Math.max(3, Math.ceil(most * 1.5) - q[1])); } return q; }; // whoever stands in one place and is of today has a body of their own look
-const todayShare = most => { const E = G.prog && G.prog.earth, far = TODAY.share ? townToday(CROWD.hx, CROWD.hz) : dawnK() > 0.5 ? 1 : todayAway(), soon = typeof homeSoon === 'function' ? EHOME.parts.some(p => p.done) || homeSoon() : E && E.lit && Object.keys(E.lit).length || earthJob, near = TODAY.share || !soon ? far : Math.max(far, TODAY.home); return [Math.min(most, Math.ceil(most * (1 - far)) + 1), Math.min(most, near > 0 ? Math.ceil(most * near) + 1 : 0)]; }; // while a job runs that brings a street home, the bodies for it are made
+const todayShare = most => { const d = dawnK() > 0.5 ? 1e9 : homeHole(CROWD.hx, CROWD.hz).d, far = d < 0 ? TODAY.in : d < TODAY.reach ? TODAY.edge - 0.15 : 1, near = d < 0 ? 0.6 : 1; return [Math.min(most, Math.ceil(most * (1 - far)) + 1), Math.min(most, Math.ceil(most * near) + 1)]; }; // near a hole there are bodies of both
 // The bodies are made in an order in which every step of skin, both sexes and all tops come early; where it begins differs from landing to landing.
 function todayWanted() { const have = CV2.bodies.filter(b => b.today).map(b => b.lk), q = CROWD.list.filter(w => w.keep && w.now && w.look0 !== undefined && w.hd < 45 && !have.includes(w.look0)).sort((a, b) => a.hd - b.hd)[0]; return q ? q.look0 : -1; }
 function todayOrder(n) { const k = todayWanted(); if (k >= 0) return k; const f = TODAY.from ??= Math.floor(Math.random() * 24); return ([0, 3, 5, 2, 4, 1][(n + f) % 6]) * 4 + (n % 6 + Math.floor(n / 6) + (f >> 2)) % 4; }

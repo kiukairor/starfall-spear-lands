@@ -118,7 +118,7 @@ const inSight = (x, z) => { const p = R.camera.position, dx = x - p.x, dz = z - 
 function spawnTraffic(px, pz) {
   const { list } = earthLanes(), first = TR.first; for (let t = 0; t < 14; t++) {
     const l = list[Math.floor(Math.random() * list.length)], s = 3 + Math.random() * Math.max(1, l.len - 6), q = alongLane(l, s, TWA), d = Math.hypot(q.x - px, q.z - pz); if (d < (first ? 26 : 45) || d > 150 || !first && inSight(q.x, q.z)) continue; if (TR.cars.some(c => Math.hypot(c.x - q.x, c.z - q.z) < 20) || TR.clear.some(c => Math.hypot(c.x - q.x, c.z - q.z) < c.r + 10) || TR.still.some(c => Math.hypot(c.x - q.x, c.z - q.z) < 8) || crowdNear(q.x + Math.cos(q.h) * 5, q.z + Math.sin(q.h) * 5, 9).some(o => Math.hypot(o.vx || 0, o.vz || 0) > 0.2 && landD(o.x, o.z) < -1.6 || Math.hypot(o.x - q.x, o.z - q.z) < 4)) continue; if (narrowWire(l) || l.one && TR.cars.some(c => c.lanes[0].l.id === l.twin)) continue;
-    let kind = pick(PIECE_CARS[l.piece]); if (kind === 'bus' && (l.w < 8 || TR.cars.some(c => c.kind === 'bus'))) kind = 'city'; return addTraffic(homeCar(kind, l.pts[0], l.pts[1]), l, s); /* cars of today where the street is home: js/earthhome.js */
+    let kind = pick(PIECE_CARS[l.piece]); if (kind === 'bus' && (l.w < 8 || TR.cars.some(c => c.kind === 'bus'))) kind = 'city'; return addTraffic(homeCar(kind), l, s); /* what drives is of today: js/earthhome.js */
   }
 }
 // The trolleybus' round: market, station, the steel plates, the avenue, the hung bridge, over the Hill, the second bridge, along the hole, the market again.
@@ -134,8 +134,8 @@ function streetWay(x0, z0, x1, z1) {
 const nodeNear = (x, z) => { const N = earthLanes().nodes; let b = 0, d = 1e9; N.forEach((n, i) => { const q = Math.hypot(n.x - x, n.z - z); if (q < d) { d = q; b = i; } }); return b; };
 function trolleyLoop() { if (TR.loop) return TR.loop; const N = TROLLEY_ROUND.map(q => nodeNear(q[0], q[1])), L = []; for (let i = 0; i < N.length; i++) L.push(...laneWay(N[i], N[(i + 1) % N.length])); return (TR.loop = L); }
 
-// A car of before in a street of today, or the other way round, goes home as soon as nobody looks. What drives keeps its body.
-const strayed = c => !c.loop && c.lanes.length > 0 && (isToday(c.kind) || !!TODAY_CARS[c.kind]) && typeof homeAt === 'function' && isToday(c.kind) !== homeAt(c.lanes[0].l.pts[0], c.lanes[0].l.pts[1]);
+// A car of before does not drive any more, it stands in a worn place: one that still does goes home as soon as nobody looks.
+const strayed = c => !c.loop && c.lanes.length > 0 && !!TODAY_CARS[c.kind] && typeof homeAt === 'function';
 function stepTraffic(dt) {
   const p = G.player, x = p.x / PX, z = p.y / PX, k = roadRide(); TR.off -= dt; for (const c of TR.clear) c.t -= dt; TR.clear = TR.clear.filter(c => c.t > 0); for (const [n, B] of TR.busy) for (let i = B.length - 1; i >= 0; i--) { B[i].t += dt; if (B[i].t > 16 || !TR.cars.includes(B[i].c)) B.splice(i, 1); void n; }
   { const s = shipPos(); TR.ship = s ? { x: s.x / PX, z: s.y / PX } : null; } // nobody drives through your ship

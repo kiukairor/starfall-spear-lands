@@ -12,8 +12,8 @@ function earthFoot(x, z, off) {
 // The wall nearest to a spot that somebody only guessed: where a radio plays behind a window (SETS13 in js/score13.js).
 function earthAtWall(x, z) { for (let d = 0; d < 30; d += 0.5) for (let a = 0, n = Math.max(1, Math.ceil(d * 5)); a < n; a++) { const X = x + Math.cos(a / n * TAU) * d, Z = z + Math.sin(a / n * TAU) * d, l = landD(X, Z); if (l < -0.2 && l > -0.9) return [X, Z]; } return null; }
 function earthThingList() {
-  if (ETG.list) return ETG.list; if (typeof SETS13 !== 'undefined') for (const q of SETS13) { const w = earthAtWall(q[0], q[1]); if (w) { q[0] = Math.round(w[0]); q[1] = Math.round(w[1]); } }
-  const L = ETG.list = [], rnd = seededRandom(77), P = earthPlan(), free = [], busy = (x, z, r) => free.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + r), put = (n, x, z, a, r = 0.5, dy = 0, sx = 1) => { L.push(earthThing(n, x, earthY(x, z) + dy, z, a, sx)); free.push([x, z, r]); };
+  if (ETG.list) return ETG.list; /* js/earthhome.js adds the signs of today at the edges of the worn places: homeSigns */ if (typeof SETS13 !== 'undefined') for (const q of SETS13) { const w = earthAtWall(q[0], q[1]); if (w) { q[0] = Math.round(w[0]); q[1] = Math.round(w[1]); } }
+  const L = ETG.list = [], rnd = seededRandom(77), P = earthPlan(), free = [], busy = (x, z, r) => free.some(q => { const m = q[2] + r; return Math.abs(q[0] - x) < m && Math.abs(q[1] - z) < m && Math.hypot(q[0] - x, q[1] - z) < m; }), put = (n, x, z, a, r = 0.5, dy = 0, sx = 1) => { L.push(earthThing(n, x, earthY(x, z) + dy, z, a, sx)); free.push([x, z, r]); };
   const pl = earthPlaces(); for (const id of ['bench', 'leonie', 'busstop', 'stationdoor', 'sidedoor', 'cagestairs', 'root', 'landing', 'cabin']) free.push([pl[id].x, pl[id].z, 3.2]);
   for (const [id, x, z, , , t] of EARTH_SOLIDS) if (id === 'fountain') put('fountain', x, z, t, 2.5); else if (id.startsWith('column')) put('poster_column', x, z, t, 1.6);
   for (const s of EARTH_SQUARES) if (s[0] === 3 && s[3] > 10) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.4, x = s[1] + Math.cos(a) * s[3] * 0.62, z = s[2] + Math.sin(a) * s[4] * 0.62; if (landD(x, z) < -2 && !busy(x, z, 1.2) && !(Math.abs(x - 528.5) < 3.6 && z > 405 && z < 456)) put('bench', x, z, Math.atan2(s[1] - x, s[2] - z), 1.2); }
@@ -38,7 +38,7 @@ function earthThingForm(name) {
 }
 // What stands within reach of (x, z), and arrays of exactly the size it needs. Filled in portions: while you drive, no picture may wait for a whole street of tables.
 function earthThingJob(x, z) {
-  const far = earthLite() ? 24 : 58, L = [], T = []; let v = 0, n = 0; for (const q of earthThingList()) { const d = Math.max(Math.abs(q.x - x), Math.abs(q.z - z)); if (d >= (q.name === 'fountain' || q.name === 'poster_column' || q.name === 'today_shelter' ? far * 1.8 : far)) continue; const nm = homeThing(q), t = nm && earthThingForm(nm); /* what stands there in the year of this street: js/earthhome.js */ if (t) { L.push(q); T.push(t); v += t.v; n += t.i.length; } }
+  const far = earthLite() ? 24 : 58, L = [], T = []; let v = 0, n = 0; for (const q of earthThingList()) { const d = Math.max(Math.abs(q.x - x), Math.abs(q.z - z)); if (d >= (q.name === 'fountain' || q.name === 'poster_column' || q.name === 'today_shelter' || q.sign ? far * 1.8 : far)) continue; const nm = homeThing(q), t = nm && earthThingForm(nm); /* what stands there in the year of this street: js/earthhome.js */ if (t) { L.push(q); T.push(t); v += t.v; n += t.i.length; } }
   return { L, T, at: 0, v: 0, n: 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], p: new Float32Array(v * 3), N: new Int8Array(v * 3), u: new Float32Array(v * 2), c: new Uint8Array(v * 4), k: new Uint8Array(v * 4), i: v > 65535 ? new Uint32Array(n) : new Uint16Array(n) };
 }
 function earthThingFill(J, ms) { // true when it is complete

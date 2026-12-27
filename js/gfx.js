@@ -139,9 +139,9 @@ function initGfx() {
     fragmentShader: `uniform sampler2D tDiffuse; uniform highp sampler2D tDepth; uniform vec2 px, proj; uniform vec3 at; varying vec2 vUv; // proj: near, far; at: sharp distance, how much, largest disc (share of the height)
       float soft(vec2 uv) { float z = texture2D(tDepth, uv).r * 2.0 - 1.0, d = 2.0 * proj.x * proj.y / (proj.y + proj.x - z * (proj.y - proj.x)); return clamp((1.0 - at.x / d - 0.16) * 1.35, 0.0, 1.0) * at.y; }
       void main() {
-        float c0 = soft(vUv), spin = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); vec3 s = min(texture2D(tDiffuse, vUv).rgb, 6.0); float w = 1.0, aspect = px.y / px.x;
-        if (c0 > 0.01) for (int i = 1; i < 30; i++) { float r = sqrt(float(i) / 30.0), a = float(i) * 2.39996 + spin; vec2 uv = vUv + vec2(cos(a) / aspect, sin(a)) * r * at.z * c0; float c = soft(uv), k = smoothstep(r * c0 - 0.12, r * c0 + 0.02, c); vec3 q = min(texture2D(tDiffuse, uv).rgb, 6.0); k *= 1.0 + 0.7 * dot(q, vec3(0.33)); s += q * k; w += k; } // what is sharp never bleeds into the blur
-        gl_FragColor = vec4(s / w, c0);
+        float c0 = soft(vUv), spin = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); float top = mix(6.0, 1.7, smoothstep(0.0, 0.25, c0)), w = 1.0, aspect = px.y / px.x; /* top: no single sample is brighter, or the lamps of a bus far off tear the soft picture into white specks */ vec3 s = min(texture2D(tDiffuse, vUv).rgb, 64.0); s /= max(1.0, max(s.r, max(s.g, s.b)) / top);
+        if (c0 > 0.01) for (int i = 1; i < 30; i++) { float r = sqrt(float(i) / 30.0), a = float(i) * 2.39996 + spin; vec2 uv = vUv + vec2(cos(a) / aspect, sin(a)) * r * at.z * c0; float c = soft(uv), k = smoothstep(r * c0 - 0.12, r * c0 + 0.02, c); vec3 q = min(texture2D(tDiffuse, uv).rgb, 64.0); q /= max(1.0, max(q.r, max(q.g, q.b)) / top); k *= 1.0 + 0.7 * dot(q, vec3(0.33)); s += q * k; w += k; } // what is sharp never bleeds into the blur
+        s /= w; vec2 odd = (fract(floor(gl_FragCoord.xy) * 0.5) * 2.0 - 0.5) * smoothstep(0.1, 0.3, c0); s -= dFdx(s) * odd.x; s -= dFdy(s) * odd.y; /* four neighbours share what they found: a point of light becomes a soft disc and no spray of dots */ gl_FragColor = vec4(s, c0);
       }`, depthTest: false, depthWrite: false });
   // Final image: scene + two bloom sizes, film tone mapping, then a gentle grade (contrast, saturation, warm highlights).
   POST.comp = new THREE.ShaderMaterial({
@@ -151,6 +151,7 @@ function initGfx() {
       film: { value: 0.42 }, tLens: { value: null }, lens: { value: 0 }, sharp: { value: 0 }, px: { value: new THREE.Vector2() }, punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, ...PAINT_UNIFORMS(), ...MOOD_UNIFORMS() }, // js/paint.js, js/mood.js
     vertexShader: vert,
     fragmentShader: `uniform sampler2D tScene, tBloom1, tBloom2, tRays, tAO, tLens; uniform float film, lens, ao, strength, saturation, contrast, night, time, aspect, punch, rush, focus, danger, sharp; uniform vec2 px;
+      vec4 melted(vec2 uv) { vec4 q = texture2D(tLens, uv); if (q.a < 0.02) return q; vec4 s = vec4(q.rgb, 1.0) * q.a; for (int i = 0; i < 4; i++) { vec4 e = texture2D(tLens, uv + vec2(i < 2 ? -2.6 : 2.6, i == 0 || i == 2 ? -2.6 : 2.6) * px); s += vec4(e.rgb, 1.0) * e.a; } return vec4(s.rgb / s.a, q.a); } /* four more looks at the soft picture of a talk: its grain melts, and nothing sharp runs into it */
       uniform vec3 lift, gain, rayCol; uniform vec4 shock, flash; varying vec2 vUv;
       ${PAINT_HEAD}
       ${MOOD_HEAD}
@@ -190,7 +191,7 @@ function initGfx() {
             c = clamp((c + (a + b2 + d + e) * w) / (1.0 + 4.0 * w), lo, hi);
           }
         }
-        if (lens > 0.0) { vec4 q = texture2D(tLens, uv); c = mix(c, q.rgb, smoothstep(0.02, 0.22, q.a) * lens); }
+        if (lens > 0.0) { vec4 q = melted(uv); c = mix(c, q.rgb, smoothstep(0.02, 0.22, q.a) * lens); }
         if (rush > 0.01) { // streaks towards the edge while dashing
           for (int i = 1; i < 6; i++) c += texture2D(tScene, uv - c0 * float(i) * 0.016 * rush * smoothstep(0.02, 0.3, r2)).rgb;
           c /= 6.0;
@@ -408,6 +409,7 @@ function isGlowMaterial(m) {
   m.userData.glow = glow;
   return glow;
 }
+const darkSky = () => typeof EL !== 'undefined' && EL.sky && R.sky.material === EL.sky && EL.u.uDawn.value <= 0 && EL.sky.uniforms.uFlash.value <= 0; // the night sky of Earth lets no sun through: it does not shine over the roofs, and it is not drawn a second time
 function renderGlow(target, pass) {
   const r = R.renderer, S = GLOW_SCENE, src = r.renderLists.get(R.scene, 0);
   if (!S.scene) { S.scene = new THREE.Scene(); S.scene.matrixWorldAutoUpdate = false; S.scene.children = S.list; }
@@ -415,7 +417,7 @@ function renderGlow(target, pass) {
   for (const l of [src.opaque, src.transparent]) for (let i = 0; i < l.length; i++) {
     const it = l[i], o = it.object;
     // Glow sprites already fake a halo; drawing them again here would double it.
-    if (o === R.sky || (o.isMesh && isGlowMaterial(it.material))) S.list.push(o);
+    if (o === R.sky && !darkSky() || (o.isMesh && isGlowMaterial(it.material))) S.list.push(o);
   }
   POST.depth.uniforms.tDepth.value = POST.rt.depthTexture;
   pass(POST.depth, target);
