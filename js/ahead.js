@@ -196,7 +196,7 @@ const TITLE_LAST = 'starfall.last'; { const was = startGame; startGame = functio
 const titleLast = () => captainKnown() && localStorage.getItem(TITLE_LAST) === 'captain' && loadSaveFrom(CAPTAIN_KEY) || loadSaveFrom(SAVE_KEY);
 const titleSave = () => (TITLEQ.save === undefined ? (TITLEQ.save = titleLast()) : TITLEQ.save), titleEarth = () => { const s = titleSave(); return !!s && s.planet === 'earth'; };
 const titleKey = s => { const D = s && s.earth && s.earth.done || {}; return s ? [s.planet, s.story && s.story.at, !!D.e_lines, !!D.e_bus, s.buddy && s.buddy.zap].join() : ''; }; // what the getting ready hangs on
-function titleAim(s) { if (!G.title) return; const Q = TITLEQ, was = titleKey(titleSave()); Q.save = s || undefined; if (titleKey(titleSave()) === was) return; Q.aims++; for (const q of Q.L) q.done = false; }
+function titleAim(s) { if (!G.title) return; const Q = TITLEQ, was = titleKey(titleSave()); Q.save = s || undefined; if (titleKey(titleSave()) === was) return; Q.aims++; for (const q of Q.L) q.done = false; /* what was there for another world goes at once, not when its turn comes: never two in memory */ const w = titleSave(); if (TITLEP.key && TITLEP.planet !== (w && w.planet)) titleLet(); if (!titleEarth()) ntAhead(); /* js/newtown.js: only takes the streets down */ }
 function titlePiece(ts) { // after every picture
   const Q = TITLEQ; if (!G.title) { Q.on = false; Q.save = undefined; return; } const now = performance.now(); if (!Q.on) { Q.on = true; Q.n++; Q.from = 0; for (const q of Q.L) q.done = false; }
   if (READY.on && !READY.open || READY.building || READY.hold || document.hidden) { Q.from = 0; return; } if (!Q.from) Q.from = now; if (now - Q.from < Q.quiet) return;
