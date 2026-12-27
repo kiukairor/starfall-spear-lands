@@ -1,7 +1,7 @@
 // The Lumen: this is the only place of the game that knows how she is made (js/newlumen.js, assets/newlumen.js).
 // Where she cannot be, the old ship of js/models.js stands in everywhere.
 
-const NS = { g: null, load: false, wreck: null };
+const NS = { g: null, load: false, wreck: null, ahead: { key: '', list: [], own: [], next: 0 } };
 const shipBody = s => (s && s.userData.lumen) || null; // the LookShip inside a ship pivot; nothing while the old one stands in
 function loadShip() {
   if (NS.load) return; NS.load = true; if (!window.SF_ASSETS || !SF_ASSETS.newLumen || typeof LookShip !== 'function') return;
@@ -103,11 +103,18 @@ function shipLegs(ship, down, now) { // the one place where legs are drawn in or
   const L = shipBody(ship); if (L) { if (L.down !== down || now) { L.down = down; L.gear(down, now); if (!down) L.canopy(false, now); } return; }
   ship.traverse(o => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.height === 1.1) o.visible = down; });
 }
+// While the star map is open the game stands still behind it: now the programs are made that nobody has needed before the take-off, one at a time: the fire of her engines, and you in the light of the pane.
+function shipAhead(L) {
+  const A = NS.ahead, now = performance.now(), key = [R.world.uuid, G.prog.avatar, GFX.quality].join(); if (A.key !== key) {
+    A.key = key; A.next = now + 150; for (const m of A.own.splice(0)) m.dispose(); const j = jet(new THREE.Group(), 0, 0, 0, 0.27, '#4aa4ff'), who = []; A.list = [[j, j.material]];
+    if (!LIGHT.on && HUMANS.ready && R.hero) { R.hero.traverse(o => { if (o.isSkinnedMesh && o.visible) who.push(Object.create(o, { material: { value: o.material, writable: true } })); }); L.faceLight({ traverse: f => who.forEach(f) }); for (const o of who) if (/-pane$/.test(o.material.customProgramCacheKey())) { A.own.push(o.material); A.list.push([o, o.material]); } } } // the one who stands beside her, without touching them
+  if (A.list.length && now > A.next && POST.rt) { const n = R.renderer.info.programs.length; blGive(A.list); A.next = now + (R.renderer.info.programs.length > n ? 150 : 20); }
+}
 // On the pad: she comes down on her engines, stands on her feet, and opens when you come close.
 function standShip(ship) {
   const L = shipBody(ship); if (!L) { ship.position.y += Math.sin(viewTime() * 1.5) * 0.08; return; }
   const p = G.player, s = shipPos(), near = dist(p.x, p.y, s.x, s.y) < 7.5 * PX && !(G.landT > 0) && !G.cine; if (G.landT > 0) shipLegs(ship, G.landT < 2.4, G.landT > 4.4); else if (!L.down) shipLegs(ship, true, true);
-  L.engines(G.landT > 0.7 ? 0.75 : 0, G.landT > 4.4); if (near !== !!L.open) { L.open = near; L.canopy(near); }
+  if (G.starMap) shipAhead(L); L.engines(G.landT > 0.7 ? 0.75 : 0, G.landT > 4.4); if (near !== !!L.open) { L.open = near; L.canopy(near); }
 }
 
 function brokenShip() { // the last flight: she breaks behind the cockpit, and falls away in two halves. Dark, sooty, every crack open: so she will lie on a hill of Haven one day. Cut ahead of time (js/ahead.js)
