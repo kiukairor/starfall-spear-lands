@@ -7,7 +7,7 @@ const EJV = { world: null, cows: null, bell: null, cage: null, team: null, puff:
 // ---------- Red cattle ----------
 // One body out of soft shapes (js/sculpt.js), so there is no seam between shoulder and flank; its bones are moved in the shader, twelve at once.
 const COW = { bones: [['body', 0, 1, 0], ['neck', 0, 1.16, 0.72], ['head', 0, 1.36, 1.26], ['fl', -0.2, 0.88, 0.6], ['fr', 0.2, 0.88, 0.6], ['bl', -0.21, 0.95, -0.66], ['br', 0.21, 0.95, -0.66], ['fl2', -0.2, 0.47, 0.6], ['fr2', 0.2, 0.47, 0.6], ['bl2', -0.21, 0.5, -0.74], ['br2', 0.21, 0.5, -0.74], ['tail', 0, 1.3, -0.95]] };
-BODIES.earthcow = { cell: 0.021, soft: 0.07, hide: 'metal', sculpt(S) {
+BODIES.earthcow = { cell: 0.028, soft: 0.07, hide: 'metal', sculpt(S) {
   const par = { neck: 'body', head: 'neck', fl: 'body', fr: 'body', bl: 'body', br: 'body', fl2: 'fl', fr2: 'fr', bl2: 'bl', br2: 'br', tail: 'body' }; for (const [n, x, y, z] of COW.bones) S.bone(n, x, y, z, par[n] || null);
   const red = '#6b5649', deep = '#44382f', pale = '#8c7d70', horn = '#8d8168', hoof = '#25211e', nose = '#66524a', o = { rough: 0.7 }; S.paint(red, o);
   // trunk: deep ribs, a level back, square hips
@@ -20,7 +20,7 @@ BODIES.earthcow = { cell: 0.021, soft: 0.07, hide: 'metal', sculpt(S) {
   for (const s of [-1, 1]) { const a = s < 0 ? 'fl' : 'fr', b = s < 0 ? 'bl' : 'br'; S.paint(red, o); S.limb(a, [s * 0.2, 0.86, 0.58], [s * 0.2, 0.48, 0.6], 0.105, 0.065, 0.1); S.limb(b, [s * 0.2, 0.9, -0.68], [s * 0.21, 0.52, -0.76], 0.14, 0.062, 0.1); S.paint(deep, o); S.limb(a + '2', [s * 0.2, 0.47, 0.6], [s * 0.2, 0.13, 0.6], 0.056, 0.045, 0.04); S.limb(b + '2', [s * 0.21, 0.51, -0.76], [s * 0.21, 0.13, -0.7], 0.056, 0.045, 0.04); S.paint(hoof, { rough: 0.5 }); S.limb(a + '2', [s * 0.2, 0.09, 0.61], [s * 0.2, 0.035, 0.63], 0.05, 0.06, 0.02); S.limb(b + '2', [s * 0.21, 0.09, -0.69], [s * 0.21, 0.035, -0.67], 0.05, 0.06, 0.02); }
   S.paint(deep, o); S.limb('tail', [0, 1.33, -0.94], [0, 0.72, -1.04], 0.036, 0.018, 0.05); S.ball('tail', [0, 0.58, -1.05], [0.045, 0.14, 0.045], 0.04); return {};
 } };
-BODIES.earthcowlite = { ...BODIES.earthcow, cell: 0.034 }; // for Light and Fast: the same animal from a coarser grain, less than half the triangles (twelve of the fine ones are 460 thousand)
+BODIES.earthcowlite = { ...BODIES.earthcow, cell: 0.034 }; // for Light and Fast: the same animal from a coarser grain, fewer triangles (a grain of 0.021 for all was 460 thousand for the twelve, more than half of a whole picture of the town)
 function cowMesh() {
   const id = earthLite() ? 'earthcowlite' : 'earthcow'; if (!SCULPTS[id]) { if (!askSculpt(id)) sculptSlice(id, 5); return null; } const src = SCULPTS[id].geometry, g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'surf', 'skinIndex', 'skinWeight']) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index); g.userData.keep = true; const act = new THREE.InstancedBufferAttribute(new Float32Array(HERD.n * 4), 4); act.setUsage(THREE.DynamicDrawUsage); g.setAttribute('act', act);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, envMapIntensity: 0.7 }), P = COW.bones.map(b => `vec3(${b[1].toFixed(3)}, ${b[2].toFixed(3)}, ${b[3].toFixed(3)})`);
