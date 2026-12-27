@@ -113,7 +113,7 @@ function stepStranded(dt) {
   if (busy) { S.said = G.time; return; } if (G.time - S.said < 2.5) return;
   if (foot && strandLamp() && dA < 12 && !said.R074) { earthOnce('R074'); return; }
   if (!said.R020 && !EHOME.run && !S.later.length && strandMended(hx, hz)) { earthOnce('R020'); return; }
-  if (foot && !earthJob && !said.R076 && !strandLamp() && !EHOME.run && !S.later.length) { const d = homeHole(hx, hz).d; if (d > -4 && d < 9) { S.edge = (S.edge || 0) + dt; if (S.edge > 0.8) { earthOnce('R076'); return; } } } // the first edge one comes to: somebody says what it is
+  if (foot && !earthJob && !said.R076 && !strandLamp() && !EHOME.run && !S.later.length) { const d = homeHole(hx, hz).d; if (d > -4 && d < 9) { S.edge = (S.edge || 0) + dt; if (S.edge > 0.8) earthOnce('R076'); return; } } // the first edge one comes to: somebody says what it is, before anybody else there speaks
   if (foot && !earthJob) for (const id in F) { const f = F[id]; const K = f.more ? f.more[f.key] || [] : f.passing ? f.lines : []; if (K.length && !said[K[0]] && f.key !== 'bakery' && f.key !== 'beside' && Math.hypot(f.pos.x - hx, f.pos.z - hz) < 6.5 && !(f.quiet > G.time)) { earthOnce(...(f.more ? K : [K[0]])); S.said = G.time + 5; return; } }
 }
 // One says something to the other and looks over to you; then the other way round.
