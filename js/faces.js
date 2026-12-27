@@ -5,7 +5,7 @@
 //   facesStep()                                     once per picture, after everybody has been moved and before the picture is drawn
 //   A part (js/look-face.js: faceMake, js/look-body.js: bodyMake) has: meshes() as a list of now, on(), off(), step(dt, api), level(fine, step), free()
 // Distances in metres from the camera. file: its file is read. load: made. on: exchanged where one can see it, but no nearer than seen (whoever is late keeps the old one until one looks away). hid: exchanged while the person is outside the picture. off: back to the old one, a little earlier while nobody looks (so never to and fro at one place). drop: given back
-const FACES = { who: { awa: { head: 'awa' } }, file: 82, load: 60, on: 18, seen: 9, hid: 24, off: 26, drop: 72, hands: 1.3, most: { light: 1, low: 2, mid: 2, high: 3 }, piece: 6, began: 0, list: new Map(), making: null, t: 0, waits: [], files: {}, use: true, log: [], cam: new THREE.Matrix4(), sees: new THREE.Frustum(), ball: new THREE.Sphere(new THREE.Vector3(), 0.7), p: new THREE.Vector3() };
+const FACES = { who: { awa: { head: 'awa' }, odile: { head: 'odile' }, marius: { head: 'marius' }, tosca: { head: 'tosca' }, sana: { head: 'sana' } }, file: 82, load: 60, on: 18, seen: 9, hid: 24, off: 26, drop: 72, hands: 1.3, most: { light: 1, low: 2, mid: 2, high: 3 }, piece: 6, began: 0, list: new Map(), making: null, t: 0, waits: [], files: {}, use: true, log: [], cam: new THREE.Matrix4(), sees: new THREE.Frustum(), ball: new THREE.Sphere(new THREE.Vector3(), 0.7), p: new THREE.Vector3() };
 FACES.api = {
   load: src => FACES.files[src] || (FACES.files[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(); s.onerror = () => { delete FACES.files[src]; no(new Error('not there: ' + src)); }; document.head.appendChild(s); })),
   get level() { return GFX.quality; }, get lite() { return GFX.quality === 'light'; },
@@ -72,30 +72,32 @@ function facesFree(q) { if (q.on) facesOff(q); for (const k of ['head', 'body'])
 function facesFiles(name) { const F = FACES, W = FACE_WHO[name], L = [FACE_KIT, W.file, W.voice].filter(f => f && !F.files[f]); if (L.length && !F.reading) { F.reading = true; const over = () => { F.reading = false; }; F.api.load(L[0]).then(over, over); } } // one after the other: each is read in one go
 function facesStep(dt) {
   const F = FACES, cam = R.camera, c = cam.position, A = F.api; F.began = performance.now(); if (F.waits.length) F.waits.splice(0).forEach(ok => ok()); if (!HUMANS.ready || typeof faceMake !== 'function') return;
-  F.sees.setFromProjectionMatrix(F.cam.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const L = []; for (const v of F.use && R.npcViews || []) { const w = F.who[v.npc.id], m = v.model; if (!w || m.userData.kind !== 'human') continue; m.getWorldPosition(F.p); L.push({ v, w, m, d: m.visible ? Math.hypot(F.p.x - c.x, F.p.y + hillAt(F.p.x, F.p.z) + 1.5 - c.y, F.p.z - c.z) : 99 }); }
+  F.sees.setFromProjectionMatrix(F.cam.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const L = []; for (const v of F.use && R.npcViews || []) { const w = F.who[v.npc.id], m = v.model; if (!w || m.userData.kind !== 'human' || w.head && !facesMeasured(w.head)) continue; m.getWorldPosition(F.p); L.push({ v, w, m, d: m.visible ? Math.hypot(F.p.x - c.x, F.p.y + hillAt(F.p.x, F.p.z) + 1.5 - c.y, F.p.z - c.z) : 99 }); }
   if (!F.heard) { F.heard = true; R.renderer.domElement.addEventListener('webglcontextrestored', () => { F.level = ''; }); } // the card has forgotten everything, and the pictures are only there: all anew
   if (F.level !== GFX.quality) { F.level = GFX.quality; L.length = 0; } // another level of graphics: everybody is made anew for it
-  for (const [m, q] of [...F.list]) if (!L.some(l => l.m === m)) { q.gone = true; if (q.state !== 'making') facesFree(q); } // the figure itself is gone: another world, or far away
+  for (const [m, q] of [...F.list]) if (!L.some(l => l.m === m) && !(m.userData.named && (q.miss = (q.miss || 0) + dt) < 5)) { q.gone = true; if (q.state !== 'making') facesFree(q); } // the figure itself is gone: another world, or far away
   L.sort((a, b) => a.d - (F.list.get(a.m) && F.list.get(a.m).on ? 1.5 : 0) - b.d + (F.list.get(b.m) && F.list.get(b.m).on ? 1.5 : 0)); const most = F.most[GFX.quality] ?? 1; let warm = false;
   { const T = L.filter(l => l.d < 3 || TALK.who === l.v.npc.id && TALK.k > 0).sort((a, b) => (TALK.who === b.v.npc.id) - (TALK.who === a.v.npc.id) || a.d - b.d); F.close = new Set(T.slice(0, 2).map(l => l.m)); }
   L.forEach((l, i) => {
     let q = F.list.get(l.m); const mine = i < most; if (i < most + 1 && l.d < F.file && l.w.head && FACE_WHO[l.w.head]) facesFiles(l.w.head); if (!q) { if (!mine || l.d > F.load || F.making || READY.hold || READY.building) return; /* not behind the cover of a landing: it would last longer by that */ const parts = new Set(); l.m.traverse(o => { if (o.isMesh) parts.add(o); }); q = { id: l.v.npc.id, m: l.m, w: l.w, parts, on: false, d: l.d }; F.list.set(l.m, q); facesMake(q); }
-    q.d = l.d; if (q.state === 'warm' && !warm) { warm = true; if (facesWarm(q)) { q.state = 'ready'; F.log.push([q.id, 'ready', +q.d.toFixed(1)]); } } if (q.state !== 'ready') return;
+    q.d = l.d; q.miss = 0; if (q.state === 'warm' && !warm) { warm = true; if (facesWarm(q)) { q.state = 'ready'; F.log.push([q.id, 'ready', +q.d.toFixed(1)]); } } if (q.state !== 'ready') return;
     if (!q.on) { if (mine && (q.d < F.on && q.d > F.seen && !facesSpeaks(q.id) || q.d < F.hid && facesUnseen(q.m))) facesOn(q); else if (q.d > F.drop || !mine && L.length > most && performance.now() - q.left > 20000) { facesFree(q); return; } }
     else if (!facesSpeaks(q.id) && (!mine || q.d > F.off || q.d > F.hid + 0.7 && facesUnseen(q.m))) facesOff(q);
     if (q.on) facesLive(q, dt, A);
   });
   F.near = !!F.making && F.making.d < 18; if (L.length || F.list.size) LKF.time.value += dt;
 }
-function facesLive(q, dt, A) {
+function facesLive(q, dt, A, cam = R.camera) {
   // How much of a person is drawn. Beautiful and Light: by how near it looks through this lens (the numbers of js/look-face.js are for one of 32 degrees). Balanced and Fast: everything only for who talks with you and who stands
   // nearer than 3 m, two at most; the plain skin and half the hair up to 8 m; beyond that the small net.
-  const e = q.d * Math.tan(R.camera.fov * Math.PI / 360) / 0.287, f = faceFine(A), s = f === 1 ? (FACES.close.has(q.m) ? 0 : q.d < 8 ? 1 : 2) : e < 1.9 ? 0 : e < 12 ? 1 : 2, k = f + ' ' + s;
-  for (const part of [q.body, q.head]) if (part) { if (q.lv !== k) part.level(f, s); if (typeof part.step === 'function') part.step(dt, A); } q.lv = k; const P = q.head; if (!P || !P.life) return;
+  const e = q.d * Math.tan(cam.fov * Math.PI / 360) / 0.287, f = faceFine(A), s = f === 1 ? (FACES.close.has(q.m) ? 0 : q.d < 8 ? 1 : 2) : e < 1.9 ? 0 : e < 12 ? 1 : 2, k = f + ' ' + s;
+  for (const part of [q.body, q.head]) if (part) { if (q.lv !== k) part.level(f, s); if (typeof part.step === 'function') part.step(dt, A); } q.lv = k; const P = q.head; if (!P || !P.life) return; if (cam !== R.camera) { P.state.at = null; q.m.updateMatrixWorld(true); P.life(dt, A); P.hang(); return; } // in a scene of its own everybody has something to do with their eyes
   // She looks at you when you speak with her or stand near; from further off at what the figure looks at (her telephone, say).
   const at = q.at || (q.at = new THREE.Vector3()), c = R.camera.position, x = G.player.x / PX, z = G.player.y / PX, h = hillAt(q.m.position.x, q.m.position.z), talk = TALK.who === q.id && TALK.k > 0.3; /* the hill is only in the picture: figures stand at height 0 */
   if (talk) at.set(c.x, c.y - h, c.z); else at.set(x, hillAt(x, z) - h + 1.6, z); P.state.at = talk || Math.hypot(x - q.m.position.x, z - q.m.position.z) < 5.5 ? at : null; q.m.updateMatrixWorld(true); P.life(dt, A); P.hang();
 }
+// Somebody who is lent to a scene of its own (the boat, the hall: js/earthtale.js) takes the new head along, and it lives there too.
+{ const was = stepInside; stepInside = function (F, dt) { const r = was(F, dt); if (F.lent) for (const p of F.lent) { const q = FACES.list.get(p.root); if (q && q.on && F.camera) { q.miss = 0; q.d = p.root.getWorldPosition(FACES.p).distanceTo(F.camera.position); facesLive(q, dt, FACES.api, F.camera); } } return r; }; }
 { const was = updateLods; updateLods = function () { const t = performance.now(); facesStep(Math.min(0.05, R.realDt || 0)); FACES.ms = performance.now() - t; was(); }; }
 // On a sloping street the card lifts everything by the height under its own middle: the body by that under the feet, an eye by that ten centimetres further on, and there it looked out of the brow. js/world.js puts that right for
 // the figures that hang on the scene itself; those of the town hang on the world, so the ones with a new head or body are done here. Called with the matrices of this picture ready.
