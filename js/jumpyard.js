@@ -4,7 +4,7 @@
 const FWALL = {
   wall: [[24.1, 93.0], [30.4, 93.4]], low: 0.55, thick: 0.25, gate: [33.2, 93.4], // metres; low: how far along the wall its worn place is (0..1): there the lights of the way run over it
   bales: [[28.75, 91.0, 0.32, 1], [27.5, 90.65, -0.18, 2]], straw: [1.25, 0.5, 0.66], // x, z, turned by, how many on top of one another; one bale: long, high, deep
-  home: [28.9, 92.3], g: null, of: null, hen: null, stage: 0, t: 0, seen: 0, near: 99,
+  home: [28.9, 92.3], push: 0, round: false, g: null, of: null, hen: null, stage: 0, t: 0, seen: 0, near: 99,
 };
 const yardHere = () => !!G.planet && G.planet.id === 'haven', yardAt = k => [mix(FWALL.wall[0][0], FWALL.wall[1][0], k), mix(FWALL.wall[0][1], FWALL.wall[1][1], k)];
 const yardHigh = k => mix(0.46, 0.72, smooth01(Math.abs(k - FWALL.low) / 0.24)) - 0.1 * smooth01((k - 0.9) / 0.1); // the height of the wall along its way
@@ -65,8 +65,13 @@ function yardView(dt) { // pictures: also in films
   const h = FWALL.hen, g = h.go; if (g) { g.t += dt; const k = Math.min(1, g.t / g.d); h.x = mix(g.x0, g.x, k); h.z = mix(g.z0, g.z, k); h.y = Math.max(k < 1 ? 0 : g.y, g.y0 + g.up * g.t - 4.5 * g.t * g.t); h.ph += dt * 30; if (k >= 1) { h.go = null; h.y = g.y; h.ph = 0; puff(h.x * PX, h.z * PX, '#cdb068', 0.1 + g.y); } }
 }
 { const was = viewAnomaly; viewAnomaly = function (dt) { was(dt); yardView(dt); floorView(dt); }; }
+// Nobody has to jump here: whoever keeps running straight at the wall goes along it after a second, to the open gateway. And who has walked round it is not told any more how to get over it.
+function yardAlong(p, dt) {
+  const Y = FWALL, x = p.x / PX, z = p.y / PX, [a, b] = Y.wall, end = b[0] + 0.32, zw = mix(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]), 0, 1)), side = z > zw ? 1 : -1, m = moveIntent(p); if (Math.abs(z - zw) < 0.3 && x > end && !p.air && !(p.hop > 0.05)) Y.round = true;
+  const at = !p.air && !(p.hop > 0.05) && !(p.dashT > 0) && x > a[0] - 0.2 && x < end + 0.56 && Math.abs(z - zw) < 0.74 && m.y * side < -0.5 * Math.hypot(m.x, m.y); Y.push = at ? Y.push + dt : 0; if (Y.push > 1) p.x += 1.9 * PX * dt;
+}
 function yardStep(dt) { // the little scene. From jumpStep, so only while one walks.
-  if (!yardHere() || G.prologue || G.kart || !FWALL.hen) return; const p = G.player, x = p.x / PX, z = p.y / PX, h = FWALL.hen, [lx, lz] = yardAt(FWALL.low), d = FWALL.near = Math.hypot(x - lx, z - lz); if (d > 16) return;
+  if (!yardHere() || G.prologue || G.kart || !FWALL.hen) return; const p = G.player, x = p.x / PX, z = p.y / PX, h = FWALL.hen, [lx, lz] = yardAt(FWALL.low), d = FWALL.near = Math.hypot(x - lx, z - lz); if (d > 16) { FWALL.round = false; return; } yardAlong(p, dt);
   const Y = FWALL, [tx, tz, ty] = yardTop(), [bx, bz] = Y.bales[0], before = z > lz; Y.t += dt; if (!before && d < 7) Y.seen += dt; if (h.vy !== undefined) return; // somebody has hit her: she comes down by herself
   if (!Y.stage && d < 6.5) { Y.stage = 1; Y.t = 0; h.a = Math.atan2(x - h.x, z - h.z); cluck(1.1); if (!(G.prog.hops > 2)) lesson('jump', `${K(jumpKey())} to jump \u00b7 hold it longer to jump higher`, 7); }
   if (Y.stage === 1 && (Y.t > 1.6 || d < 2.2)) { Y.stage = 2; Y.t = 0; henHop(h, lx - 0.3, lz - 1.2, 0, 2.6); } // over it, before your eyes
@@ -80,7 +85,7 @@ function yardStep(dt) { // the little scene. From jumpStep, so only while one wa
 }
 // What the card says on the two guided levels, instead of "Follow the lights". '' = nothing of its own.
 function yardSay() {
-  if (!yardHere() || !FWALL.hen || FWALL.near > 7.5 || G.kart || G.combatT > 0) return ''; const over = G.player.y / PX < yardAt(FWALL.low)[1] - 0.2, k = K(jumpKey());
+  if (!yardHere() || !FWALL.hen || FWALL.near > 7.5 || FWALL.round || G.kart || G.combatT > 0) return ''; const over = G.player.y / PX < yardAt(FWALL.low)[1] - 0.2, k = K(jumpKey());
   if (!over) return (G.prog.hops || 0) < 6 ? `Press ${k} to jump over the wall` : ''; return !G.prog.yard && FWALL.stage >= 3 && FWALL.seen < 40 ? `Hold ${k} to jump up on the straw` : '';
 }
 LEADS.h_ruins = Object.assign(LEADS.h_ruins || {}, { now: yardSay });
@@ -97,7 +102,7 @@ function ringSay() {
 // ---------- Pyra: "The Floor Is Lava" ----------
 // Beside the way from the ship to the camp lies a pond of lava with six stumps of basalt in it. Nobody has to cross it. Each stone you land on begins to glow and to ring, one step higher
 // every time; all six in a row, without a foot on the ground between, and the box on the middle one opens. The lava costs what lava costs everywhere on Pyra.
-const FLOOR = { x: 35.4, z: 114.1, r: 3.35, stones: [], lit: 0, on: -1, g: null, of: null, told: false, box: null, open: 0, near: 99 };
+const FLOOR = { x: 22.5, z: 118.5, r: 3.35, stones: [], lit: 0, on: -1, g: null, of: null, told: false, box: null, open: 0, near: 99 };
 { const S = [[0, 0, 0.74, 0.5]]; for (let i = 0; i < 5; i++) { const a = 0.35 + i / 5 * TAU; S.push([Math.cos(a) * 2.05, Math.sin(a) * 2.05, 0.64, 0.36 + (i % 3) * 0.05]); } FLOOR.stones = S.map(([x, z, r, top], i) => ({ x: FLOOR.x + x, z: FLOOR.z + z, r, top, i, lit: false, k: 0 })); }
 const floorHere = () => !!G.planet && G.planet.id === 'pyra', FLOOR_NOTES = [262, 311, 349, 392, 466, 523];
 function floorSolids() {
