@@ -33,7 +33,8 @@ function aheadWanted(q, night = false) {
   if (q.buddy && q.buddy.kiln > 0) { put('the breath of the dragon', 140, 3, () => Object.assign(makeBreath().m, { visible: true })); if (q.buddy.kiln > 2) put('his line of fire', 170, 1, () => aheadDot(fireLineLook())); } // they fight beside the hero
   if (planet === 'verdant') for (const k of AHEAD_GREEN[step] || ['drone', 'lizard', 'spore']) { const [body, ms, page] = AHEAD_FOLK[k]; put(k, ms, page, () => aheadFolk(k), () => !body || bodiesReady([body])); }
   if (planet === 'glacius' && ['g_brann', 'g_look', 'g_plan', 'g_watch', 'g_thief', 'g_night', 'g_vault'].includes(step)) { // the walk through the Hall: the key in its case, and the lake that stands still
-    put('the key', 1780, 25, () => makeStarKey(KEY_COLORS[0])); put('the drops', 460, 1, () => aheadDot(lakeBead(), { many: true })); put('the flakes', 430, 1, () => aheadDot(lakeFlake(new THREE.Texture()), { many: true }));
+    put('the key', 1780, 25, () => makeStarKey(KEY_COLORS[0])); const far = m => { m.defines = Object.assign({}, m.defines, { NO_HALL: '' }); return m; }; // the lake lies where no lamp of the Hall reaches, and hallFree (js/halllight.js) will mark whatever stands there
+    put('the drops', 460, 1, () => aheadDot(far(lakeBead()), { many: true })); put('the flakes', 430, 1, () => aheadDot(far(lakeFlake(new THREE.Texture())), { many: true }));
   }
   if (planet === 'kesh') { put('sand_raider', 1070, 130, aheadRaider, aheadKesh); if (/^k_(run|buggy|race|chains|boss)$/.test(step)) put('rust_cart', 700, 10, () => aheadDress(modelCart(), ENEMY_TYPES.rust_cart), aheadKesh); }
   for (const id of aheadWho(planet, step, night)) if (!L.some(e => e.who === id)) put(id, 300, 50, () => aheadGuest(id), () => bodiesReady([id]));
