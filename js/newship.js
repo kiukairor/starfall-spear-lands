@@ -33,7 +33,7 @@ const shipCover = () => typeof READY === 'object' && READY.on && !READY.open;
 // Every copy moves itself while somebody looks at it: gear, canopy, engines, near and far.
 function newBody(look) {
   const L = new LookShip(look === 'broken' ? shipSoot(0.55) : null), at = new THREE.Vector3(); let last = 0; L.look(look).coarse(LIGHT.on); L.down = true; L.whole(shipCover());
-  const tick = (r, s, cam) => { shipAir(s); const now = SC_TIME.value; if (now === last) return; const dt = clamp(now - last, 0, 0.1); last = now; L.power.air = L.inFlight ? 1 : nightAmount(); const all = shipCover(); L.whole(all); L.distance(all ? 0 : cam.position.distanceTo(at.setFromMatrixPosition(L.root.matrixWorld)) * (cam.isPerspectiveCamera ? cam.fov / 50 : 1)); L.update(dt); };
+  const tick = (r, s, cam) => { shipAir(s); const now = SC_TIME.value; if (now === last) return; const dt = clamp(now - last, 0, 0.1); last = now; L.power.air = L.inFlight ? 1 : nightAmount(); const all = shipCover(); L.whole(all); L.distance(all && !L.away ? 0 : cam.position.distanceTo(at.setFromMatrixPosition(L.root.matrixWorld)) * (cam.isPerspectiveCamera ? cam.fov / 50 : 1)); L.update(dt); };
   L.root.traverse(o => { if (o.isMesh) { o.frustumCulled = true; o.onBeforeRender = tick; } }); if (look !== 'broken') L.root.add(potLid(L, look !== 'plain')); return L;
 }
 // In her side, since before anybody can remember: the lid of a pot. Who mends a starship with a pot lid? On the old hull it is rust; the one of Mira's best pot is glazed, and sits in a ring of gold.
@@ -103,11 +103,14 @@ function shipLegs(ship, down, now) { // the one place where legs are drawn in or
   const L = shipBody(ship); if (L) { if (L.down !== down || now) { L.down = down; L.gear(down, now); if (!down) L.canopy(false, now); } return; }
   ship.traverse(o => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.height === 1.1) o.visible = down; });
 }
+// Who arrives on Earth far away from her does not wait behind the cover for her cabin and her clear pane. What the cover has not made of her is made one at a time while one walks, after everything else of the town (js/inside.js), and the pane with it: from afar nothing wears it.
+function shipAway(root) { const L = shipBody(root.userData.ship), p = G.player, s = shipPos(); if (L && G.planet.id === 'earth' && shipCover() && !G.cine && !(G.landT > 0) && dist(p.x, p.y, s.x, s.y) > (LIGHT.on ? 31 : 62) * PX) { L.away = true; L.far(true); } }
+function shipTown(root) { const L = shipBody(root.userData.ship), M = L && L.mesh; townAhead({ traverse: f => { root.traverse(o => { if (!L || !LIGHT.on || o !== M.petalrim && o !== M.screen) f(o); }); if (L) f(Object.create(M.lid, { material: { value: L.mat.pane } })); } }, true); }
 // While the star map is open the game stands still behind it: now the programs are made that nobody has needed before the take-off, one at a time: the fire of her engines, and you in the light of the pane.
 function shipAhead(L) {
   const A = NS.ahead, now = performance.now(), key = [R.world.uuid, G.prog.avatar, GFX.quality].join(); if (A.key !== key) {
     A.key = key; A.next = now + 150; for (const m of A.own.splice(0)) m.dispose(); const j = jet(new THREE.Group(), 0, 0, 0, 0.27, '#4aa4ff'), who = []; A.list = [[j, j.material]];
-    if (!LIGHT.on && HUMANS.ready && R.hero) { R.hero.traverse(o => { if (o.isSkinnedMesh && o.visible) who.push(Object.create(o, { material: { value: o.material, writable: true } })); }); L.faceLight({ traverse: f => who.forEach(f) }); for (const o of who) if (/-pane$/.test(o.material.customProgramCacheKey())) { A.own.push(o.material); A.list.push([o, o.material]); } } } // the one who stands beside her, without touching them
+    if (!LIGHT.on && HUMANS.ready && R.hero) { R.hero.traverse(o => { if (o.isSkinnedMesh && o.visible) who.push(Object.create(o, { material: { value: o.material, writable: true } })); }); L.faceLight({ traverse: f => who.forEach(f) }); for (const o of who) if (/-pane/.test(o.material.customProgramCacheKey())) { A.own.push(o.material); A.list.push([o, o.material]); } } } // the one who stands beside her, without touching them
   if (A.list.length && now > A.next && POST.rt) { const n = R.renderer.info.programs.length; blGive(A.list); A.next = now + (R.renderer.info.programs.length > n ? 150 : 20); }
 }
 // On the pad: she comes down on her engines, stands on her feet, and opens when you come close.

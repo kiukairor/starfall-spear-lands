@@ -976,7 +976,7 @@ function syncOutposts() {
     const sp = shipPos();
     R.ship.position.set(sp.x / PX, 0, sp.y / PX);
     R.ship.rotation.y = -0.6;
-    R.world.add(R.ship);
+    R.world.add(R.ship); shipAway(R.ship);
     R.shipKey = shipKey;
   }
   R.ship.userData.ship.visible = !empty && !PASS.alone && !(G.title && TITLE.own); /* js/fifth.js: that night she has not come yet */ syncYard(empty);

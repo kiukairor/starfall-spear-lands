@@ -26,7 +26,7 @@ function insideOwn(F) { F.own = insideOwns(F).map(([m]) => { const k = m.envMapI
 // is set: what it borrows from there it takes in F.late, a list of things to do at the start.
 const POCKET = { F: null, key: '', L: [], next: 0, probes: [], town: [], world: null };
 // The same for a thing in the town that is built long before anybody sees it (the football cage, what falls in a tremor, the hall of the race): its programs, one at a time, while one walks.
-function townAhead(root) { const Q = POCKET; if (Q.world !== R.world) { Q.world = R.world; Q.town = []; Q.next = performance.now() + 1500; /* fog and surroundings are there by then */ } root.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) if (m && m.visible) Q.town.push([o, m]); }); }
+function townAhead(root, last) { /* last: it can wait until everything else is ready */ const Q = POCKET, L = []; if (Q.world !== R.world) { Q.world = R.world; Q.town = []; Q.next = performance.now() + 1500; /* fog and surroundings are there by then */ } root.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) if (m && m.visible) L.push(Object.assign([o, m], { last })); }); const at = last ? -1 : Q.town.findIndex(q => q.last); Q.town.splice(at < 0 ? Q.town.length : at, 0, ...L); }
 const insideKey = id => { const E = earthProg(); return JSON.stringify([id, G.prog.avatar, GFX.quality, easyWay(), E.tries, E.forms, E.canal, R.world && R.world.uuid]); };
 function insideAhead(id, def, also = []) {
   if (!R.renderer || typeof blGive !== 'function' || !HUMANS.ready) return; const key = insideKey(id), Q = POCKET; if (Q.F && Q.key === key) return; insideDrop(); const yaw = R.cam.yaw, F = insideShell(id, def); F.ahead = true; F.late = [];
