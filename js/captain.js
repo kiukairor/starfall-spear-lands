@@ -86,7 +86,7 @@ const captainFlight = id => captainGo({ step: MAIN_QUEST.findIndex(s => s.type =
 const captainAt = (x, z, d) => captainStand(x * PX, z * PX, d * PX);
 // The town with four of its worn places mended (js/earthhome.js); and the town as one finds it, at the edge of the market square, where the old town shows through.
 const captainEdge = () => captainGo({ step: STEP_AT.e_lamps, planet: 'earth', set: g => { g.earth = g.earth || earthNew(); g.earth.done = Object.assign(g.earth.done || {}, { e_ticket: 1 }); }, film: () => { captainAt(434, 396, 5); G.player.angle = R.cam.yaw = 2.35; R.cam.ready = false; } });
-const captainToday = () => captainGo({ step: STEP_AT.e_lamps, planet: 'earth', set: g => { g.earth = g.earth || earthNew(); g.earth.done = Object.assign(g.earth.done || {}, { e_ticket: 1 }, { e_lines: 1, e_bus: 1, e_plates: 1, e_cattle: 1 }); }, film: () => { captainAt(563, 392, 5); G.player.angle = R.cam.yaw = 1.78; R.cam.ready = false; } }); // the first look goes to the lit shop and the shelter with the date, not to the old station
+const captainToday = () => captainGo({ step: STEP_AT.e_lamps, planet: 'earth', set: g => { g.earth = g.earth || earthNew(); g.earth.done = Object.assign(g.earth.done || {}, { e_ticket: 1 }, { e_lines: 1, e_bus: 1, e_plates: 1, e_cattle: 1 }); }, film: () => { captainAt(600.1, 411.1, 5); G.player.angle = R.cam.yaw = 0.64; R.cam.ready = false; } }); // the first look goes down the new avenue, not to the old station; and it is far enough from Awa: her new head takes some seconds to be made (js/faces.js)
 
 // ---------- What there is to see ----------
 

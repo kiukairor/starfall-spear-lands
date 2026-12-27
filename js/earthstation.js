@@ -42,10 +42,10 @@ function earthHallInside(M) {
   // the board hangs from the ceiling on four rods
   for (const x of [569, 573, 577, 581]) earthPost(M, x, 320.3, 1, 0, 0.04, 0.04, y + 9, t - 0.4, EM.iron, EK.smooth); earthPost(M, 575, 320.3, 1, 0, 6.7, 0.28, y + 5.1, y + 9.1, [16, 17, 19], EK.smooth); for (const x of [570, 580]) earthPost(M, x, 320.5, 1, 0, 0.7, 0.1, y + 9.1, y + 9.3, EM.iron, EK.smooth);
 }
-// What the board says. One train, all night. The town's name stands here and nowhere else.
+// What the board says. One train, all night, and the town's name.
 const earthBall = g => { g.computeBoundingSphere(); const b = g.boundingSphere.center; b.y -= earthHigh(b.x, b.z); return g; }; // the test whether something is in the picture adds the height of the ground (js/world.js); these two carry it already
 function earthBoard(root) {
-  const c = document.createElement('canvas'); c.width = 1536; c.height = 440; const g = c.getContext('2d'), rnd = seededRandom(7), F = n => `600 ${n}px "Barlow Condensed", sans-serif`; g.fillStyle = '#0a0b0c'; g.fillRect(0, 0, 1536, 440); g.textBaseline = 'middle'; g.fillStyle = '#e2d2a6'; g.font = F(66); g.fillText('LIMOGES', 32, 44); g.textAlign = 'right'; g.fillText('DÉPARTS', 1504, 44); g.textAlign = 'center';
+  const c = document.createElement('canvas'); c.width = 1536; c.height = 440; const g = c.getContext('2d'), rnd = seededRandom(7), F = n => `600 ${n}px "Barlow Condensed", sans-serif`; g.fillStyle = '#0a0b0c'; g.fillRect(0, 0, 1536, 440); g.textBaseline = 'middle'; g.fillStyle = '#e2d2a6'; g.font = F(66); g.fillText('MOGELI', 32, 44); g.textAlign = 'right'; g.fillText('DÉPARTS', 1504, 44); g.textAlign = 'center';
   const row = (s, y, on) => { for (let i = 0; i < 27; i++) { const x = 32 + i * 54.6, ch = s[i] || ' ', off = !on && rnd() < 0.12; g.fillStyle = '#17191b'; g.fillRect(x, y, 50, 76); if (ch !== ' ') { g.fillStyle = on ? '#fff3d0' : 'rgba(200,190,165,0.32)'; g.font = F(on ? 74 : 60); g.fillText(ch, x + 25, y + 41); } g.fillStyle = off ? '#2c2f31' : '#050606'; g.fillRect(x, y + 37, 50, off ? 33 : 2); } };
   row('04:13 LE MATIN  3 À L\'HEURE', 92, true); for (let i = 1; i < 4; i++) row(i === 2 ? '--:--' : '', 92 + i * 86, false);
   const t = track(new THREE.CanvasTexture(c)); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; const q = track(new THREE.PlaneGeometry(13, 3.72)); q.translate(575, EARTH_HALL.y + 7.1, 320.6);
