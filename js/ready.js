@@ -168,11 +168,11 @@ function readySheet(id, el, night, up) {
 }
 // What stands on the cover: the title of the world, its name below; on the way up the title of the way between them, and where it goes.
 function landWords(id, up) { const el = $('landing'); el.querySelector('span').textContent = worldTitle(up ? 'space' : id); el.querySelector('em').textContent = (up ? 'To ' : '') + PLANET_BY_ID[id].name; el.classList.toggle('up', !!up); coverGround(el, id); landOnce(el, undefined, !up && !!LAYOUTS[id].city); }
-// The first landing in the streets of 2026 takes longer than any after it: the driver of the graphics card makes their programs once and keeps them. That is said in one line, when it takes longer than three seconds (the browser shows it by itself, even while the page is at work).
+// The first landing in the streets of 2026 takes longer than any after it: the driver of the graphics card makes their programs once and keeps them. That is said in one line, when it takes longer than six seconds: with a full store it does not (the browser shows it by itself, even while the page is at work).
 const streetsKnown = () => { const n = streetsNote(); return !n || Object.keys(n.seen).length > 0; }; // private window: said to nobody rather than every time
 function landOnce(el, how = 'margin: 1.1em 0 0', on = true) { // el: the cover; the veil of the way to Earth has it, too (js/earthload.js)
   const was = el.querySelector('small'); if (!on || streetsKnown()) { if (was) was.remove(); return; } if (was) return; const l = document.createElement('small'); l.textContent = 'First visit: preparing the streets. Next time it is quicker.';
-  l.style.cssText = `font-family: var(--display); font-size: clamp(16px, 1.2vw, 25px); font-weight: 500; line-height: 1.3; text-align: center; color: var(--paper); animation: landing-late 0.8s 3s linear backwards; ${how}`; el.append(l);
+  l.style.cssText = `font-family: var(--display); font-size: clamp(16px, 1.2vw, 25px); font-weight: 500; line-height: 1.3; text-align: center; color: var(--paper); animation: landing-late 0.8s 6s linear backwards; ${how}`; el.append(l);
 }
 // The bar never stands still: while nothing can be counted (the numbers of a world, a program that takes a second) it creeps on by itself, slower and slower, up to two fifths of what is left. The browser moves it, so it goes on while the page is at work. What is counted takes over as soon as it is further; it never goes back.
 const BAR = { k: 0, a: null, t: 0 };
