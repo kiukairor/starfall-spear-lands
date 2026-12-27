@@ -54,7 +54,9 @@ function lowsStop(p) { // the side of a car, the back of a bench: what is higher
 function lowsStep(dt) { // before the hero moves
   if (!onEarth()) return; if (LOWS.world !== R.world) { if (!R.world || !LAND.layout || !LAND.layout.city) return; lowsBegin(); } const p = G.player; LOWS.t -= dt; LOWS.ease = Math.max(0, LOWS.ease - dt); if (LOWS.t < 0 || Math.hypot(p.x / PX - LOWS.at[0], p.y / PX - LOWS.at[1]) > 3) lowsNear(p); LOWS.x0 = p.x; LOWS.y0 = p.y;
   for (const b of LOWS.near) if (b.drives) { const c = b.car; b.x = c.x * PX; b.y = c.z * PX; b.jump.cos = Math.cos(c.h); b.jump.sin = Math.sin(c.h); }
-  const on = !p.air && p.hop > 0.2 && HOP.on && HOP.on.drives ? HOP.on.car : null; if (on) { on.v = 0; on.a = 0; if (G.time > (on.onIt || 0)) { on.onIt = G.time + 4.5; on.what = 'you'; trafficHoot(on); } } // with somebody on the bonnet nobody drives off
+  const top = !p.air && p.hop > 0.2 && HOP.on && HOP.on.car ? HOP.on : null; if (top && Math.hypot(HOP.vx, HOP.vy) < 1) { // a car is round at its rim: whoever stands still there takes half a step to the middle, or their feet would be beside the roof
+    const J = top.jump, X = (p.x - top.x) / PX, Y = (p.y - top.y) / PX, u = X * J.cos + Y * J.sin, v = -X * J.sin + Y * J.cos, a = Math.sign(u) * Math.max(0, Math.abs(u) - J.hx + 0.3), b = Math.sign(v) * Math.max(0, Math.abs(v) - J.hz + 0.3), l = Math.hypot(a, b); if (l > 0.01) { const m = Math.min(l, 1.3 * dt) / l * PX; p.x -= (a * J.cos - b * J.sin) * m; p.y -= (a * J.sin + b * J.cos) * m; } }
+  const on = top && top.drives ? top.car : null; if (on) { on.v = 0; on.a = 0; if (G.time > (on.onIt || 0)) { on.onIt = G.time + 4.5; on.what = 'you'; trafficHoot(on); } } // with somebody on the bonnet nobody drives off
 }
 { const a = jumpStep, b = jumpAfter; jumpStep = function (dt) { lowsStep(dt); a(dt); }; jumpAfter = function (dt) { if (lowsOn()) lowsStop(G.player); b(dt); }; }
 
