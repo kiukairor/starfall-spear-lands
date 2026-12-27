@@ -150,12 +150,20 @@ function initGfx() {
     uniforms: { tScene: { value: null }, tBloom1: { value: null }, tBloom2: { value: null }, tRays: { value: null }, tAO: { value: null }, ao: { value: 0 }, strength: { value: 0.6 },
       saturation: { value: 1.04 }, contrast: { value: 1.05 }, night: { value: 0 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) },
       rayCol: { value: new THREE.Color() }, time: { value: 0 }, aspect: { value: 1.6 }, shock: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
-      film: { value: 0.42 }, tLens: { value: null }, lens: { value: 0 }, sharp: { value: 0 }, px: { value: new THREE.Vector2() }, punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, ...PAINT_UNIFORMS(), ...MOOD_UNIFORMS() }, // js/paint.js, js/mood.js
+      film: { value: 0.42 }, tLens: { value: null }, lens: { value: 0 }, sharpAt: { value: new THREE.Vector2(1, 0) }, sharp: { value: 0 }, px: { value: new THREE.Vector2() }, punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, ...PAINT_UNIFORMS(), ...MOOD_UNIFORMS() }, // js/paint.js, js/mood.js
     vertexShader: vert,
     fragmentShader: `uniform sampler2D tScene, tBloom1, tBloom2, tRays, tAO, tLens; uniform float film, lens, ao, strength, saturation, contrast, night, time, aspect, punch, rush, focus, danger, sharp; uniform vec2 px;
-      vec4 melted(vec2 uv) { vec4 q = texture2D(tLens, uv); if (q.a < 0.02) return q; vec4 s = vec4(q.rgb, 1.0) * q.a; for (int i = 0; i < 4; i++) { vec4 e = texture2D(tLens, uv + vec2(i < 2 ? -2.6 : 2.6, i == 0 || i == 2 ? -2.6 : 2.6) * px); s += vec4(e.rgb, 1.0) * e.a; } return vec4(s.rgb / s.a, q.a); } /* four more looks at the soft picture of a talk: its grain melts, and nothing sharp runs into it */
       uniform vec3 lift, gain, rayCol; uniform vec4 shock, flash; varying vec2 vUv;
       ${PAINT_HEAD}
+      // The soft background of a talk lies behind whoever speaks. Its picture has half the size: a mask out of it made stairs along shoulders and ears. So the mask is soft() of the lens once more, from the distances of the full picture, smoothed over one point.
+      uniform vec2 sharpAt; // sharp distance, how much
+#ifdef NO_MIST
+      vec4 melted(vec2 uv) { return vec4(0.0); } // this level has no lens, and does not read the distances here at all
+#else
+      float behind(vec2 uv) { return smoothstep(0.02, 0.22, clamp((1.0 - sharpAt.x / fxFar(fxZ(uv)) - 0.16) * 1.35, 0.0, 1.0) * sharpAt.y); }
+      vec4 melted(vec2 uv) { float m = (behind(uv) * 2.0 + behind(uv + vec2(0.8, 0.3) * px) + behind(uv + vec2(-0.3, 0.8) * px) + behind(uv + vec2(-0.8, -0.3) * px) + behind(uv + vec2(0.3, -0.8) * px)) / 6.0; if (m < 0.004) return vec4(0.0);
+        vec4 q = texture2D(tLens, uv), s = vec4(q.rgb, 1.0) * q.a; for (int i = 0; i < 4; i++) { vec4 e = texture2D(tLens, uv + vec2(i < 2 ? -2.6 : 2.6, i == 0 || i == 2 ? -2.6 : 2.6) * px); s += vec4(e.rgb, 1.0) * e.a; } return vec4(s.a > 0.02 ? s.rgb / s.a : q.rgb, m); } // four more looks at the soft picture: its grain melts, and nothing sharp runs into it
+#endif
       ${MOOD_HEAD}
       // A softer film: strong light loses its colour before it burns out, and no single channel shouts (the AgX curve of Troy Sobotka, in the short form by Benjamin Wrensch).
       vec3 agx(vec3 v) {
@@ -193,7 +201,7 @@ function initGfx() {
             c = clamp((c + (a + b2 + d + e) * w) / (1.0 + 4.0 * w), lo, hi);
           }
         }
-        if (lens > 0.0) { vec4 q = melted(uv); c = mix(c, q.rgb, smoothstep(0.02, 0.22, q.a) * lens); }
+        if (lens > 0.0) { vec4 q = melted(uv); if (q.a > 0.0) c = min(c, max(q.rgb * 1.5, vec3(0.7))); /* a lamp behind the edge is no white point on it */ c = mix(c, q.rgb, q.a * lens); }
         if (rush > 0.01) { // streaks towards the edge while dashing
           for (int i = 1; i < 6; i++) c += texture2D(tScene, uv - c0 * float(i) * 0.016 * rush * smoothstep(0.02, 0.3, r2)).rgb;
           c /= 6.0;
@@ -508,7 +516,7 @@ function drawAll() {
   if (lens > 0.02) {
     if (!POST.f) POST.f = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }); if (POST.f.width !== POST.g.width || POST.f.height !== POST.g.height) POST.f.setSize(POST.g.width, POST.g.height);
     const q = POST.lens.uniforms, c = R.camera; q.tDiffuse.value = POST.rt.texture; q.tDepth.value = POST.rt.depthTexture; q.px.value.set(1 / POST.f.width, 1 / POST.f.height); q.proj.value.set(c.near, c.far); q.at.value.set(Math.max(0.5, c.position.distanceTo(TALK.look)), lens, 0.02);
-    drawPass(POST.lens, POST.f); u.tLens.value = POST.f.texture;
+    drawPass(POST.lens, POST.f); u.tLens.value = POST.f.texture; u.sharpAt.value.set(q.at.value.x, lens); u.tDepth.value = POST.rt.depthTexture; u.nearFar.value.set(c.near, c.far); /* moodUniforms and paintUniforms set these two only where they have something to do */
   } else if (POST.f) { POST.f.dispose(); POST.f = null; u.tLens.value = null; }
   u.tAO.value = POST.o.texture;
   u.tBloom1.value = POST.a.texture;
