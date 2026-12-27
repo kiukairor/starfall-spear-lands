@@ -5,7 +5,7 @@
 //   LOWS.cut     the field of the ground without the low boxes. Only for the hero, and only while their feet are off the ground; walls, water, cracks and holes stay in it, so nothing leads out of the town
 // Everything here is a box with a turn: { x, y (pixels), jump: { rect, top, g, nu, nv, hx, hz, cos, sin } }.
 
-const LOWS = { world: null, box: [], near: [], own: new WeakMap(), at: [1e9, 1e9], t: 0, cut: null, ease: 0, x0: 0, y0: 0, car: null, nod: 0, nodV: 0, tip: 0, tipV: 0, dip: 0, dipV: 0, honk: {} };
+const LOWS = { world: null, box: [], near: [], own: new WeakMap(), at: [1e9, 1e9], t: 0, cut: null, ease: 0, x0: 0, y0: 0, car: null, out: null, nod: 0, nodV: 0, tip: 0, tipV: 0, dip: 0, dipV: 0, honk: {} };
 const lowsOn = () => LOWS.world !== null && LOWS.world === R.world && onEarth();
 const lowBox = (x, z, cos, sin, [hx, hz, nu, nv, top, g, sharp], o) => Object.assign({ x: x * PX, y: z * PX, r: Math.hypot(hx, hz) * PX, low: [o.what, 1], jump: { rect: true, top, g, nu, nv, hx, hz, cos, sin, sharp: !!sharp } }, o);
 function lowOf(q, x, z, cos, sin, T, o) { let b = LOWS.own.get(q); if (!b || b.row !== T) { b = lowBox(x, z, cos, sin, T, o); b.row = T; if (o.car) { b.jump.round = true; b.jump.sway = (u, v) => (LOWS.car === q ? LOWS.nod * u - LOWS.tip * v - LOWS.dip : 0); } LOWS.own.set(q, b); } b.x = x * PX; b.y = z * PX; b.jump.cos = cos; b.jump.sin = sin; return b; } // always the same box for the same thing: js/jump.js remembers what one stands on
@@ -21,7 +21,7 @@ function lowsCut(B) {
   return out;
 }
 function lowsBegin() { // once for every arrival in the town
-  LOWS.world = R.world; LOWS.near = []; LOWS.at = [1e9, 1e9]; LOWS.t = 0; LOWS.car = null; const B = LOWS.box = []; if (typeof ntSolid !== 'function') { LOWS.cut = new Map(); return; }
+  LOWS.world = R.world; LOWS.near = []; LOWS.at = [1e9, 1e9]; LOWS.t = 0; LOWS.car = LOWS.out = null; const B = LOWS.box = []; if (typeof ntSolid !== 'function') { LOWS.cut = new Map(); return; }
   const lists = { a: LST_SOLID, b: LST_SOLID2, c: LST_SOLID3 };
   for (const id in JUMP_EARTH.boxes) { const [x, z, cos, sin, ...o] = JUMP_EARTH.boxes[id], hall = id[0] === 'h', of = hall ? EARTH_HALL_THINGS[+id.slice(1)] : lists[id[0]][+id.slice(1)]; if (of) B.push(lowBox(x, z, cos, sin, o, { what: hall ? 'bench' : 'stone', hall, street: !hall, of })); }
   LOWS.cut = lowsCut(B);
@@ -44,12 +44,18 @@ const lowsHigh = (x, y) => { let h = 0; for (const b of LOWS.near) if (Math.abs(
   const x = ent.x, y = ent.y; was(ent, r); const d = Math.hypot(ent.x - x, ent.y - y), m = 3.4 * PX * HOP.dt; if (d > m) { ent.x = x + (ent.x - x) / d * m; ent.y = y + (ent.y - y) / d * m; } return hit; // back on the ground beside a bench: out of it by walking, not in one step
 }; }
 // Round solids of the cars: they stop whoever stands on the ground; off the ground the shape of the car counts (lowsStop).
-{ const was = hopOver; hopOver = function (p, c) { if (c.car && c.car.k && lowsOn() && JUMP_EARTH.cars[c.car.k] && !c.car.dead) return p.air || p.hop > 0.02; return was(p, c); }; }
+{ const was = hopOver; hopOver = function (p, c) { if (c.car && c.car.k && lowsOn() && JUMP_EARTH.cars[c.car.k] && !c.car.dead) return p.air || p.hop > 0.02 || !!LOWS.out && LOWS.out.car === c.car && G.time - LOWS.out.t < 0.1; return was(p, c); }; }
 function lowsStop(p) { // the side of a car, the back of a bench: what is higher than the feet can go stops them
-  if (!(p.air || p.hop > 0.02)) return; const dx = p.x - LOWS.x0, dy = p.y - LOWS.y0, l = Math.hypot(dx, dy), ux = l > 0.01 ? dx / l * 11 : 0, uy = l > 0.01 ? dy / l * 11 : 0, no = (x, y) => { const h = Math.max(lowsHigh(x, y), lowsHigh(x + ux, y + uy)); return h > 0 && p.hop < h - reachTo(p, h) - 0.02; };
+  if (!(p.air || p.hop > 0.02)) { lowsOut(p); return; } const dx = p.x - LOWS.x0, dy = p.y - LOWS.y0, l = Math.hypot(dx, dy), ux = l > 0.01 ? dx / l * 11 : 0, uy = l > 0.01 ? dy / l * 11 : 0, no = (x, y) => { const h = Math.max(lowsHigh(x, y), lowsHigh(x + ux, y + uy)); return h > 0 && p.hop < h - reachTo(p, h) - 0.02; };
   if (!no(p.x, p.y)) return; if (l > 0.01 && l < 60) { for (const [x, y] of [[p.x, LOWS.y0], [LOWS.x0, p.y], [LOWS.x0, LOWS.y0]]) if (!no(x, y)) { p.x = x; p.y = y; return; } }
-  let b = null, d = 1e9; for (const q of LOWS.near) { if (!(q.street || q.hall || q.car)) continue; const J = q.jump, X = (p.x - q.x) / PX, Y = (p.y - q.y) / PX, u = X * J.cos + Y * J.sin, v = -X * J.sin + Y * J.cos, e = Math.max(Math.abs(u) - J.hx, Math.abs(v) - J.hz); if (e < d) { d = e; b = [q, u, v]; } } if (!b || d > 0.3) return; // inside something: out by the nearest side
+  let b = null, d = 1e9; for (const q of LOWS.near) { if (!(q.street || q.hall || q.car)) continue; const J = q.jump, X = (p.x - q.x) / PX, Y = (p.y - q.y) / PX, u = X * J.cos + Y * J.sin, v = -X * J.sin + Y * J.cos, e = Math.max(Math.abs(u) - J.hx, Math.abs(v) - J.hz); if (e < d) { d = e; b = [q, u, v]; } } if (!b || d > 0.3) return; p.x = LOWS.x0; p.y = LOWS.y0; // inside something: not one step deeper, and out by the nearest side
   const [q, u, v] = b, J = q.jump, side = Math.abs(v) - J.hz > Math.abs(u) - J.hx, s = 3.2 * PX * HOP.dt, a = side ? 0 : Math.sign(u) || 1, c = side ? Math.sign(v) || 1 : 0; p.x += (a * J.cos - c * J.sin) * s; p.y += (a * J.sin + c * J.cos) * s;
+}
+// Feet on the street in the middle of a parked car: a film began while you stood on it. Its round solids do not push somebody who is that deep inside. Out by the nearest side with room.
+function lowsOut(p) {
+  for (const q of LOWS.near) { if (!q.car || q.drives || Math.abs(q.x - p.x) > q.r || Math.abs(q.y - p.y) > q.r) continue; const J = q.jump, X = (p.x - q.x) / PX, Y = (p.y - q.y) / PX, u = X * J.cos + Y * J.sin, v = -X * J.sin + Y * J.cos; if (Math.abs(u) > J.hx - 0.1 || Math.abs(v) > J.hz - 0.1) continue; const G0 = LOWS.out && LOWS.out.car === q.car && G.time - LOWS.out.t < 0.2 ? LOWS.out : null;
+    let best = null, d = 1e9; for (const [a, c] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const far = a ? J.hx - a * u : J.hz - c * v, x = p.x + (a * J.cos - c * J.sin) * (far + 0.45) * PX, y = p.y + (a * J.sin + c * J.cos) * (far + 0.45) * PX; if (G0 && (G0.side[0] !== a || G0.side[1] !== c)) continue; if (far < d && landD(x / PX, y / PX) < 0 && !blockedAt(x, y, 8)) { d = far; best = [a, c]; } }
+    if (best) { LOWS.out = { car: q.car, t: G.time, side: best }; /* once chosen, that side; and its own round solids let go meanwhile */ const [a, c] = best, s = Math.min(d + 0.05, 4 * HOP.dt) * PX; p.x += (a * J.cos - c * J.sin) * s; p.y += (a * J.sin + c * J.cos) * s; } return; }
 }
 function lowsStep(dt) { // before the hero moves
   if (!onEarth()) return; if (LOWS.world !== R.world) { if (!R.world || !LAND.layout || !LAND.layout.city) return; lowsBegin(); } const p = G.player; LOWS.t -= dt; LOWS.ease = Math.max(0, LOWS.ease - dt); if (LOWS.t < 0 || Math.hypot(p.x / PX - LOWS.at[0], p.y / PX - LOWS.at[1]) > 3) lowsNear(p); LOWS.x0 = p.x; LOWS.y0 = p.y;
@@ -76,4 +82,4 @@ function carLanded(b, k) { // it goes down on its springs on the side one stands
   was(dt); }; }
 
 // ---------- The Captain's list ----------
-R10_EXTRAS.push({ tab: 'extras', name: 'Jumping: onto the bonnet of a taxi and over the seats behind you, on Earth', go: () => captainGo({ step: STEP_AT.e_lamps, planet: 'earth', set: g => { g.earth = g.earth || earthNew(); g.earth.done = Object.assign(g.earth.done || {}, { e_ticket: 1, e_lines: 1, e_bus: 1, e_plates: 1, e_cattle: 1 }); }, film: () => { captainAt(591, 391, 0); G.player.angle = R.cam.yaw = 2.67; R.cam.ready = false; } }) });
+R10_EXTRAS.push({ tab: 'extras', name: 'Jumping: onto the bonnet of a taxi and over the seats behind you, on Earth', go: () => captainGo({ step: STEP_AT.e_lamps, planet: 'earth', set: g => { g.earth = g.earth || earthNew(); g.earth.done = Object.assign(g.earth.done || {}, { e_ticket: 1, e_lines: 1, e_bus: 1, e_plates: 1, e_cattle: 1 }); }, film: () => { captainAt(591, 391, 0); G.player.angle = R.cam.yaw = Math.atan2(393.65 - G.player.y / PX, 585.9 - G.player.x / PX); R.cam.ready = false; } }) });
