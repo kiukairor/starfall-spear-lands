@@ -23,14 +23,14 @@ function faceBegun(S) {
   while (S.todo.length && P.length === n) { const o = S.todo.shift(); T.traverse = f => f(o); try { r.compile(T, S.cam); } finally { delete T.traverse; } } if (P.length === n) return true; gl.flush(); return false;
 }
 function closeStudio() { if (!FACE.studio) return; FACE.studio.renderer.dispose(); FACE.studio.renderer.forceContextLoss(); FACE.studio = null; }
-const faceKept = id => window.SF_ASSETS && SF_ASSETS['face_' + id];
+const faceKept = id => window.SF_ASSETS && (SF_ASSETS['face_town_' + id] || SF_ASSETS['face_' + id]); // town: whoever wears a tall hat there, taken from further away
 const faceSlowly = id => { FACE.trying = id; const f = faceOf(id, true); if (FACE.list[id] !== undefined) FACE.trying = null; return !FACE.trying; }; // a little per call, when nobody is waiting for it (js/ready.js)
 function faceOf(id, slowly = false) {
   const N = typeof facePortrait === 'function' && facePortrait(id); if (N) return N; // whoever wears a new head (js/look-face.js)
   if (FACE.v !== HUMANS.version) { FACE.v = HUMANS.version; FACE.list = {}; FACE.body = null; }
   if (id in FACE.list) return FACE.list[id]; const img = faceKept(id); if (img) return FACE.list[id] = 'data:image/webp;base64,' + img;
   const n = NPCS.find(q => q.id === id);
-  if (!n || !HUMANS.ready || n.sitting && !n.sitting.ready()) return null;
+  if (!n || !HUMANS.ready || n.sitting && !n.sitting.ready()) return null; if (id in EARTH_FOLK && !n.make) return null; // the town's pictures come with its people (assets/named.js): until then the sign
   FACE.list[id] = null; FACE.taken = (FACE.taken || 0) + 1;
   const sky = FOGU.cloud.slice(); FOGU.cloud.fill(0); // and under no cloud
   const hills = HILL.slice(); // the body shaders stand on the hills of the world you are on
@@ -41,7 +41,7 @@ function faceOf(id, slowly = false) {
     m.rotation.y = -0.42; m.updateMatrixWorld(true); folk = m.userData.base && m.userData.base.folk;
     let head = null; m.traverse(o => { if (!head && o.isBone && /head$/i.test(o.name)) head = o; });
     p = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.6 * (n.model.scale || 1), 0);
-    p.y += n.sitting ? n.sitting.up : 0.045; if (folk) { m.userData.head.getWorldPosition(p); lookTowards(m, p.x + 0.12, p.y, p.z + 1.3, 0.75, -1); p.y -= 0.03; } }
+    p.y += n.sitting ? n.sitting.up : 0.045; if (n.sitting) p.x += n.sitting.side; if (folk) { m.userData.head.getWorldPosition(p); lookTowards(m, p.x + 0.12, p.y, p.z + 1.3, 0.75, -1); p.y -= 0.03; } }
     if (slowly && !kept) { FACE.body = { id, m, p, folk, v: HUMANS.version }; delete FACE.list[id]; HILL.set(hills); FOGU.cloud.set(sky); return null; } // somebody is dressed in one picture and photographed in the next
     const { renderer, scene, cam, key } = faceStudio(); scene.add(m); m.updateMatrixWorld(true); cam.position.set(p.x + 0.02, p.y + 0.02, p.z + (n.sitting ? n.sitting.far : folk ? 1.2 : 1.42)); cam.lookAt(p.x, p.y - 0.015, p.z); key.target.position.copy(p); key.position.set(p.x + 2.0, p.y + 1.7, p.z + 2.6);
     if (slowly && !(faceBegun(FACE.studio) && readyRender(renderer, scene, cam))) delete FACE.list[id]; else { if (!slowly) { if (renderer.gate) renderer.gate.spent = -1e9; /* somebody waits for it: all in one go (the gate of readyRender was still full from the last person, and the picture stayed empty for good) */ renderer.render(scene, cam); } FACE.list[id] = renderer.domElement.toDataURL('image/png'); if (slowly) FACE.body = null; }
@@ -53,7 +53,7 @@ function faceOf(id, slowly = false) {
 // One after the other while the title screen or a quiet moment gives the time for it.
 function photographPeople() {
   if (!HUMANS.ready || (typeof G !== 'undefined' && G.running && (G.combatT > 0 || G.flight || G.cine || G.prologue || Math.hypot(G.player.vx || 0, G.player.vy || 0) > 10)) || READY.on && !READY.open) { if (!HUMANS.failed) setTimeout(photographPeople, 1500); return; }
-  const n = NPCS.find(q => !faceKept(q.id) && (FACE.v !== HUMANS.version || !(q.id in FACE.list)) && (!q.sitting || q.sitting.ready()));
+  const n = NPCS.find(q => !faceKept(q.id) && !(q.id in EARTH_FOLK) && (FACE.v !== HUMANS.version || !(q.id in FACE.list)) && (!q.sitting || q.sitting.ready()));
   if (!n) { closeStudio(); return; }
   setTimeout(photographPeople, faceSlowly(n.id) ? 260 : 60);
 }
