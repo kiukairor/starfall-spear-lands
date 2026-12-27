@@ -5,7 +5,7 @@
 //   facesStep()                                     once per picture, after everybody has been moved and before the picture is drawn
 //   A part (js/look-face.js: faceMake, js/look-body.js: bodyMake) has: meshes() as a list of now, on(), off(), step(dt, api), level(fine, step), free()
 // Distances in metres from the camera. file: its file is read. load: made. on: exchanged where one can see it, but no nearer than seen (whoever is late keeps the old one until one looks away). hid: exchanged while the person is outside the picture. off: back to the old one, a little earlier while nobody looks (so never to and fro at one place). drop: given back
-const FACES = { who: { awa: { head: 'awa' } }, file: 82, load: 60, on: 18, seen: 9, hid: 24, off: 26, drop: 72, most: { light: 1, low: 2, mid: 2, high: 3 }, piece: 6, began: 0, list: new Map(), making: null, t: 0, waits: [], files: {}, use: true, log: [], cam: new THREE.Matrix4(), sees: new THREE.Frustum(), ball: new THREE.Sphere(new THREE.Vector3(), 0.7), p: new THREE.Vector3() };
+const FACES = { who: { awa: { head: 'awa' } }, file: 82, load: 60, on: 18, seen: 9, hid: 24, off: 26, drop: 72, hands: 1.3, most: { light: 1, low: 2, mid: 2, high: 3 }, piece: 6, began: 0, list: new Map(), making: null, t: 0, waits: [], files: {}, use: true, log: [], cam: new THREE.Matrix4(), sees: new THREE.Frustum(), ball: new THREE.Sphere(new THREE.Vector3(), 0.7), p: new THREE.Vector3() };
 FACES.api = {
   load: src => FACES.files[src] || (FACES.files[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(); s.onerror = () => { delete FACES.files[src]; no(new Error('not there: ' + src)); }; document.head.appendChild(s); })),
   get level() { return GFX.quality; }, get lite() { return GFX.quality === 'light'; },
@@ -17,10 +17,14 @@ const facesUnseen = m => { const s = FACES.ball; m.getWorldPosition(s.center); s
 const facesSpeaks = id => TALK.who === id && TALK.k > 0 || typeof Voice === 'object' && !!Voice.now && Voice.now.who === id;
 
 // ---------- Making ----------
+// A new face is as dark as the old one was: how much of the light its skin takes is measured for each person in a talk, old beside new on every level, and stands in FACE_WHO as `game` (js/look-face.js). Who has not been
+// measured does not come in. The hands of the old body were a good deal darker than any face, old or new: they come up towards it while the new head is on.
+const facesMeasured = name => { const W = FACE_WHO[name]; if (!W || W.game) return !!W; if (!W.said) { W.said = true; console.warn('faces: ' + name + ' has no measured skin yet (game in FACE_WHO), the old one stays'); } return false; };
+function facesHands(q) { const D = !q.w.body && q.head && q.head.body && q.head.body.dyes; if (D) D.push(T => { if (T[DYE.skin]) T[DYE.skin].multiplyScalar(FACES.hands); }); }
 async function facesMake(q) {
   const F = FACES, A = F.api, t0 = performance.now(); q.state = 'making'; F.making = q;
   try {
-    q.lod = LODS.find(l => q.parts.has(l.m)) || null; if (q.lod) { const i = LODS.indexOf(q.lod); if (i >= 0) LODS.splice(i, 1); q.lod.m.geometry = q.lod.hi; } /* the fine net is the one that is cut: until that is done nobody may put the coarse one in its place */ if (q.w.head) { q.head = await faceMake(q.w.head, A, q.m); if (q.gone) return facesFree(q); }
+    q.lod = LODS.find(l => q.parts.has(l.m)) || null; if (q.lod) { const i = LODS.indexOf(q.lod); if (i >= 0) LODS.splice(i, 1); q.lod.m.geometry = q.lod.hi; } /* the fine net is the one that is cut: until that is done nobody may put the coarse one in its place */ if (q.w.head) { q.head = await faceMake(q.w.head, A, q.m); facesHands(q); if (q.gone) return facesFree(q); }
     if (q.w.body && typeof bodyMake === 'function') { q.body = await bodyMake(q.w.body, A, q.m); if (q.gone) return facesFree(q); }
     q.state = 'warm'; q.todo = facesTodo(q); F.log.push([q.id, 'made', Math.round(performance.now() - t0)]);
   } catch (e) { console.warn('faces: the old one stays,', q.id, e); q.state = 'none'; } finally { facesBare(q); if (F.making === q) F.making = null; }
@@ -47,7 +51,8 @@ function facesWarm(q) { // true: everything is there
 // ---------- Behind the cover of a landing ----------
 // A program takes the card a tenth to half a second, and some drivers show no picture meanwhile: so all of them are made while the cover is up (js/ready.js). A small group with every kind of surface a new head has, on nets of
 // one triangle (js/look-face.js: faceWarm), lies under the pavement and is drawn there with everything else that is new. It is kept: the card throws a program away as soon as nobody uses it any more.
-const facesNamed = id => Object.values(FACES.who).filter(w => w.head && (w.world || 'earth') === id).map(w => w.head);
+// Not on Light: a landing may not last longer there. The programs are made one at a time while she is still far away (facesWarm).
+const facesNamed = id => GFX.quality === 'light' ? [] : Object.values(FACES.who).filter(w => w.head && (w.world || 'earth') === id).map(w => w.head);
 function facesCover(id) {
   const F = FACES, L = facesNamed(id); if (!L.length || !F.use || typeof faceWarm !== 'function' || READY.off) return; const t = performance.now(), key = GFX.quality + L.join(), g = F.kinds && F.kinds.key === key ? F.kinds.g : faceWarm(F.api, L);
   F.kinds = { key, g, n: 0 }; g.position.set(G.player.x / PX, -4, G.player.y / PX); g.traverse(o => { o.frustumCulled = false; }); R.scene.add(g); F.log.push(['cover', Math.round(performance.now() - t)]);
