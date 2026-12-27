@@ -166,6 +166,7 @@ function lightLand() {
 // Painted straight into the picture that is shown, strips of different age lay side by side, and at nightfall the whole sky jumped every 0.8 s.
 const LIGHT_PANO = { w: 2048, h: 512, parts: 32, at: 0, sig: null, low: -0.16 };
 const lightHold = (to, from) => { for (const k in from) { const v = from[k].value, t = to[k] || (to[k] = { value: v && v.clone && !v.isTexture ? v.clone() : v }); if (t.value && t.value.copy && !t.value.isTexture && v) t.value.copy(v); else t.value = Array.isArray(v) ? v.slice() : v; } if (to.flash) to.flash.value.w = 0; return to; }; // the lightning is not painted
+const lightSkyMat = src => new THREE.ShaderMaterial({ uniforms: lightHold({}, src.uniforms), defines: Object.assign({}, src.defines), vertexShader: 'attribute vec3 lookAt; varying vec3 vDir; void main() { vDir = lookAt; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: src.fragmentShader, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
 function lightPano() {
   if (window.__skip) return; // a test that counts pictures without drawing them
   const P = LIGHT_PANO, r = R.renderer, U = R.skyUniforms, src = R.sky.material; if (!src || !src.isShaderMaterial) return;
@@ -183,7 +184,7 @@ function lightPano() {
   // The panorama ends a little below the horizon. Where a world goes on beneath it (Earth: stars under the plate, seen through the hole and from the air) its sky says how: userData.below = { head, color }. Without that the last row of the panorama was drawn out into long white stripes.
   if (P.for !== src) { const B = src.userData.below, F = P.plain.fragmentShader; P.for = src; if (P.under) P.under.dispose(); P.under = null; P.show = P.plain;
     if (B) { P.show = P.under = P.plain.clone(); P.under.uniforms = Object.assign({}, src.uniforms, P.plain.uniforms); P.under.fragmentShader = B.head + F.replace('varying vec3 vDir;', '').replace('vec2 uv =', `if (e < ${P.low.toFixed(3)}) { gl_FragColor = vec4(${B.color}, 1.0); return; } vec2 uv =`); } }
-  let m = P.mats.get(src); if (!m) { m = new THREE.ShaderMaterial({ uniforms: lightHold({}, src.uniforms), defines: Object.assign({}, src.defines), vertexShader: 'attribute vec3 lookAt; varying vec3 vDir; void main() { vDir = lookAt; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: src.fragmentShader, side: THREE.DoubleSide, depthTest: false, depthWrite: false }); P.mats.set(src, m); }
+  let m = P.mats.get(src); if (!m) { m = lightSkyMat(src); P.mats.set(src, m); }
   // A new world, a jump in time, a film: all at once. Otherwise one narrow strip, and more of them when the light has gone on a good way since this round began (sunrise on a slow machine).
   const now = [U.top.value.r, U.top.value.b, U.horizon.value.r, U.horizon.value.g, U.sunDir.value.x, U.sunDir.value.y, U.sunColor.value.r, U.night.value, U.cover.value, U.bodyA.value.x, U.bodyA.value.w, U.behind.value], off = q => now.reduce((m, v, i) => Math.max(m, Math.abs(v - q[i])), 0);
   const far = !P.sig || P.src !== src || off(P.sig) > 0.06, late = far ? 0 : off(P.held), n = far ? P.parts : Math.min(P.parts - P.at, late > 0.15 ? 8 : late > 0.06 ? 4 : 1);

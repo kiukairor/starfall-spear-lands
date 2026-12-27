@@ -49,8 +49,9 @@ function earthBoard(root) {
   const row = (s, y, on) => { for (let i = 0; i < 27; i++) { const x = 32 + i * 54.6, ch = s[i] || ' ', off = !on && rnd() < 0.12; g.fillStyle = '#17191b'; g.fillRect(x, y, 50, 76); if (ch !== ' ') { g.fillStyle = on ? '#fff3d0' : 'rgba(200,190,165,0.32)'; g.font = F(on ? 74 : 60); g.fillText(ch, x + 25, y + 41); } g.fillStyle = off ? '#2c2f31' : '#050606'; g.fillRect(x, y + 37, 50, off ? 33 : 2); } };
   row('04:13 LE MATIN  3 À L\'HEURE', 92, true); for (let i = 1; i < 4; i++) row(i === 2 ? '--:--' : '', 92 + i * 86, false);
   const t = track(new THREE.CanvasTexture(c)); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; const q = track(new THREE.PlaneGeometry(13, 3.72)); q.translate(575, EARTH_HALL.y + 7.1, 320.6);
-  root.add(new THREE.Mesh(earthBall(q), earthMat('board', new THREE.MeshStandardMaterial({ map: t }), ['varying vec3 vWp, vNw;\n', ' vWp = position; vNw = normal;'], 'varying vec3 vWp, vNw;\n', ' gN = vec3(0.0, 0.0, 1.0); gRough = 0.35; gFlood = 0.0;', ' totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * 0.55;')));
+  root.add(new THREE.Mesh(earthBall(q), earthBoardMat(t)));
 }
+function earthBoardMat(t) { return earthMat('board', new THREE.MeshStandardMaterial({ map: t }), ['varying vec3 vWp, vNw;\n', ' vWp = position; vNw = normal;'], 'varying vec3 vWp, vNw;\n', ' gN = vec3(0.0, 0.0, 1.0); gRough = 0.35; gFlood = 0.0;', ' totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * 0.55;'); }
 // Rain through the hole, and the grey light that comes with it. One call, only near the station.
 function earthShaft(root) {
   const g = track(new THREE.CylinderGeometry(4.6, 5.4, 26, 28, 1, true)); g.translate(0, 13, 0); { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + 574.2 + p.getY(i) * 0.19, p.getY(i) + EARTH_HALL.y + 0.05, p.getZ(i) + 348 + p.getY(i) * 0.113); } g.computeVertexNormals();
