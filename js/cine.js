@@ -253,7 +253,7 @@ function startPrologue() {
     R.cam.ready = false;
     banner('Defend Haven', 'Chapter 1 · The Fallen Star');
     startMusic(); setGoal(true, 1.2);
-    lesson('move', `${['w', 'a', 's', 'd'].map(K).join(' ')} to move · mouse to aim · hold left click or SPACE to strike`, 7);
+    lesson('move', `${['w', 'a', 's', 'd'].map(K).join(' ')} to move · mouse to aim · ${strikeWords('hold left click')} to strike`, 7);
   });
 }
 

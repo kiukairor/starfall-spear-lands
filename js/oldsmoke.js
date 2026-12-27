@@ -46,7 +46,7 @@ function raxaActs(e, dt) {
     if (A.hit && A.ram > 4.6) { A.ram = 0; T.at = [T.at[0], 83.6]; e.invuln = false; LR.swerve.t = 3.2; LR.swerve.force = 1; keshSay('X4'); }
   }
   if (A.n === 3 && !A.ram && Math.abs(S.tip) > 0.08 && LR.swerve && LR.swerve.horn && !(e.brokenT > 0) && !e.over) { // now it is she who slides
-    e.y += LR.swerve.dir * 3.4 * PX * dt; stopBoss(e, 0.4); if (Math.abs(e.y / PX - S.z) > S.half[1] - 0.95 && A.slipAt !== LR.swerve.dir + LR.swerve.n) { A.slipAt = LR.swerve.dir + LR.swerve.n; e.brokenT = 3.6; stopBoss(e, 3.6); cueNow(e, K(' ')); shakeCamera(8); sfx('impact', 0.6); slowMotion(0.5, 0.35); }
+    e.y += LR.swerve.dir * 3.4 * PX * dt; stopBoss(e, 0.4); if (Math.abs(e.y / PX - S.z) > S.half[1] - 0.95 && A.slipAt !== LR.swerve.dir + LR.swerve.n) { A.slipAt = LR.swerve.dir + LR.swerve.n; e.brokenT = 3.6; stopBoss(e, 3.6); cueNow(e, strikeCue()); shakeCamera(8); sfx('impact', 0.6); slowMotion(0.5, 0.35); }
   }
 }
 function truckCrash(A, e) {
@@ -68,7 +68,7 @@ function stepSteamWheel(A, dt) {
   if (h.n > was) { sfx('parry', 0.8); shakeCamera(8); A.spin = 14; for (let i = 0; i < 10; i++) cloud(SMOKE.x - 7.6 + rand(-0.4, 0.8), SMOKE.h + rand(0.8, 2), SMOKE.z + rand(-1.6, 1.6), rand(0.8, 1.6), 0.95, 0.93, 0.9, rand(0.7, 1.2), 3); kHiss(0.7, 0.35, 'highpass', 1800, 3600, 0, 0, 0.8); }
   A.spin = (A.spin || 1) * Math.pow(0.2, dt); A.turn = (A.turn || 0) + A.spin * dt; w.turn = A.turn;
   if (h.n >= need && !A.blown) { A.blown = 1; w.dead = w.gone = true; const e = A.e; for (let i = 0; i < 46; i++) cloud(SMOKE.x - 8.6 + rand(-0.8, 2.4), SMOKE.h + rand(0.8, 3.4), SMOKE.z + rand(-2.4, 2.4), rand(1.6, 3.4), 0.96, 0.94, 0.9, rand(1, 2), 4); sfx('boom'); kHiss(2, 0.6, 'highpass', 1200, 4200, 0, 0, 0.5); shakeCamera(22); for (const q of A.pots) q.m.removeFromParent(); A.pots = []; G.telegraphs = G.telegraphs.filter(t => t.from !== e);
-    raxaLeaps(e, { x: (SMOKE.x + 1.5) * PX, y: SMOKE.z * PX, h: 0 }, 1.0, 3.4, () => { raxaDown(e); e.brokenT = 4; stopBoss(e, 4); cueNow(e, K(' ')); A.n = 2.5; if (LR.swerve) { LR.swerve.t = 9; LR.swerve.horn = 0; } }); }
+    raxaLeaps(e, { x: (SMOKE.x + 1.5) * PX, y: SMOKE.z * PX, h: 0 }, 1.0, 3.4, () => { raxaDown(e); e.brokenT = 4; stopBoss(e, 4); cueNow(e, strikeCue()); A.n = 2.5; if (LR.swerve) { LR.swerve.t = 9; LR.swerve.horn = 0; } }); }
 }
 function endActs() { const A = LR.acts; if (!A) return; for (const q of A.pots) q.m.removeFromParent(); if (A.wheel) A.wheel.dead = A.wheel.gone = true; LR.acts = LR.leap = null; }
 // Not in the middle when the deck tips: over the side, one bounce on the sand, and back again. It costs a little and looks silly.

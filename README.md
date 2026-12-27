@@ -60,7 +60,8 @@ Keys are read by their **position**, so they are in the same place on QWERTY, AZ
 | --- | --- |
 | Walk, turn | **W A S D** |
 | Look, aim | **Mouse** (click once; Esc gives it back). Right button: look closer |
-| Attack | **Left click** or **Space** |
+| Jump | **Space**. Held longer, you jump higher. A click in the air comes down hard |
+| Attack | **Left click** or **O** (the pause page can swap Space and O) |
 | Dash | **Shift**. Just before a blow lands, time slows down for you |
 | Talk, take, get in | **E** |
 | Sneak | **V** |

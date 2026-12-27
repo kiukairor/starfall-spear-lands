@@ -259,7 +259,7 @@ function updateHud() {
     .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' · done' : ''}`);
   setText($('hud-side'), sides.join('\n'));
   document.body.classList.toggle('guided', guided()); $('hud-quest').classList.toggle('offer', !!LED.offer); $('hud-quest').classList.toggle('slim', glassUp()); $('hud-quest').classList.toggle('hinted', guided() || !!LED.offer || !!(own && own.stays && own.stays()) || GUIDE.idle > 20 || GUIDE.shown > 0 || !!G.prologue); // the how-to returns when it gets long, and on R
-  setText($('hud-where'), G.prologue ? 'Click, or press SPACE, to strike' : guided() && leadNow(step) ? leadPlace(step) : calmText((w => (/press \S+\.$/.test(w) ? w : `${w} ${stepHint(step) || ''}`.trim()))(goalWhere(stepHint(step) || ''))).replace(/(press|at) (\S{1,5}\.?)$/i, '$1\u00a0$2').replace(/([Pp]ress) ([A-Z0-9])\b/g, '$1\u00a0$2'));
+  setText($('hud-where'), G.prologue ? `${strikeWords()} to strike` : guided() && leadNow(step) ? leadPlace(step) : calmText((w => (/press \S+\.$/.test(w) ? w : `${w} ${stepHint(step) || ''}`.trim()))(goalWhere(stepHint(step) || ''))).replace(/(press|at) (\S{1,5}\.?)$/i, '$1\u00a0$2').replace(/([Pp]ress) ([A-Z0-9])\b/g, '$1\u00a0$2'));
   { const q = $('hud-journal'), offer = !G.prologue && step.type !== 'done' && LED.offer; if (!offer) setText(q, G.prologue || step.type === 'done' || guided() ? '' : `${K('r')} · tell me again`); else if (q._text !== 'k' + LED.offer + K('y')) { q.innerHTML = leadOfferHtml(); q._text = 'k' + LED.offer + K('y'); } }
 
   // Boss / warlord health bar
@@ -324,10 +324,11 @@ function refreshHelp() {
   if ($('dlg-hint')) $('dlg-hint').innerHTML = `<kbd>Space</kbd> or <kbd>${K('e')}</kbd>`;
   const wheel = document.querySelector('#flight-teach kbd'); if (wheel) wheel.textContent = ['w', 'a', 's', 'd'].map(K).join(' '); // the keys as they are printed on this keyboard
   if ($('pause-steer')) $('pause-steer').textContent = `Steering: ${K('a')}/${K('d')} ${STEER === 'turn' ? 'turn' : 'sidestep'}`;
+  if ($('pause-space')) $('pause-space').textContent = spaceLabel(); // js/jump.js
   const el = $('pause-keys');
   if (!el) return;
   const move = ['w', 'a', 's', 'd'].map(K).join('');
-  const rows = [[move, 'move'], ['Mouse', 'look, aim'], ['Click / Space', 'strike'], [K('x'), 'whistle: your friends attack'], ['Right button', 'look closer'], ['Shift', 'roll'], [K('v'), 'sneak'], [K('n'), 'map'], [K('e'), 'talk, use'], [`1-9 / ${K('q')}`, 'weapon'], [K('tab'), 'arsenal'],
+  const rows = [[move, 'move'], ['Mouse', 'look, aim'], [`Click / ${K(strikeKey())}`, 'strike'], [K(jumpKey()), 'jump'], [K('x'), 'whistle: your friends attack'], ['Right button', 'look closer'], ['Shift', 'roll'], [K('v'), 'sneak'], [K('n'), 'map'], [K('e'), 'talk, use'], [`1-9 / ${K('q')}`, 'weapon'], [K('tab'), 'arsenal'],
     [K('r'), 'what now?'], [K('j'), 'journal'], [K('f'), 'gadget'], [K('g'), 'grab weapon'], [K('h'), 'medkit'], [K('c'), 'camera view'], ['M', 'mute']];
   const where = G.prog && G.running ? tiedLine() : ''; el.innerHTML = rows.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('') + (where ? `<span class="where">${where}</span>` : '');
 }
@@ -856,7 +857,7 @@ function initUi() {
   const oddLabel = () => { $('pause-odd').textContent = `ARIA comments on odd things: ${G.prog && G.prog.anom && G.prog.anom.mute ? 'off' : 'on'}`; };
   $('pause-odd').onclick = () => { const a = anomState(G.prog); a.mute = a.mute ? 0 : 1; oddLabel(); saveGame(); }; UI_ODD.label = () => { guideLabel(); oddLabel(); flashLabel(); brightLines(); pauseFacts(); pauseShow('now'); };
   $('pause-follow').onclick = () => { toggleFollow(); followLabel(); };
-  $('pause-steer').onclick = () => { toggleSteering(); steerLabel(); };
+  $('pause-steer').onclick = () => { toggleSteering(); steerLabel(); }; $('pause-space').onclick = toggleSpace;
   applyQuality();
   $('pause-screen').addEventListener('click', e => { const b = e.target.closest('button[data-pane]'); if (b) { pauseShow(b.dataset.pane); sfx('ui', 0.5); } }); if ($('pause-dress')) $('pause-journal').after($('pause-dress')); // js/dress.js makes its button by itself
   $('pause-journal').onclick = () => { G.paused = false; hideScreen('pause-screen'); openJournal(); };

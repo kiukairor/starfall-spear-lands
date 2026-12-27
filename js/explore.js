@@ -98,7 +98,7 @@ function lookMove(p, busy, dt) {
   const len = Math.hypot(mx, my);
   if (len) { mx /= len; my /= len; if (fwd < 0) { mx *= 0.72; my *= 0.72; } }
   if (footballOn()) { const q = LOOK.legs || (LOOK.legs = { x: 0, y: 0 }), k = 1 - Math.exp(-dt * 15); q.x += (mx - q.x) * k; q.y += (my - q.y) * k; if (!len && Math.hypot(q.x, q.y) < 0.04) q.x = q.y = 0; p.angle = fbFace(p.angle, len ? Math.atan2(my, mx) : null, dt); return { mx: q.x, my: q.y }; } LOOK.legs = null; // a body has weight: a tenth of a second to start, to turn and to stop
-  const aim = Math.atan2(AIM.y - p.y, AIM.x - p.x), acting = AIM.fire || held(' ') || p.bufAtk > 0 || p.atkT >= 0 || p.recoil > 0;
+  const aim = Math.atan2(AIM.y - p.y, AIM.x - p.x), acting = strikeHeld() || p.bufAtk > 0 || p.atkT >= 0 || p.recoil > 0;
   LOOK.fightT = acting ? 1.4 : Math.max(0, (LOOK.fightT || 0) - dt);
   if (busy) { /* a swing keeps its direction */ }
   else if (R.cam.mode === 'first') p.angle = acting ? aim : R.cam.yaw;
@@ -134,7 +134,7 @@ function lookCamera(dt) {
   const yaw = c.yaw, tilt = LOOK.tilt + LOOK.kickUp, fx = Math.cos(yaw), fz = Math.sin(yaw), cp = Math.cos(tilt), sp = Math.sin(tilt);
   LOOK.kickUp *= Math.pow(0.0005, rd);
   LOOK.crouch += ((G.sneak ? 1 : 0) - LOOK.crouch) * Math.min(1, rd * 9);
-  const x = p.x / PX, z = p.y / PX, base = hillAt(x, z) + (p.lift || 0) - swimSink(p) * (p.dive > 0 ? 1 : 0.92), rolled = clamp(1 - (G.time - (p.dashAt ?? -9)) / 0.42, 0, 1), dip = Math.sin(rolled * Math.PI);
+  const x = p.x / PX, z = p.y / PX, base = hillAt(x, z) + (p.lift || 0) + hopEye(first, rd) - swimSink(p) * (p.dive > 0 ? 1 : 0.92), rolled = clamp(1 - (G.time - (p.dashAt ?? -9)) / 0.42, 0, 1), dip = Math.sin(rolled * Math.PI);
   const sc = (R.hero && R.hero.userData.scale) || 1, eye = (1.62 - 0.42 * LOOK.crouch) * (0.6 + 0.4 * sc);
   let px, py, pz;
   if (first) {

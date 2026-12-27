@@ -598,7 +598,7 @@ function syncHero() {
     R.weaponId = w.id;
   }
   const u = stepPhase(R.hero, p.x, p.y);
-  R.hero.position.set(p.x / PX, (p.lift || 0) - swimSink(p), p.y / PX);
+  R.hero.position.set(p.x / PX, (p.lift || 0) + hopShown(p) - swimSink(p), p.y / PX); hopSpot(p); // js/jump.js
   syncKart(u);
   if (G.kart) { syncHeroExtras(p); return; }
   const bare = R.handsFree || unarmed() && !G.grabbed || matchOn() || underWater(); R.weapon.visible = !bare; // nobody plays football or dives with a spear in the hand
@@ -652,8 +652,9 @@ function syncRealHero(u, w, p) {
     st.clip = 'Roll'; st.clipT = 0.08 + rolled * 0.72; st.upper = null;
     R.hero.rotation.y = Math.PI / 2 - Math.atan2(p.dashY, p.dashX);
   }
+  hopClip(st, u, speed); if (melee) hopArms(st);
   if (p.fin && t >= 0) R.hero.rotation.y += easeIO(clamp((t - 0.1) / 0.75, 0, 1)) * TAU; // the finisher spins
-  animateHuman(R.hero, st, viewTime()); heroListens(R.hero, R.ldt); heroCrouch(R.hero, G.player.depth >= SWIM_DEPTH ? 0 : Math.max(LOOK.crouch, DRUM.on ? 1 : 0)); wornWeapon(); if (DRUM.on) drumArms(R.hero);
+  animateHuman(R.hero, st, viewTime()); heroListens(R.hero, R.ldt); hopBody(R.hero); heroCrouch(R.hero, G.player.depth >= SWIM_DEPTH || inAir(G.player) ? 0 : Math.max(LOOK.crouch, DRUM.on ? 1 : 0, hopKnees())); wornWeapon(); if (DRUM.on) drumArms(R.hero);
   if (bare) holdLight(R.hero);
   else if (w.cls === 'spear') holdSpear(R.hero, R.weapon, w, p.fin ? 0.8 : spearExtension(p, w), SPEAR_MIX);
   else holdWeapon(R.hero, R.weapon, w, p, R.realDt);
@@ -687,7 +688,7 @@ function syncHeroExtras(p) {
   }
   R.shield.visible = G.shieldT > 0;
   if (R.shield.visible) {
-    R.shield.position.set(p.x / PX, 1.0, p.y / PX);
+    R.shield.position.set(p.x / PX, 1.0 + (p.hop || 0), p.y / PX);
     R.shield.material.opacity = 0.18 + Math.sin(viewTime() * 12) * 0.06 + (G.shieldT < 1 ? Math.sin(viewTime() * 30) * 0.1 : 0);
   }
   // ARIA floats beside the hero once found.
@@ -697,7 +698,7 @@ function syncHeroExtras(p) {
     const tx = p.x / PX + Math.cos(a) * 0.95, tz = p.y / PX + Math.sin(a) * 0.95;
     R.aria.position.x += (tx - R.aria.position.x) * 0.08;
     R.aria.position.z += (tz - R.aria.position.z) * 0.08;
-    R.aria.position.y = 1.95 + Math.sin(viewTime() * 2) * 0.12;
+    R.aria.position.y = 1.95 + HOP.cam + Math.sin(viewTime() * 2) * 0.12;
     if (R.ariaAt) R.aria.position.copy(R.ariaAt);
     R.aria.userData.ring.rotation.x = viewTime() * 2;
     R.aria.userData.ring.rotation.y = viewTime() * 1.3;
@@ -708,7 +709,7 @@ function syncHeroExtras(p) {
 // Footsteps follow the walk cycle of the mocap clip.
 function stepSounds(u, speed, p) {
   const a = u.anim;
-  if (speed < 0.8 || !a || !a.base || p.depth > 0.1 || G.title) return;
+  if (speed < 0.8 || !a || !a.base || p.depth > 0.1 || G.title || inAir(G.player)) return;
   const half = Math.floor((a.t / a.base.duration) * 2);
   if (half !== u.stepHalf) { u.stepHalf = half; sfx('step', Math.min(1, speed / 5)); if (speed > 4) puff(p.x, p.y, '#c8bca4', 0.05); }
 }
