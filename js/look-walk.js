@@ -119,7 +119,7 @@ function walkStick(b, w, dt) {
   m.updateMatrixWorld(true); const P = S.v[3], hand = u.hands[0]; P.copy(H); P.y += 0.02; bentArm(m, 0, P, -c, s, 1); closeFist(u, 'R', 0.92); m.updateMatrixWorld(true); // and the fist round it
   hand.getWorldPosition(H); H.sub(tip).normalize(); const st = b.stick; st.visible = true; st.position.copy(m.worldToLocal(tip)); st.scale.set(k / m.scale.x, L / m.scale.y, k / m.scale.z); S.q.setFromAxisAngle(AXIS_Y, w.a).invert(); H.applyQuaternion(S.q); st.quaternion.setFromUnitVectors(AXIS_Y, H);
 }
-{ const was = stepCrowd; stepCrowd = function (dt) { was(dt); if (LOOKWALK.jobs.length) walkWork(); if (CROWD.tick % 40 === 7) walkNamed(); }; }
+{ const was = stepCrowd; stepCrowd = function (dt) { was(dt); if (LOOKWALK.jobs.length) walkWork(); if (CROWD.tick % 4 === 3) walkNamed(); }; }
 // js/humans.js takes the clip and its tempo from the speed; at GAIT metres a second a walk is played as fast as it is. So it is told how fast that is for this person; what it does not allow (very slow, very quick) is made up for here
 { const was = animatePerson, move = function (m, attack, time, extra) {
   const u = m.userData, q = u.walk, v = q && q.clip ? extra.speed / q.sc : 0; if (v < 0.35 || v >= 4.6) return was(m, attack, time, extra);
