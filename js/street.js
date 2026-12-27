@@ -66,10 +66,11 @@ function streetFlat(base, p) {
 for (const k in STREET_STUFF) for (const f of ['', '_lo']) WEAR[k + f] = function* (base) { const p = yield* streetPieceSteps(base, k + f); yield; if (/^hat_/.test(k)) return yield* streetHat(base, p, k); if (!/^top_(track|puffer)/.test(k)) return p; const c = yield* streetCollar(base, p), t = yield* streetPieceSteps(base, 'wear_tee' + f); yield; return streetJoin(c, t); }; // in the open collar one sees a shirt
 Object.assign(FOLK.hides, { top_track: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] }, top_puffer: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] }, top_hoodie: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] }, bottom_track: { hides: ['legs'] }, bottom_loose: { hides: ['legs'] }, shoes_kicks: { hides: ['feet'] }, hat_cap: { hair: 'under_hat' }, hat_capback: { hair: 'under_hat' }, hat_beanie: { hair: 'under_hat' } });
 
-// What an avatar (or anybody in the town) puts on, as makeHumanoid wants it. suit: track, hoodie, puffer or one of the old ones; shoes: sneakers or boots.
+// What an avatar (or anybody in the town) puts on, as makeHumanoid wants it. suit: track, hoodie, puffer or one of the old ones; shoes: sneakers or boots; legs: track, loose or straight, without a word the ones that belong to the suit.
 const streetSuit = suit => !!STREET_TOPS[suit];
 function streetWear(av) {
-  const w = []; if (streetSuit(av.suit)) w.push(av.suit, 'jacket', av.suit === 'track' ? 'trackpants' : 'loose'); if (av.shoes === 'sneakers') w.push('kicks'); return w; // 'jacket': for a body that is not here yet
+  const w = [], legs = av.legs || (av.suit === 'track' ? 'track' : streetSuit(av.suit) ? 'loose' : ''); if (streetSuit(av.suit)) w.push(av.suit, 'jacket'); // 'jacket': for a body that is not here yet
+  if (legs === 'track') w.push('trackpants'); else if (legs === 'loose') w.push('loose'); /* 'straight': the trousers everybody else wears */ if (av.shoes === 'sneakers') w.push('kicks'); return w;
 }
 // Who stands about stands on the whole sole. The standing clip points one toe down through the ground; nobody saw that on dark boots, with a pale thick sole one does.
 const ftA = new THREE.Quaternion(), ftB = new THREE.Quaternion(), ftV = new THREE.Vector3(), ftU = new THREE.Vector3(0, 1, 0);
