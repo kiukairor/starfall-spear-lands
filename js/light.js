@@ -123,6 +123,7 @@ if (LIGHT.small && window.AudioContext) {
       const s = ctx.createBuffer(b.numberOfChannels, n, b.sampleRate); for (let k = 0; k < b.numberOfChannels; k++) { const x = s.getChannelData(k), y = b.getChannelData(k); for (let i = 0; i < n; i++) x[i] = y[i] * Math.min(1, (n - i) / n * 2.2); } own.set.call(c, s); } });
     return c; };
   for (const k of ['setValueAtTime', 'setTargetAtTime', 'linearRampToValueAtTime', 'exponentialRampToValueAtTime']) { const f = most[k]; most[k] = function (v, ...a) { return f.call(this, v > this.maxValue ? this.maxValue : v, ...a); }; } // an open filter says 18 000, more than there is here
+  const now = Object.getOwnPropertyDescriptor(most, 'value'); if (now && now.set) Object.defineProperty(most, 'value', { ...now, set(v) { now.set.call(this, v > this.maxValue ? this.maxValue : v); } }); // and when it is set at once
 }
 
 // ---------- Surfaces that need a cheap version of their own ----------
