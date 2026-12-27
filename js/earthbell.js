@@ -40,4 +40,4 @@ function earthBellModel() {
   const lod = d => { const n = d < (earthLite() ? 25 : 45); bellMat.T.value = G.time % 600; for (const o of near) o.visible = n; for (const o of far) o.visible = !n; }; lod(0); g.userData = { bell: B, beam: T, lamp: L, chains, lod, lite: earthLite() }; return g;
 }
 // The camera never goes into the bell: whoever stood beside it and looked away from it saw only the black inside.
-{ const was = camHit; camHit = function (x, y, z) { const b = typeof EJV !== 'undefined' && EJV.bell && EJV.bell.parent && EJV.bell.position; return b && (x - b.x) ** 2 + (z - b.z) ** 2 < 0.72 && y > b.y + 1.6 && y < b.y + 4 ? 2 : was(x, y, z); }; }
+{ const was = camHit; camHit = function (x, y, z) { const b = G.planet && G.planet.id === 'earth' && EARTH.places && BELL_AT(); if (b && (x - b.x) ** 2 + (z - b.z) ** 2 < 0.72) { const up = y - hillAt(b.x, b.z); if (up > 1.6 && up < 4) return 2; } return was(x, y, z); }; }
