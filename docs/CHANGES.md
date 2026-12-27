@@ -1,5 +1,16 @@
 # What is new, version by version
 
+## New in v0.28, "Dressed for the Jump"
+
+- **Parkas and clear colours.** A quarter of the people of MogeLi wear a long parka, a third something in a clear colour: yellow, red, orange, white, light blue. No two of those who wait where you land look alike.
+- **Faces stand out when you talk.** The edge of whoever speaks is smooth against the soft background, nobody stands in between, and the whites of the eyes no longer glow. Marius, Tosca and Sana have their own skin again.
+- **More to jump onto in MogeLi:** the big letters, the counters, the benches and stools of the boulevard, the wing of the old ship. In the big fountain you can wade.
+- **Racing Skid on Kesh is easy to find now.** From behind the convoy, from its front and from far out in the sand the card leads you to Skid. Before, one could push against the last wagon for ever.
+- **Émile's herd stands along both walls of its street,** with room between them. People walk round the cows, and no car drives in.
+- **Fewer short stops in the first minutes after a landing** and after the title: more is made ready before you need it.
+- **Smaller things:** the hotel beside the station has a front you cannot walk through, and nobody runs against an invisible car at the start of the boulevard.
+- **Still weak:** if you go on at once from the title, the first new face in MogeLi comes about four seconds after the picture opens. On a first visit on Light there is one stop of about a third of a second within the first ten seconds.
+
 ## New in v0.27, "Hop to It"
 
 - **Your hero can jump.** Press **Space**, on foot, on every world. Hold it longer and you jump higher. Hop over low walls, crates and rocks, over a wave on the ground or a pool of lava,
