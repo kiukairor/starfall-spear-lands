@@ -150,7 +150,7 @@ const ntLamps = () => { const L = []; for (let x = 6; x < 74; x += 24) L.push([.
 // Away from Earth its memory is given back, but not at once: whoever opens another saved game there finds the streets still standing.
 function ntFree() { NT.ready = false; NT.world = null; if (LST.g) LST.g.removeFromParent(); if (NT.gild) NT.gild.removeFromParent(); setTimeout(ntDrop, 1500); }
 async function ntDrop() {
-  if (!NT.up || NT.world || NT.coming || NT.dropping) return; NT.dropping = true; try { await NT.up; while (NT.laying) await lookBreath(2); } catch (e) { /* told already */ } NT.dropping = false; if (NT.world || NT.coming) return; ntGone();
+  if (!NT.up || NT.world || NT.coming || NT.dropping) return; NT.dropping = true; try { await NT.up; while (NT.laying) await lookBreath(2); } catch (e) { /* told already */ } NT.dropping = false; if (NT.world || NT.coming) return; ntGone(); tahDrop();
 }
 function ntGone() { // back to the card and to the page with all of it, also the stones: a street that is laid to its end after the start puts them on the card once more
   const M = LST.mir, st = LST.g && LST.u && LST.u.uSt && LST.u.uSt.value; NT.up = null; NT.later = null; NT.low = null; NT.hide = null; NT.openAt = 0; NT.come = null; NT.postersM = []; NT.postM = []; NT.posts = []; NT.photos = []; NT.progs = []; NT.fresh = []; NT.early = false; NT.pre.clear(); for (const m of NT.seeds || []) m.dispose(); NT.seeds = null; NTH.lays = []; if (LST.g) lstDrop(); if (st && (st !== EL.stone || !EC.root)) { st.dispose(); if (st === EL.stone) EL.stone = EL.stoneNew = null; }
@@ -236,6 +236,7 @@ async function ntEarly() {
   if (NT.early || READY.off) return; NT.early = true; const [S, Q] = await Promise.all([lstHead(SF_ASSETS.look_street_set.head), lstHead(SF_ASSETS.look_street_1.head)]); if (LST.ready) return; const H = LST.H, mats = LST.mats, night = LST.night; LST.H = { mats: S.mats, names: S.names, movers: {} }; LST.SL = Q.sl || LST.SL; LST.night = true; LST.mats = []; const u = LST.u; LST.u = {};
   try { const U = () => ({ uniforms: {} }), L = { LMAP: '' }; for (const [v, f, d, o] of [[LST_VERT, LST_GROUND, L], [LST_VERT, LST_FRAG, L], [LST_VERT, LST_FRAG, {}], [LST_VERT, LST_FRAG, { LMAP: '', ROOM: '' }], [LST_FARV, LST_FARF, {}], [LST_VERT, LST_GROUND, { LMAP: '', PAINT: '' }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }], [...LST_EMIT, {}], [...LST_GLASS, {}, LST_GLASSY], [...LST_PANE, {}, { side: THREE.DoubleSide }], [ntPostVert(), LST_FRAG, {}]]) lstMat(v, f, d, Object.assign(U(), o)); NT.seeds = LST.mats; lstMat(...LST_SKY, {}, { side: THREE.BackSide, depthWrite: false }); }
   catch (e) { console.warn('the new streets, programs ahead', e); } finally { LST.H = H; LST.mats = mats; LST.night = night; LST.u = u; } while (NT.fresh.length) { const t = performance.now(); do ntBegin(); while (NT.fresh.length && performance.now() - t < 40 && (READY.hold || READY.building)); await new Promise(ok => setTimeout(ok, 0)); }
+  tahBegin(); // js/townahead.js: the dear ones of the town itself
 }
 // The programs of these surfaces are begun as soon as there is a surface, two in a step, so that the driver has finished them side by side when the first picture needs them (as in js/ready.js).
 function ntBegin() {
