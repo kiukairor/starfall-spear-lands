@@ -32,7 +32,7 @@ function viewBuddy(dt) {
   const st = buddyState(), here = BD.mode && BD.planet === G.planet.id;
   if (here && !BD.load) loadBuddy();
   viewStrikes(dt); const v = BD.view; if (!v) return; if (v.parent !== R.scene) R.scene.add(v);
-  v.visible = here && BD.mode !== 'gone'; if (!v.visible) return;
+  v.visible = !!here && BD.mode !== 'gone'; /* a real false: three.js draws whatever is not exactly false, and without a mode `here` is an empty word */ if (!v.visible) return;
   const x = BD.x / PX, z = BD.y / PX; v.position.set(x, BD.z, z); v.rotation.y = BD.a; // the ground lifts everything that stands on it (js/world.js)
   const d = Math.hypot(R.camera.position.x - x, R.camera.position.z - z, R.camera.position.y - terrainY(x, z)); if (BD.high && BD.low) { BD.high.visible = d < 6.5 * gfxLevel().near; BD.low.visible = !BD.high.visible; } if (d > 45) { v.visible = false; return; }
   if (BD.act && (BD.clip === 'walk' || BD.clip === 'run')) BD.act.timeScale = clamp(BD.speed / PX / (1.4 * (BD.clip === 'run' ? ZapBody.PACE.run : ZapBody.PACE.walk)), 0.6, 2.6);
