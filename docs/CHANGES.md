@@ -1,5 +1,15 @@
 # What is new, version by version
 
+## New in v0.26
+
+- **The loading page wears the colours of the world you fly to:** ice blue, moss, sand, wine, ember, dusk, and paper for the toy world.
+- **Kesh: the Lumen lets down a gangway of her own.** Two doors open in her belly, and she holds still while you stand on it. On Pyra the lava now lights her from its side.
+- **Boats no longer go through the bridges.** They slide along the stone, and the water carries you free when you are stuck.
+- **Zapachou no longer pops up in front of you.** He comes from behind you, or flying over the roofs.
+- **The line about your job is easy to read,** with its keys drawn as keys.
+- **MogeLi takes a little less work for your computer.**
+- **Repaired:** a click counts at once while *One moment* is still fading away.
+
 ## New in v0.25, "A new ship"
 
 - **A new Lumen.** Your ship is built anew: white porcelain, black glass, thin gold seams where she was mended, and two wings like the handles of a cup.
