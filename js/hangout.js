@@ -34,17 +34,18 @@ function viewHangout(dt) {
     const q = o.q, d = Math.hypot(q.x - CROWD.hx, q.z - CROWD.hz), here = on && (!q.when || q.when()); if (o.w && (o.w.gone || o.w.off)) o.w = null;
     if (o.w && (d > 135 || !here)) { const w = o.w; hangFree(o); o.w = null; crowdDrop(k => k === w); } else if (!o.w && here && d < 100) o.w = crowdPut({ x: q.x, z: q.z, a: q.a, keepA: true, ownModel: true, coatHex: q.look.outfit, tall: 1, um: -1 });
     if (!o.w) continue; if (o.m && d > HANG_NEAR + 14) hangFree(o);
-    if (!o.m && d < HANG_NEAR + 8 && HANG.buildT <= 0 && HUMANS.ready && STREET.pic) { hangBody(o, q.look); }
+    if (!o.m && d < HANG_NEAR + 8 && HANG.buildT <= 0 && HUMANS.ready && STREET.pic && folkAhead(heroLook(hangAv(q.look)))) { hangBody(o, q.look); }
     const show = !!o.m && d < HANG_NEAR; o.w.noCoat = show; if (o.m) o.m.visible = show; if (show) hangPose(o, d, dt);
   }
   const most = GFX.quality === 'high' ? 3 : GFX.quality === 'mid' ? 2 : 0; HANG.walk.forEach((o, i) => { // on the weaker levels the four are enough
     let w = o.w; if (w && (w.gone || w.off || w.mode === 'with' || !CROWD.list.includes(w))) { hangFree(o); w.ownModel = false; w = o.w = null; } if (!on || i >= most) { if (w) { hangFree(o); w.ownModel = false; o.w = null; } return; }
     if (!w && (HANG.pickT = (HANG.pickT || 0) - dt) < 0) { HANG.pickT = 0.5; w = o.w = CROWD.list.find(k => k.mode === 'walk' && !k.keep && !k.body && !k.ownModel && !k.mate && k.hd > 45 && k.hd < 110 && k.woman === (o.q.figure === 'woman')) || null; if (w) Object.assign(w, { ownModel: true, coatHex: o.q.outfit }); }
-    if (!w) return; const d = w.hd ?? 99; if (o.m && d > HANG_NEAR + 14) hangFree(o); if (!o.m && d < HANG_NEAR + 8 && HANG.buildT <= 0 && HUMANS.ready && STREET.pic) { hangBody(o, o.q); }
+    if (!w) return; const d = w.hd ?? 99; if (o.m && d > HANG_NEAR + 14) hangFree(o); if (!o.m && d < HANG_NEAR + 8 && HANG.buildT <= 0 && HUMANS.ready && STREET.pic && folkAhead(heroLook(hangAv(o.q)))) { hangBody(o, o.q); }
     const show = !!o.m && d < HANG_NEAR; w.noCoat = show; if (o.m) o.m.visible = show; if (show) { o.model = o.m; drawBody(o, w, dt); }
   });
 }
-function hangBody(o, look) { HANG.buildT = 0.4; o.m = makeHeroModel(Object.assign(defaultAvatar(), { mark: false }, look)); o.m.visible = false; R.world.add(o.m); const s = folkMeshOf(o.m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; } // the fine body only for whoever really stands before them
+const hangAv = look => Object.assign(defaultAvatar(), { mark: false }, look);
+function hangBody(o, look) { HANG.buildT = 0.4; o.m = makeHeroModel(hangAv(look)); o.m.visible = false; R.world.add(o.m); const s = folkMeshOf(o.m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; } // the fine body only for whoever really stands before them
 // A point beside, over and before the body: l to its left, y up (for somebody of 1.83 m), f forward.
 function hangAt(o, l, y, f) { const s = Math.sin(o.w.a), c = Math.cos(o.w.a), k = o.k; return hgP.set(o.w.x + (l * c + f * s) * k, y * k, o.w.z + (f * c - l * s) * k); }
 function hangPose(o, d, dt) {
