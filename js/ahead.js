@@ -8,8 +8,10 @@
 //   what the next world needs                 most of it is what this world has, under the other fog (fogKind, js/look.js): aheadHaven
 //   who comes when the film is over            aheadFoes
 //   the first minutes of a new game            aheadRaid, aheadFirst
+//   the first minutes after every landing      aheadLand, aheadFirst
 const SOON = { jobs: [], begun: null, more: [], at: 0, scan: 0, had: new WeakMap(), where: '', held: [], stage: '', on: true, made: 0, par: undefined, clock: 0, ts: 0, from: 0, last: -1e9, cut: null, may: false, rush: false, shut: false, shutAt: 0, guests: new Set(), win: null };
-const aheadDue = () => SOON.on && !!G.prog && G.running && !G.title && !G.paused && (!!G.told || stepFrom('keys') && !stepFrom('done')) && !!R.renderer && !!R.renderer.compile && !!R.renderer.info.programs && !!POST.rt;
+const aheadLast = () => !!G.told || stepFrom('keys') && !stepFrom('done'); // the last hour: aheadPlan does it all
+const aheadDue = () => SOON.on && !!G.prog && G.running && !G.title && !G.paused && aheadLast() && !!R.renderer && !!R.renderer.compile && !!R.renderer.info.programs && !!POST.rt;
 
 // ---------- One thing at a time ----------
 // Which variants of a material there are for three.js: the same matter on a body with bones, on many copies, with colours that have an alpha. (Glass with two sides counts its version up in every picture.)
@@ -129,31 +131,52 @@ function aheadPlan() {
 // The raid on Haven is the first a new player sees of the game, and nothing of it was ever on the chip: the star that falls, the raiders, their shots, the light of a swing, then the walker. Each stopped the game when it came, the first man
 // in armour for 0.6 seconds. So one of each stands in the world while the cover is up: dressed one in a picture (50 ms for him), drawn like everything else there, and gone before the first picture of the film. Their programs stay on the
 // chip as long as one is on Haven: they went with the last raider, and the next one in the fields stopped the game again. The other kinds of this land follow after the raid, in the quiet: in a film, in a talk, or while nobody is near.
-const OPENER = { world: null, stage: '', harrow: null, clear: null };
+const OPENER = { world: null, stage: '', harrow: null, clear: null, done: new Set(), more: null, t: 0, g: null, late: false }; // done: the kinds that have stood there already; more: what a landing asks for besides, since t
 function aheadGuest(id) { // as syncEntities does (js/render3d.js)
   const v = makeEnemyModel(ENEMY_TYPES[id]); rimLight(v, { type: ENEMY_TYPES[id] }); if ((v.userData.height || 0) <= 2.8) stepAside(v); SOON.guests.add(v); if (v.userData.kind === 'sculpt' && BREAKS.has(v.userData.sc.def.hide)) sculptPieces(v.userData.sc); return v;
 }
 const aheadPass = m => aheadList(POST.scene, POST.cam, { root: { visible: true, children: [], material: m, geometry: POST.quad.geometry }, tag: 'pass' });
-function aheadRaid() { // from startPrologue (js/cine.js), while the cover stands
-  if (OPENER.clear) OPENER.clear(); if (!SOON.on || READY.off || !READY.hold || READY.stage) return; aheadForget(); const W = R.world, g = new THREE.Group(), box = new THREE.PlaneGeometry(1, 1), put = m => { const o = new THREE.Mesh(box, m); g.add(o); return o; };
-  Object.assign(OPENER, { world: W, stage: '', harrow: null }); SOON.where = 'first'; g.position.set(G.player.x / PX, 0, G.player.y / PX - 4); let star = null;
-  const steps = [...new Set(prologueWaves().flatMap(w => w.types))].map((id, i) => () => { const v = aheadGuest(id); v.position.x = 2 * i - 3; g.add(v); });
-  steps.push(() => { star = makeFallingStar(); star.position.set(0, 3, 0); g.add(star); if (!R.arcs.length) arcMade(); R.arcs[0].visible = tellMesh(0).visible = true; g.add(tracer('#ff8a5a', 1.1)); put(scorchLook());
-    put(new THREE.MeshBasicMaterial({ color: '#9fe8ff', transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); /* a ring, as updateEffects makes it */ if (HARROW_READY()) { OPENER.harrow = buildHarrow(); g.add(OPENER.harrow.g); } });
-  readyFirst(() => { if (R.world !== W) return; R.scene.add(g); if (!LIGHT.on) for (const j of aheadPass(POST.lens)) { const p = aheadBegin(j); if (p) aheadHold(p); } }, steps); // the last: the soft background of a talk
-  OPENER.clear = () => { OPENER.clear = null;
+function aheadStage(steps, late = false) { // a group of things that stand before the hero while the cover is up. steps(g): what brings them, one per picture; late: they come only when all of the world itself is ready
+  if (OPENER.clear) OPENER.clear(); if (!SOON.on || READY.off || !READY.hold || READY.stage) return; aheadForget(); const W = R.world, g = new THREE.Group(), box = g.userData.box = new THREE.PlaneGeometry(1, 1);
+  Object.assign(OPENER, { world: W, stage: '', harrow: null, done: new Set(), more: null, g, late }); SOON.where = 'first';
+  const put = () => { if (OPENER.g !== g || R.world !== W || !OPENER.clear) return; /* somebody else has the stage by now */ g.position.set(G.player.x / PX, 0, G.player.y / PX - 4); R.scene.add(g); if (late) aheadHidden(); if (!LIGHT.on) for (const j of aheadPass(POST.lens)) { const p = aheadBegin(j); if (p) aheadHold(p); } }; // the last: the soft background of a talk
+  readyFirst(late ? () => {} : put, steps(g)); if (late) readyThen(put);
+  OPENER.clear = () => { OPENER.clear = OPENER.more = null;
     const pr = R.renderer.properties; g.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const p of (pr.get(m).programs || new Map()).values()) aheadHold(p); });
-    R.scene.remove(g); if (OPENER.harrow) g.remove(OPENER.harrow.g); if (star) { g.remove(star); freeMade(star); } box.dispose(); for (const v of [...SOON.guests]) aheadBye(v); if (R.arcs[0]) R.arcs[0].visible = false; if (R.tells[0]) R.tells[0].visible = false;
+    R.scene.remove(g); if (OPENER.harrow) g.remove(OPENER.harrow.g); if (g.userData.star) { g.remove(g.userData.star); freeMade(g.userData.star); } box.dispose(); for (const v of [...SOON.guests]) aheadBye(v); if (R.arcs[0]) R.arcs[0].visible = false; if (R.tells[0]) R.tells[0].visible = false;
   };
   readyThen(() => { if (OPENER.clear) OPENER.clear(); }, true); // all is drawn, the film is next
 }
-const aheadQuiet = () => G.cine || G.dialogue || !G.kart && !G.enemies.some(e => !e.dead && Math.hypot(e.x - G.player.x, e.y - G.player.y) < 26 * PX);
+function aheadFight(g) { // what every fight brings: the light of a swing, the sign of a blow that is coming, a shot, a burn on the ground, a ring as updateEffects makes it
+  const put = m => g.add(new THREE.Mesh(g.userData.box, m)); if (!R.arcs.length) arcMade(); R.arcs[0].visible = tellMesh(0).visible = true; g.add(tracer('#ff8a5a', 1.1)); put(scorchLook()); put(new THREE.MeshBasicMaterial({ color: '#9fe8ff', transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+}
+const aheadStand = (g, id, i) => { OPENER.done.add(id); const v = aheadGuest(id); v.position.x = 2 * i - 3; g.add(v); };
+function aheadRaid() { // from startPrologue (js/cine.js), while the cover stands
+  aheadStage(g => [...[...new Set(prologueWaves().flatMap(w => w.types))].map((id, i) => () => aheadStand(g, id, i)), () => { const star = g.userData.star = makeFallingStar(); star.position.set(0, 3, 0); g.add(star); aheadFight(g); if (HARROW_READY()) { OPENER.harrow = buildHarrow(); g.add(OPENER.harrow.g); } }]);
+}
+// After every other landing, and that is wherever a saved game goes on, the same: until now only what stood in view had its program, and the first blow, the first enemy of a kind and the ship seen from near each stopped the game (0.75 seconds after the raid, 27 Dec 2026).
+// Whom the next two minutes can bring, the surest first: the one the task is about, who lives in its zone, who lives nearest. AHEAD_KINDS of them stand behind the cover, no longer than AHEAD_BUILD ms in all; the others follow in the quiet (aheadFirst).
+const AHEAD_KINDS = 6, AHEAD_BUILD = 900;
+function aheadKinds() {
+  const L = [], add = id => { if (ENEMY_TYPES[id] && !L.includes(id)) L.push(id); }, i = MAIN_QUEST.indexOf(currentStep()), p = G.player, here = G.zones || []; for (const q of MAIN_QUEST.slice(Math.max(0, i), i + 2)) if (!q.planet || q.planet === G.planet.id) { const z = here.find(z => z.id === q.zone); if (z) { for (const id of z.enemies || []) add(id); add(q.boss); } }
+  const far = z => Math.max(0, Math.hypot(z.cx - p.x, z.cy - p.y)); for (const z of [...here].sort((a, b) => far(a) - far(b))) for (const id of [...(z.enemies || []), ...(isNight() ? z.night || [] : [])]) add(id); return L;
+}
+function aheadLand() { // from readyWorld (js/ready.js): the world is built, nothing of it is drawn yet. A raid or a ride that begins right after it puts its own things in the place of these
+  if (G.flight || G.title || !R.world || !G.prog || aheadLast()) return; let t = 0;
+  aheadStage(g => [() => { t = performance.now(); if (OPENER.g !== g || !G.player) return; aheadFight(g); aheadKinds().slice(0, AHEAD_KINDS).forEach((id, i) => READY.prep.push(() => { if (performance.now() - t < AHEAD_BUILD) aheadStand(g, id, i); })); }], true);
+}
+// What the world has already but the first look around does not show: the ship from near, what lies behind a hill or is switched off. It is only asked for, together with all the rest, and the cover waits for it (BEGUN, js/ready.js).
+function aheadHidden() { const O = OPENER, seen = new Set(); O.more = seen; O.t = performance.now(); if (!READY_BEGIN || BEGUN.off) return; for (const j of aheadList(R.scene, R.camera)) if (j.o && !j.cast && !seen.has(j.o)) { seen.add(j.o); BEGUN.todo.push([j.o, R.scene, R.camera, POST.rt]); } }
+// But not at any price: a driver that has none of it from an earlier day is at work for seconds. After AHEAD_LONG ms, or when the cover has been up for fifteen seconds, the world opens, and what is missing follows in the quiet.
+const AHEAD_LONG = 4000, AHEAD_COVER = 15000;
+function aheadEnough() { const O = OPENER, t = performance.now(); if (!O.more || t - O.t < AHEAD_LONG && t - READY.t0 < AHEAD_COVER) return; const mine = O.more; BEGUN.todo = BEGUN.todo.filter(q => !mine.has(q[0])); O.done.clear(); SOON.had = new WeakMap(); O.clear(); }
+const aheadQuiet = () => G.cine || G.dialogue || !G.kart && OPENER.late && !(G.combatT > 0) /* after a landing in the middle of the story somebody is nearly always near: it is enough that nobody fights */ || !G.kart && !G.enemies.some(e => !e.dead && Math.hypot(e.x - G.player.x, e.y - G.player.y) < 26 * PX);
 function aheadFirst() { // the other kinds of the land, one after the other: the body, then its programs
-  const A = SOON; if (A.jobs.length || A.begun || OPENER.stage) return; OPENER.stage = 'land'; const here = new Set(prologueWaves().flatMap(w => w.types)), ids = new Set(); for (const z of ZONES) if (z.planet === 'haven') for (const id of z.enemies || []) if (ENEMY_TYPES[id] && !here.has(id)) ids.add(id);
-  A.jobs = [...ids].map(id => ({ f: () => { const v = aheadGuest(id); A.jobs.splice(1, 0, ...aheadList(R.scene, R.camera, { root: v }).map(j => (j.keep = true, j)), { free: true, f: () => aheadBye(v) }); } }));
+  const A = SOON; if (A.jobs.length || A.begun || OPENER.stage) return; OPENER.stage = 'land'; const ids = new Set(aheadKinds().filter(id => !OPENER.done.has(id)));
+  A.jobs = [...ids].map(id => ({ f: () => { const v = aheadGuest(id); A.jobs.splice(1, 0, ...aheadList(R.scene, R.camera, { root: v }).map(j => (j.keep = true, j)), { free: true, f: () => aheadBye(v) }); } })); A.jobs.push(...aheadList(R.scene, R.camera).filter(j => j.o && !j.cast).map(j => (j.keep = true, j)));
 }
 function aheadOpening() { // in every picture: true while these minutes are its business
   const A = SOON; if (A.where !== 'first') return false; if (!A.on || OPENER.world !== R.world || G.flight || G.title || aheadDue()) { if (OPENER.clear) OPENER.clear(); Object.assign(OPENER, { world: null, harrow: null }); A.where = ''; aheadForget(); aheadLet(); return false; }
-  if (G.prologue || G.paused || !G.running || READY.hold || !POST.rt || !A.begun && (OPENER.stage && !A.jobs.length || !aheadQuiet())) return true; aheadFirst(); aheadStep(); return true;
+  if (READY.hold) aheadEnough(); if (G.prologue || G.paused || !G.running || READY.hold || !POST.rt || !A.begun && (OPENER.stage && !A.jobs.length || !aheadQuiet())) return true; aheadFirst(); aheadStep(); return true;
 }
 { const run = window.frame; window.frame = function (ts) { run(ts); const A = SOON; A.clock += clamp((ts || 0) - A.ts, 0, 100); A.ts = ts || 0; let first = false; try { readyCutStep(); first = aheadOpening(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead, first', e); } if (first) return; if (aheadDue()) { try { aheadPlan(); aheadStep(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead', e); } } else if (SOON.where && (G.title || !G.running)) { SOON.where = ''; aheadForget(); aheadLet(); } if (typeof DW === 'object' && DW.live && !R.picture && (G.title || !G.running || !G.planet || G.planet.id !== 'haven' || stepFrom('done') && !G.cine)) dayDrop(); }; }
