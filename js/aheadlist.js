@@ -11,6 +11,8 @@
 const AHEAD_GREEN = { v_nalu: ['lizard', 'drone'], v_cub: ['lizard', 'drone'], v_drum: ['lizard', 'drone'], v_lily: ['drone', 'lizard'] }, AHEAD_FOLK = { lizard: ['lizardman', 1100, 60], drone: ['hive_drone', 560, 60], spore: [null, 300, 20] }; // [body, ms, page]
 const aheadFolk = kind => gfBuild({ kind, pack: kind === 'lizard' ? '#7a3a16' : null, /* one of them carries the drum, and its hide is a program of its own */ size: GF_INFO[kind].size, len: GF_INFO[kind].len, seed: 1, x: 0, y: 0, z: 0, a: 0 }).g;
 const aheadShade = m => (m.shadowSide !== null ? m.shadowSide : [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide][m.side]); // the side three.js draws into a shadow
+// A bare thing with this surface. Only what three.js writes into the name of a program counts: many at once, each with a colour of its own, a colour at every corner
+function aheadDot(m, { many = false, tinted = false, coloured = false } = {}) { const g = geo('ahead-dot' + coloured, () => { const g = new THREE.PlaneGeometry(1, 1); if (coloured) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); return g; }); return { material: m, isMesh: true, isInstancedMesh: many, instanceColor: tinted ? {} : null, geometry: g }; }
 // Everywhere else the zones say it: the kinds of the task and its boss, then the zones round about, and who comes at night.
 function aheadWho(planet, step, night) {
   const L = [], add = id => { if (ENEMY_TYPES[id] && !L.includes(id)) L.push(id); }, i = MAIN_QUEST.findIndex(q => q.id === step), here = ZONES.filter(z => z.planet === planet && !z.closed); let at = null;
@@ -25,9 +27,10 @@ function aheadWanted(q, night = false) {
   }
   if (planet === 'verdant') for (const k of AHEAD_GREEN[step] || ['drone', 'lizard', 'spore']) { const [body, ms, page] = AHEAD_FOLK[k]; put(k, ms, page, () => aheadFolk(k), () => !body || bodiesReady([body])); }
   if (planet === 'glacius' && ['g_brann', 'g_look', 'g_plan', 'g_watch', 'g_thief', 'g_night', 'g_vault'].includes(step)) { // the walk through the Hall: the key in its case, and the lake that stands still
-    const many = m => ({ material: m, isMesh: true, isInstancedMesh: true, geometry: geo('ahead-dot', () => new THREE.PlaneGeometry(1, 1)) }); put('the key', 1780, 25, () => makeStarKey(KEY_COLORS[0])); put('the drops', 460, 1, () => many(lakeBead())); put('the flakes', 430, 1, () => many(lakeFlake(new THREE.Texture())));
+    put('the key', 1780, 25, () => makeStarKey(KEY_COLORS[0])); put('the drops', 460, 1, () => aheadDot(lakeBead(), { many: true })); put('the flakes', 430, 1, () => aheadDot(lakeFlake(new THREE.Texture()), { many: true }));
   }
   for (const id of aheadWho(planet, step, night)) put(id, 300, 50, () => aheadGuest(id), () => bodiesReady([id]));
+  if (['haven', 'verdant', 'nocturne'].includes(planet)) { put('leaves in a lake', 710, 1, () => aheadDot(dvMat('leaf'), { many: true, tinted: true, coloured: true }), undefined, { real: true }); put('what lies in a lake', 630, 1, () => aheadDot(dvMat('metal'), { coloured: true }), undefined, { real: true }); }
   if (L.length && planet !== 'verdant') { // what every fight brings: the light of a swing, the sign of a blow that is coming, a shot, a burn on the ground
     put('a swing', 60, 2, () => arcBuild()); put('a warning', 85, 2, () => new THREE.Mesh(geo('tell-plane', () => new THREE.PlaneGeometry(2, 2)), tellLook())); put('a shot', 65, 2, () => tracer('#ff8a5a', 1.1)); put('a burn', 50, 4, () => new THREE.Mesh(geo('scorch', () => new THREE.PlaneGeometry(2, 2, 14, 14)), scorchLook()));
   }
