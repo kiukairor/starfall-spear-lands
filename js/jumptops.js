@@ -105,8 +105,88 @@ function jumpThing(c) {
 }
 // The height of the thing at a place on the map (pixels), metres over its foot; 0 beside it. feet: only what can carry somebody.
 function jumpTopAt(c, x, y, feet = false) {
-  const J = jumpThing(c); if (!J || feet && J.sharp) return 0; const dx = (x - c.x) / PX, dz = (y - c.y) / PX; if (J.flat) return Math.hypot(dx, dz) < c.r / PX + 0.1 ? J.top : 0;
+  const J = jumpThing(c); if (!J || feet && J.sharp) return 0; const dx = (x - c.x) / PX, dz = (y - c.y) / PX; if (J.rect) return boxTopAt(J, dx, dz); if (J.flat) return Math.hypot(dx, dz) < c.r / PX + 0.1 ? J.top : 0;
   const lx = (dx * J.cos - dz * J.sin) / J.size, lz = (dx * J.sin + dz * J.cos) / J.size, i = Math.floor((lx / J.half + 1) / 2 * J.n), j = Math.floor((lz / J.half + 1) / 2 * J.n); let h = 0;
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < J.n && v < J.n) h = Math.max(h, parseInt(J.g[v * J.n + u], 36)); } // a foot is wider than one of the squares
   return h * 0.05 * J.size;
 }
+// The same for a box with a turn (Earth, js/jumpearth.js): u along (cos, sin), v across it. A car is round everywhere: there the height runs smoothly from square to square, or one would stand in the air before the windscreen.
+function boxTopAt(J, dx, dz) {
+  const u = dx * J.cos + dz * J.sin, v = -dx * J.sin + dz * J.cos, x = (u / J.hx + 1) / 2 * J.nu, y = (v / J.hz + 1) / 2 * J.nv, at = (i, j) => parseInt(J.g[j * J.nu + i], 36); let h = 0;
+  if (J.round) { if (Math.abs(u) > J.hx + 0.1 || Math.abs(v) > J.hz + 0.1) return 0; const a = clamp(x - 0.5, 0, J.nu - 1), b = clamp(y - 0.5, 0, J.nv - 1), i = Math.min(J.nu - 2, Math.floor(a)), j = Math.min(J.nv - 2, Math.floor(b)); h = mix(mix(at(i, j), at(i + 1, j), a - i), mix(at(i, j + 1), at(i + 1, j + 1), a - i), b - j); return h > 5 ? h * 0.05 + (J.sway ? J.sway(u, v) : 0) : 0; }
+  const i = Math.floor(x), j = Math.floor(y); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (i + a >= 0 && j + b >= 0 && i + a < J.nu && j + b < J.nv) h = Math.max(h, at(i + a, j + b));
+  return h ? h * 0.05 + (J.lift || 0) : 0; // lift: it stands on something else (a crate on a crate)
+}
+// <earth>
+// Measured 2026-12-27 with tools/v027-jump/earthtops.js in the finished town (all streets of 2026 laid), written by earthtable.js. After a change of the lists LST_SOLID.., of the cars or of the small things: measure again.
+// Every row ends with: half length, half width, cells along, cells across, top, the heights (base 36, steps of 0.05 m; z: higher than anybody gets), 1 = over it yes, on it no.
+const JUMP_EARTH = {
+  boxes: { // what stands in the way in the streets (a, b, c: the lists of js/look-street.js; h: the benches in the station): x, z, turn (cos, sin)
+    a13: [627.216,416.132,0.81096,0.5851,2.05,0.85,3,3,0.95,'jjjjjjjjj',1],
+    a15: [625.144,411.739,0.81096,0.5851,0.35,0.35,3,3,0.49,'0909a9090'],
+    a16: [625.87,412.016,0.81096,0.5851,0.35,0.35,3,3,0.49,'0909a9090'],
+    a17: [617.067,430.882,0.81096,0.5851,0.35,0.35,3,3,0.49,'0909a9090'],
+    a18: [617.518,431.454,0.81096,0.5851,0.35,0.35,3,3,0.49,'0909a9090'],
+    a19: [613.984,406.955,0.81096,0.5851,0.9,0.6,9,6,0.25,'000000000004034005004040044044040040040040440000000000'],
+    a20: [623.826,433.477,0.81096,0.5851,3.7,0.7,37,7,0.78,'00000000000000000000000000000000000000000000000000000a0000000000000000000a0fffaaa00000ffgaaa000000f0aaa000ffgaaaffgaa000aaaffga00000aaffgaaaaaaffgaaafff000000a9fff00000aaaffg000aa9fff00000000000000000000000a00f0000000000000000000000000000000000000000000000000'],
+    a25: [645.578,444.177,0.81096,0.5851,1.4,0.6,3,3,0.85,'hhhhhhhhh',1],
+    a26: [646.602,456.26,0.81096,0.5851,0.2,0.2,3,3,0.88,'0000i0000',1],
+    a27: [645.197,458.206,0.81096,0.5851,0.2,0.2,3,3,0.88,'0000i0000',1],
+    a28: [643.793,460.153,0.81096,0.5851,0.2,0.2,3,3,0.88,'0000i0000',1],
+    a29: [649.845,458.6,0.81096,0.5851,0.2,0.2,3,3,0.88,'0000i0000',1],
+    a30: [648.441,460.547,0.81096,0.5851,0.2,0.2,3,3,0.88,'0000i0000',1],
+    a31: [647.037,462.493,0.81096,0.5851,0.2,0.2,3,3,0.88,'0000i0000',1],
+    b5: [550.8,380.8,1,0,0.4,1.7,4,17,0.41,'08800880088008800880088008800880088008800880088008800880088008800880'],
+    b6: [589.3,378.6,1,0,1.7,0.4,17,4,0.41,'00000000000000000888888888888888888888888888888888800000000000000000'],
+    b7: [589.3,382.2,1,0,1.7,0.4,17,4,0.41,'00000000000000000888888888888888888888888888888888800000000000000000'],
+    b8: [529,412,1,0,1.7,0.4,17,4,0.41,'00000000000000000888888888888888888888888888888888800000000000000000'],
+    b19: [546,388.6,1,0,1,0.7,10,7,0.21,'0000000000040000040004003304000040040040004004004000400400000000000000'],
+    b27: [565.8,407.6,1,0,0.35,0.35,3,3,0.46,'080798080'],
+    b28: [566.6,407.9,1,0,0.35,0.35,3,3,0.46,'080798080'],
+    b29: [584.4,407.7,1,0,0.35,0.35,3,3,0.46,'080798080'],
+    b30: [585.2,407.4,1,0,0.35,0.35,3,3,0.46,'080798080'],
+    b31: [544.8,410.5,1,0,1.8,1.3,18,13,0.74,'000888888888888800008888dd77de88880008888e777777f988800888e77777777e8888888a77777777779888888977777777778888888877777777778888888877777777778888888877777777778888088887777777778888088888777777788880008888877778888880000888888888888800'],
+    b32: [544.8,410.5,1,0,1.3,1.8,13,18,1.75,'0000888880000008888888880008888888888888888adbdc8888888e77777e98888e7777777d888d777777777d88d77777777778877777z777778877777777777888777777777788877777777788888777777778888887777788888888888888888088888888888800888888888700000888888000'],
+    b33: [535.4,418.6,1,0,1.05,2.2,11,22,0.15,'33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333'],
+    b34: [535.4,424.2,1,0,1.05,2.2,11,22,1.75,'3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333z3333333333z3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333'],
+    b35: [535.4,429.8,1,0,1.05,2.2,11,22,1.75,'3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333z333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333'],
+    b36: [554.4,421.6,1,0,1.05,2.2,11,22,0.15,'33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333'],
+    b37: [554.4,427.2,1,0,1.05,2.2,11,22,1.75,'3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333z3333333333z3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333'],
+    b38: [554.4,432.6,1,0,1.05,2.2,11,22,1.75,'3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333z333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333'],
+    b39: [537.7,424.2,1,0,0.4,1.7,4,17,0.41,'08800880088008800880088008800880088008800880088008800880088008800880'],
+    b40: [552,424.4,1,0,0.4,1.7,4,17,0.41,'08800880088008800880088008800880088008800880088008800880088008800880'],
+    b41: [544.8,417.6,1,0,1.7,0.4,17,4,0.41,'00000000000000000888888888888888888888888888888888800000000000000000'],
+    b47: [535,434.4,1,0,1.5,0.9,15,9,0.71,'00000000eeeeee00eeeeeeeeeeeee0eeeeeeeeeeeeee0eeeeeeeeeeeeeee0eeeeeeeeeeeeee0eeeeeeeeeeeeee0eeeeeeeeeeeeee0eeeeeeeeeeeeee0eeeeee00000000'],
+    c3: [668.578,492.722,0.16306,0.98662,1.3,0.52,3,3,0.85,'hhhhhhhhh',1],
+    c11: [677.862,472.234,0.16306,0.98662,1.7,0.34,17,3,0.67,'0455677899abbccd0455667889aabbcddd0455677899abbccd0'],
+    c12: [661.809,477.522,0.16306,0.98662,1.7,0.34,17,3,0.67,'0455677899abbccd0455667889aabbcddd0455677899abbccd0'],
+    h2: [549,330,1,0,2.3,0.55,23,6,0.5,'0aaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaa0'],
+    h3: [549,338,1,0,2.3,0.55,23,6,0.5,'0aaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaa0'],
+    h4: [601,330,1,0,2.3,0.55,23,6,0.5,'0aaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaa0'],
+    h5: [601,350,1,0,2.3,0.55,23,6,0.5,'0aaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0aaaaaaaaaaaaaaaaaaaaa0'],
+  },
+  cars: { // in the frame of the car, from the back to the front
+    city: [1.85,0.8,19,8,1.44,'hlnommmommmnligggfahmsssssssssomjhhgfdhmssttttttspmjhhhfehmssttttttspmjhhhgehmssttttttspmjhhhgehmssttttttspmjhhhfehmrsssssssspmjhhgfdhlnommmommmmlihggfa'],
+    cab: [2.45,0.95,25,9,1.61,'dhiikmmjjjmjjjjjiiiihhhg0hhiknpsttttttsonkiiiihhgfhiiknpttuuuuttpnkjiiiihhghiiknpttuuwuttpnkjjiiihhghiiknpttuuwuttpnkjjiiiihghiiknpttuuwuttpnkjjiiihhghiijmpttuuuuttpnkjiiiihhghhijmosttttttspnkiiiihhgfdhiikmmjjjmjjjjljiiihhhg0'],
+    van: [2.6,1,26,10,1.75,'zzzzzzzzzzzzzzzzzzzytpnliazzzzzzzzzzzzzzzzzzzyupnmkczzzzzzzzzzzzzzzzzzzytpnmlezzzzzzzzzzzzzzzzzzzytqomljzzzzzzzzzzzzzzzzzzzytqomljzzzzzzzzzzzzzzzzzzzytqomljzzzzzzzzzzzzzzzzzzzytqomljzzzzzzzzzzzzzzzzzzzytpnmlezzzzzzzzzzzzzzzzzzzyupnmkczzzzzzzzzzzzzzzzzzzytpnli9'],
+    trike: [1.4,0.68,14,7,1.75,'zzzzzzzzzzz000zzzzzzzzzzzh00zzzzzzzzzzzig0zzzzzzzzzzzjggzzzzzzzzzzzig0zzzzzzzzzzzh00zzzzzzzzzzz000'],
+    tug: [1.25,0.63,13,6,1.2,'dgdddd66hhhg8dgddff66hhhhgdddoff6jkhhhgdddoff6jkhhhgddddff66hhhhgdddddd66hhhg8'],
+    etown: [1.8,0.83,18,8,1.53,'jorsssssssqpomkjigluuuuuuuuuuspnkjjiluuuuuuvvuuspnkjjiluuuuuuvvuuspnkkjjkuuuuuuvvuuspnkkjjkuuuuuuvvuuspnkkjijtuuuuuuuuuspnljjijnrsssssssqqomkjig'],
+    family: [2.18,0.92,22,9,1.7,'knstrtrrtrrrrqpnllllk0lvwxxyyyyyxxvsqnmllllklvxxxxxxxxxxvsqnmmmllkmvxxxxxxxxxxvsqnmmmmlkmvxxxxxxxxxxvsqommmmllmvxxxxxxxxxxvsqommmmlklvxxxxxxxxxxvsqommmllklvwxxyyyyyxxvsqomllllkkoqtrtrrtrrrrqpmllllk0'],
+    taxi: [2.18,0.92,22,9,1.7,'knstrtrrtrrrrqpnllllk0lvwxxyyyyyxxvsqnmllllklvxxxxxxxxxxvsqnmmmllkmvxxxxxxxxxxvsqnmmmmlkmvxxxxxxxxxxvsqommmmllmvxxxxxxxxxxvsqommmmlklvxxxxxxxxxxvsqommmllklvwxxyyyyyxxvsqomllllkkoqtrtrrtrrrrqpmllllk0'],
+  },
+  forms: { // js/earththings.js, js/earthhome.js
+    bench: [0.9,0.35,9,4,0.47,'000000000999999999999999999999999999'],
+    cafe_table: [0.36,0.36,4,4,0.74,'ffffffffffffffff'],
+    cafe_chair: [0.21,0.25,3,3,0.75,'f9f999999',1],
+    bin: [0.25,0.23,3,3,0.8,'geggfggdg'],
+    bollard: [0.11,0.11,3,3,0.99,'ikikkkiki',1],
+    crate: [0.34,0.22,3,3,0.36,'777777777'],
+    plates: [0.45,0.35,4,4,0.31,'4444463446344444',1],
+    bicycle: [0.28,0.88,3,9,0.93,'0c00e00i02i00e0jejgiggfg0c0',1],
+    today_bike_rack: [0.83,0.4,8,4,0.73,'e000000ef000000ff000000fe000000e',1],
+    today_bin: [0.45,0.22,4,3,1.05,'lllllllljjjj'],
+    today_post: [0.11,0.11,3,3,0.8,'ffffgffff',1],
+  },
+};
+// </earth>

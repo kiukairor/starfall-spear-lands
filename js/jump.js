@@ -40,7 +40,11 @@ function jumpPress() { // the key goes down
 // ---------- What is under and in front of the feet ----------
 // The top of a solid at a place, metres over the ground; 0 where there is none of it. js/jumptops.js knows the things.
 const topThere = (c, x, y, feet) => jumpTopAt(c, x, y, feet);
-function solidsNear(x, y, f) { const cx = Math.floor(x / COLLIDE_CELL), cy = Math.floor(y / COLLIDE_CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) f(c); }
+function topNear(c, J, x, y) { // the nearest good place on top of a thing: [how far outside of it (pixels), x, y, height there]
+  const dx = x - c.x, dy = y - c.y; if (!J.rect) { const l = Math.hypot(dx, dy) || 1, w = c.r * 0.55; return [l - c.r, c.x + dx / l * w, c.y + dy / l * w, J.top]; }
+  const u = (dx * J.cos + dy * J.sin) / PX, v = (-dx * J.sin + dy * J.cos) / PX, a = clamp(u, -J.hx * 0.85, J.hx * 0.85), b = clamp(v, -J.hz * 0.5, J.hz * 0.5), gx = c.x + (a * J.cos - b * J.sin) * PX, gy = c.y + (a * J.sin + b * J.cos) * PX, o = Math.hypot(Math.max(0, Math.abs(u) - J.hx), Math.max(0, Math.abs(v) - J.hz)); return [o > 0 ? o * PX : -Math.min(J.hx - Math.abs(u), J.hz - Math.abs(v)) * PX, gx, gy, jumpTopAt(c, gx, gy)];
+}
+function solidsNear(x, y, f) { const cx = Math.floor(x / COLLIDE_CELL), cy = Math.floor(y / COLLIDE_CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) f(c); if (typeof lowsFor === 'function') lowsFor(x, y, f); /* Earth: js/jumpearth.js */ }
 function jumpSupport(p) { // the highest thing the feet can stand on here: not more than an arm's reach above them
   let best = 0, on = null; const high = (p.hop || 0) + (p.air ? JUMP.reach : JUMP.step);
   solidsNear(p.x, p.y, c => { if (Math.abs(p.x - c.x) > c.r + 6 || Math.abs(p.y - c.y) > c.r + 6) return; const h = topThere(c, p.x, p.y, true); if (h > best && h <= high) { best = h; on = c; } });
@@ -54,8 +58,8 @@ function hopOver(p, c) {
 const hopPush = (d, min) => (HOP.soft > 0 ? Math.min(min, d + 210 * HOP.dt) : min); // out of what you came down in: you slide off, you do not jump sideways
 
 // For the small friends (js/buddy.js): what they cannot hop over, and how high they are while they do.
-function lowBlocked(x, y, r) { if (!walkable(x, y, r)) return true; let hit = false; solidsNear(x, y, c => { if (!hit && dist(x, y, c.x, c.y) < c.r + r) { const J = jumpThing(c); hit = !J || J.top > 1.45; } }); return hit; }
-function lowUnder(b, dt) { let up = 0; solidsNear(b.x, b.y, c => { const d = dist(b.x, b.y, c.x, c.y) - c.r; if (d > 24) return; const J = jumpThing(c); if (J && J.top <= 1.45) up = Math.max(up, d < 2 ? Math.max(jumpTopAt(c, b.x, b.y), J.flat || b.speed < 20 ? 0 : J.top * 0.7) : (J.top + 0.12) * sstep(24, 2, d)); }); const h = b.hz || 0; return h + clamp(up - h, -5 * dt, 9 * dt); }
+function lowBlocked(x, y, r) { if (!walkable(x, y, r)) return true; let hit = false; solidsNear(x, y, c => { if (!hit && !(c.jump && c.jump.rect) && dist(x, y, c.x, c.y) < c.r + r) { const J = jumpThing(c); hit = !J || J.top > 1.45; } }); return hit; }
+function lowUnder(b, dt) { let up = 0; solidsNear(b.x, b.y, c => { if (c.jump && c.jump.rect) { if (!c.car) up = Math.max(up, jumpTopAt(c, b.x, b.y)); return; } const d = dist(b.x, b.y, c.x, c.y) - c.r; if (d > 24) return; const J = jumpThing(c); if (J && J.top <= 1.45) up = Math.max(up, d < 2 ? Math.max(jumpTopAt(c, b.x, b.y), J.flat || b.speed < 20 ? 0 : J.top * 0.7) : (J.top + 0.12) * sstep(24, 2, d)); }); const h = b.hz || 0; return h + clamp(up - h, -5 * dt, 9 * dt); }
 
 // ---------- One step ----------
 function jumpReset(p) { p.hop = 0; p.hopV = 0; p.air = false; Object.assign(HOP, { buf: 0, land: 9, soft: 0, left: 9, cam: 0, dip: 0, dipV: 0, slam: 0, rest: 0, g: null, free: null, check: 0, on: null, from: null, base: 0, clip: null }); }
@@ -98,14 +102,19 @@ function hopMove(p, vx, vy, dt) {
 // Coming down close beside the top of a stone or a crate you are drawn onto it, as if the foot had looked for it. Less of it on Starbreaker. Thin things (walls, posts) draw nobody, nor does what you have just left.
 function hopHelp(p, dt) {
   const far = (JUMP.help[G.prog.difficulty] ?? 0.75) * PX; let best = null, bd = 1e9; const lx = p.x + HOP.vx * 0.3, ly = p.y + HOP.vy * 0.3;
-  for (const [x, y] of [[p.x, p.y], [lx, ly]]) solidsNear(x, y, c => { if (c.r < 0.3 * PX || c === HOP.from) return; const J = jumpThing(c); if (!J || J.sharp || J.top > p.hop + JUMP.reach || J.top < 0.2) return; const h = Math.max(0, p.hop - J.top), v = Math.max(0, -p.hopV), t = (Math.sqrt(v * v + 2 * JUMP.down * h) - v) / JUMP.down + 0.03; if (t > 0.5) return; const ex = p.x + HOP.vx * t - c.x, ey = p.y + HOP.vy * t - c.y, d = Math.hypot(ex, ey) - c.r; if (d < far && d < bd) { bd = d; best = { c, ex, ey, t }; } });
-  if (!best || bd < -0.25 * best.c.r) return; const { c, ex, ey, t } = best, l = Math.hypot(ex, ey) || 1, w = c.r * 0.55, gx = c.x + ex / l * w, gy = c.y + ey / l * w, k = 1 - Math.exp(-dt * 16); HOP.vx += ((gx - p.x) / t - HOP.vx) * k; HOP.vy += ((gy - p.y) / t - HOP.vy) * k; const s = Math.hypot(HOP.vx, HOP.vy), m = PLAYER.speed * 1.25; if (s > m) { HOP.vx *= m / s; HOP.vy *= m / s; }
+  for (const [x, y] of [[p.x, p.y], [lx, ly]]) solidsNear(x, y, c => { if (c.r < 0.3 * PX || c === HOP.from) return; const J = jumpThing(c); if (!J || J.sharp || J.top < 0.2) return; if (!J.rect && J.top > p.hop + JUMP.reach) return; const when = top => { const h = Math.max(0, p.hop - top), v = Math.max(0, -p.hopV); return (Math.sqrt(v * v + 2 * JUMP.down * h) - v) / JUMP.down + 0.03; }; let t = when(J.top), q = topNear(c, J, p.x + HOP.vx * t, p.y + HOP.vy * t); if (J.rect) { t = when(q[3]); q = topNear(c, J, p.x + HOP.vx * t, p.y + HOP.vy * t); } if (t > 0.5 || !(q[3] > 0.2) || q[3] > p.hop + JUMP.reach || J.rect && HOP.vx * (q[1] - p.x) + HOP.vy * (q[2] - p.y) < 0.6 * Math.hypot(HOP.vx, HOP.vy) * Math.hypot(q[1] - p.x, q[2] - p.y) /* who runs along a row of cars does not want onto them */) return; if (q[0] < far && q[0] < bd) { bd = q[0]; best = { c, J, q, t }; } });
+  if (!best || bd < (best.J.rect ? -0.12 * PX : -0.25 * best.c.r)) return; const { q: [, gx, gy], t } = best, k = 1 - Math.exp(-dt * 16); HOP.vx += ((gx - p.x) / t - HOP.vx) * k; HOP.vy += ((gy - p.y) / t - HOP.vy) * k; const s = Math.hypot(HOP.vx, HOP.vy), m = PLAYER.speed * 1.25; if (s > m) { HOP.vx *= m / s; HOP.vy *= m / s; }
 }
 
 // ---------- In a fight ----------
 // A jump clears what runs or lies on the ground: rings of a stomp, burning pools, lava, the low laser grid. Blows, shots, charges and fire from below hit you as before.
 const hopClear = (p, h) => (p.hop || 0) > h && (p.air || p.hop > 0.3);
 function hopWave(p) { if (!hopClear(p, JUMP.wave)) return false; if (G.time > HOP.passed + 0.3) { HOP.passed = G.time; sfx('hopOver', 1); G.prog.waves = (G.prog.waves || 0) + 1; } return true; } // js/bosses.js: the ring runs through under your feet
+// On a rock in the middle of a pack the small ones reach up as far as a tall one does, no farther: the middle of a wide rock is out of their reach. On Stargazer nobody does it: up there one may catch one's breath.
+const REACH_UP = 48; // pixels: strikeOf (js/feel.js) of the heavy ones
+{ const was = enemyStrike; enemyStrike = function (e, dt, dx, dy, d) {
+  const p = G.player, S = !p.air && p.hop > 0.3 && HOP.on && G.prog.difficulty !== 'gentle' ? strikeOf(e.type) : null; if (!S || S.reach >= REACH_UP) return was(e, dt, dx, dy, d);
+  const r = S.reach; S.reach = REACH_UP; try { return was(e, dt, dx, dy, d); } finally { S.reach = r; } }; }
 function waveSoon(p) { return G.hazards.some(h => h.kind === 'wave' && !h.hit && h.t >= 0 && !h.fading && (d => d > h.r - 20 && d - h.r < h.speed * 0.32 + 14)(dist(h.x, h.y, p.x, p.y))); }
 // A fresh press in the air with a blade, spear, axe or hammer: you come down hard. How much it does follows from how long the jump took, so that one who only does this is always slower than one who fights.
 const airBlade = w => !isRanged(w) && !unarmed();
@@ -179,7 +188,7 @@ function hopArms(st) { if (HOP.slam === 2) { st.upper = 'Sword_Attack'; st.upper
 // ---------- The camera: a third of the way and slowly. Through the eyes it goes all the way with you, or the picture would lie. ----------
 function hopEye(first, rd) {
   const p = G.player, h = p.hop || 0; HOP.dipV += (-HOP.dip * 210 - HOP.dipV * 22) * Math.min(rd, 0.033); HOP.dip = clamp(HOP.dip + HOP.dipV * Math.min(rd, 0.033), -0.14, 0.05);
-  const to = p.air ? HOP.base + (h - HOP.base) * 0.33 : h; HOP.cam += (to - HOP.cam) * (1 - Math.exp(-rd * 7)); return first ? h + HOP.dip : HOP.cam + HOP.dip * 0.35;
+  const to = p.air ? HOP.base + (h - HOP.base) * 0.33 : h; HOP.cam += (to - HOP.cam) * (1 - Math.exp(-rd * 7)); return first ? h - (p.air ? 0 : HOP.lag) + HOP.dip : HOP.cam + HOP.dip * 0.35;
 }
 const hopShown = p => { HOP.lag *= Math.exp(-(R.ldt || 0) * 20); return p.hop ? p.hop - (p.air ? 0 : HOP.lag) : 0; };
 // A soft dark spot under you while you are up: it says where you will come down, also where the sun throws no shadow.
