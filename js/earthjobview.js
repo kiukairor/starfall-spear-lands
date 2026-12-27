@@ -41,7 +41,7 @@ function cowMesh() {
 }
 const ejM = new THREE.Matrix4(), ejQ = new THREE.Quaternion(), ejE = new THREE.Euler(), ejP = new THREE.Vector3(), ejS = new THREE.Vector3();
 function viewHerd(dt) {
-  const H = herdHere(), p = G.player, near = Math.hypot(H.cows[0].x - p.x / PX, H.cows[0].z - p.y / PX) < 150; if (!EJV.cows) { if (!near) return; const m = cowMesh(); if (!m) return; EJV.cows = m; R.world.add(m); } EJV.cows.visible = near; if (!near) return;
+  const H = herdHere(), p = G.player, near = Math.hypot(H.cows[0].x - p.x / PX, H.cows[0].z - p.y / PX) < 210; if (!EJV.cows) { if (!near) return; const m = cowMesh(); if (!m) return; EJV.cows = m; R.world.add(m); } EJV.cows.visible = near; if (!near) return;
   if (!EJ.herd && !EJ.stillT) for (const c of H.cows) { c.graze = H.home0 && (c.i + Math.floor(G.time / 7)) % 3 ? 1 : 0; c.v = 0; }
   const act = EJV.cows.userData.act; H.cows.forEach((c, i) => { c.down = damp(c.down || 0, c.graze ? 1.15 : EJ.herd ? 0.12 : 0.3 + 0.2 * Math.sin(G.time * 0.3 + i * 2), 2, dt); const s = 0.94 + (i * 5 % 7) * 0.018; ejM.compose(ejP.set(c.x, 0, c.z), ejQ.setFromEuler(ejE.set(0, Math.PI / 2 - c.a, 0)), ejS.setScalar(s)); EJV.cows.setMatrixAt(i, ejM); act.setXYZW(i, c.step * 3.1, Math.min(0.42, c.v * 0.24), c.down, G.time + i * 3.7); }); EJV.cows.instanceMatrix.needsUpdate = true; act.needsUpdate = true;
   if ((EJV.puff -= dt) < 0) { EJV.puff = 0.35; const c = pick(H.cows), d = Math.hypot(c.x - p.x / PX, c.z - p.y / PX); if (d < 30) puff((c.x + Math.cos(c.a) * 1.8) * PX, (c.z + Math.sin(c.a) * 1.8) * PX, '#aeb6be', c.down > 0.8 ? 0.35 : 1.2); } // breath like smoke
