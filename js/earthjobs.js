@@ -113,7 +113,7 @@ function herdWaits() {
   const E = earthProg(); if (!E.herdAt || E.herd || E.done.e_cattle || earthJob || dawnK() > 0.5) return; const H = herdHere(); const c = H.cows[0], d = Math.hypot(G.player.x / PX - c.x, G.player.y / PX - c.z);
   if (H.back && d > 45) { EJ.still = null; return; } if (d < 7.5 && !G.kart && !G.nearPlace) G.nearPlace = { kind: 'odd', text: 'take the lantern, and lead them on', use: () => { G.nearPlace = null; jobGo('e_cattle'); } };
 }
-// Before the job they stand along both walls of their street, heads towards the bridge, and the cars go through between them. (In a block beside the way half of them stood in the houses, and the first one in the lane.)
+// Before the job they stand along both walls of their street, heads towards the bridge, the way between them free. (In a block beside the way half of them stood in the houses, and the first one in the lane.)
 const HERD_STREET = [[757, 656.4], [744, 654.05], [738.4, 653.05]], HERD_WIDE = 2.45 / 0.95; // the middle of the street, down to the bridge; how far from it they stand
 const herdStands = H => { H.lay(HERD_STREET, HERD_WIDE); for (const c of H.cows) { const k = c.i * 0.618 % 1 - 0.5, a = c.a; c.x += Math.cos(a) * k * 0.9; c.z += Math.sin(a) * k * 0.9; c.a = a + Math.sin(c.i * 2.1) * 0.3; } return H; }; // nobody stands in line
 // As long as they stand there nobody drives into it: it ends at the bridge, and a car that turned round there stood before the cows for a minute (narrowWire, js/traffic.js).
