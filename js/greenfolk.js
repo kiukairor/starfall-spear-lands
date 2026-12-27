@@ -120,6 +120,11 @@ const MOSS_PATH = [[-5.1, 0], [-4.91, 0.16], [-4.52, 0.42], [-4.13, 0.68], [-3.7
 function mossGround(lx, lz) { // how high it is there with the tail down (the measured model), or -1 beside it
   if (lz < MOSS.tail || lz > MOSS.front || Math.abs(lx) > (lz >= MOSS.back ? MOSS.wide : MOSS.tailWide) + 0.05) return -1; const P = MOSS_PATH; for (let i = 1; i < P.length; i++) if (lz <= P[i][0]) return mix(P[i - 1][1], P[i][1], (lz - P[i - 1][0]) / (P[i][0] - P[i - 1][0])) - (lz >= MOSS.back ? 0.1 * (lx / MOSS.wide) ** 2 : 0); return P[P.length - 1][1];
 }
+// One of them as they stand in the world. They step aside for the lens from the first picture on (js/look.js): when that came one picture later, each kind got its programs twice, 0.4 seconds a piece on a driver that has none of them yet.
+function gfBuild(q) {
+  const b = GF_BODY[q.kind](q); b.g.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow && q.kind !== 'drone'; if (q.kind === 'moss' || q.kind === 'drone') for (const m of [o.material].flat()) patchOccluder(m, true); } });
+  if (!GREEN_BIG.has(q.kind)) stepAside(b.g, q.kind === 'spore', (b.tall || 1.4) * q.size); return b; // as bodiesAside does for the guardians (js/company.js)
+}
 const mossSize = q => (q.kind === 'moss' ? q.size : GF_INFO.moss.size); // places on the moss-back are in units of its model; mossGround too
 const mossLocal = (q, x, z) => { const c = Math.cos(q.a), s = Math.sin(q.a), dx = (x - q.x) / mossSize(q), dz = (z - q.z) / mossSize(q); return { z: dx * c + dz * s, x: dx * s - dz * c }; };
 const mossWorld = (q, lx, lz) => { const k = mossSize(q), c = Math.cos(q.a) * k, s = Math.sin(q.a) * k; return { x: q.x + lz * c + lx * s, z: q.z + lz * s - lx * c }; };
@@ -156,7 +161,7 @@ function viewGreen(dt) {
     const far = Math.hypot(q.x - c.x, q.z - c.z), show = q.on && !G.flight && far < (q.kind === 'queen' ? 150 : q.kind === 'moss' ? (G.cine ? 150 : 78) : G.cine ? 80 : 50);
     if (!show) { if (q.body) q.body.g.visible = false; continue; }
     if (q.body && (q.body.plain && MOSSB.g || q.body.waits && q.body.waits())) { q.body.g.removeFromParent(); freeView(q.body.g); q.body = null; }
-    if (!q.body) { q.body = GF_BODY[q.kind](q); q.body.g.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow && q.kind !== 'drone'; if (q.kind === 'moss' || q.kind === 'drone') for (const m of [o.material].flat()) patchOccluder(m, true); } }); }
+    if (!q.body) q.body = gfBuild(q);
     const b = q.body, g = b.g; if (g.parent !== R.scene) R.scene.add(g); g.visible = true;
     { const lim = (q.kind === 'queen' ? 70 : q.kind === 'moss' ? 42 : 20) * (G.cine ? 1 : gfxLevel().near), cast = far < lim + (b.casts ? 3 : 0); if (b.casts !== cast) { b.casts = cast; g.traverse(o => { if (!o.isMesh) return; if (o.userData.cast0 === undefined) o.userData.cast0 = o.castShadow; o.castShadow = cast && o.userData.cast0; }); } } // no shadow from far away
     if (q.kind === 'drone' && b.u && b.u.wings) b.u.wings.visible = far < 40;

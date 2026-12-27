@@ -359,7 +359,8 @@ const ARC_FRAG = `uniform vec3 color; uniform float k, arc, flip, seed; varying 
     float al = body * band * streak;
     gl_FragColor = vec4(color * al * 0.55 + mix(color, vec3(1.0), 0.6) * edge * body * 1.25, 1.0);
   }`;
-function arcMade() {
+function arcMade() { const a = arcBuild(); R.arcs.push(a); R.scene.add(a); return a; }
+function arcBuild() {
   const arcM = new THREE.Group();
   const m = new THREE.Mesh(geo('arc-ring', () => new THREE.RingGeometry(0.3, 1, 64, 1)), new THREE.ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: ARC_FRAG,
     uniforms: { uHill: HILL_UNIFORM, color: { value: new THREE.Color() }, k: { value: 0 }, arc: { value: 2 }, flip: { value: 1 }, seed: { value: 0 } },
@@ -371,8 +372,6 @@ function arcMade() {
     new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   arcM.add(st);
   arcM.userData = { m, tilt, st };
-  R.arcs.push(arcM);
-  R.scene.add(arcM);
   return arcM;
 }
 function addArc(p, w, kind) {
@@ -455,11 +454,12 @@ function scorchTexture() {
 }
 
 // Ground warnings: the ground cracks and burns from below where the blow will land. The shader, TELL_GROUND, stands in js/mood.js.
+const tellLook = () => new THREE.ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: TELL_GROUND,
+    uniforms: { uHill: HILL_UNIFORM, k: { value: 0 }, half1: { value: 0.8 }, kind: { value: 0 }, size: { value: new THREE.Vector4() }, color: { value: new THREE.Color('#ff4a14') } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 });
 function tellMesh(i) {
   if (R.tells[i]) return R.tells[i];
-  const m = new THREE.Mesh(geo('tell-plane', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: TELL_GROUND,
-    uniforms: { uHill: HILL_UNIFORM, k: { value: 0 }, half1: { value: 0.8 }, kind: { value: 0 }, size: { value: new THREE.Vector4() }, color: { value: new THREE.Color('#ff4a14') } },
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
+  const m = new THREE.Mesh(geo('tell-plane', () => new THREE.PlaneGeometry(2, 2)), tellLook());
   m.rotation.order = 'YXZ';
   m.renderOrder = 2;
   R.scene.add(m);

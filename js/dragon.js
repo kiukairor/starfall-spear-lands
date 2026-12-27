@@ -103,14 +103,15 @@ function smokeRing(p, d, k) {
 
 // ---------- A line of fire on the ground ----------
 
+const fireLineLook = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { T: SC_TIME, front: { value: 0 }, k: { value: 1 }, uHill: HILL_UNIFORM },
+    vertexShader: HILL_GLSL + 'attribute vec3 e; varying vec3 vE; varying vec3 vW; void main() { vE = e; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillY(w.xz); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float T, front, k; varying vec3 vE, vW; ${HZ_NOISE} void main() { float x = vE.x * 30.0 + vE.z * 7.0, y = vE.y, n = n2(vec2(x, y * 2.6 - T * 4.5)) * 0.5 + n2(vec2(x * 2.6, y * 5.0 - T * 8.0)) * 0.32 + n2(vec2(x * 6.0, y * 9.0 - T * 13.0)) * 0.18, near = smoothstep(1.2, 5.0, distance(vW, cameraPosition)), lit = smoothstep(front, front - 0.06, vE.x) * smoothstep(0.0, 0.04, vE.x) * smoothstep(1.0, 0.96, vE.x);
+      float a = smoothstep(y * 0.95 + 0.12, y * 0.95 + 0.36, n) * (0.35 + 0.65 * near) * k * lit; vec3 c = mix(vec3(0.9, 0.12, 0.01), vec3(1.0, 0.46, 0.08), smoothstep(0.35, 0.9, a * (1.2 - y))); gl_FragColor = vec4(c * a * (0.7 - y * 0.3), 1.0); }` });
 function fireLine(x, z, dx, dz, len) {
   endFireLine(); const N = 44, pos = [], e = [], idx = []; // three ragged curtains, one behind the other
   for (let r = 0; r < 3; r++) for (let i = 0; i <= N; i++) { const s = i / N, o = (r - 1) * 0.55 + Math.sin(i * 1.7 + r * 2) * 0.12, X = x + dx * (s - 0.5) * len - dz * o, Z = z + dz * (s - 0.5) * len + dx * o; pos.push(X, 0, Z, X, 3.1 - Math.abs(r - 1) * 0.7, Z); e.push(s, 0, r, s, 1, r); if (i < N) { const q = (r * (N + 1) + i) * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('e', new THREE.Float32BufferAttribute(e, 3)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { T: SC_TIME, front: { value: 0 }, k: { value: 1 }, uHill: HILL_UNIFORM },
-    vertexShader: HILL_GLSL + 'attribute vec3 e; varying vec3 vE; varying vec3 vW; void main() { vE = e; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillY(w.xz); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float T, front, k; varying vec3 vE, vW; ${HZ_NOISE} void main() { float x = vE.x * 30.0 + vE.z * 7.0, y = vE.y, n = n2(vec2(x, y * 2.6 - T * 4.5)) * 0.5 + n2(vec2(x * 2.6, y * 5.0 - T * 8.0)) * 0.32 + n2(vec2(x * 6.0, y * 9.0 - T * 13.0)) * 0.18, near = smoothstep(1.2, 5.0, distance(vW, cameraPosition)), lit = smoothstep(front, front - 0.06, vE.x) * smoothstep(0.0, 0.04, vE.x) * smoothstep(1.0, 0.96, vE.x);
-      float a = smoothstep(y * 0.95 + 0.12, y * 0.95 + 0.36, n) * (0.35 + 0.65 * near) * k * lit; vec3 c = mix(vec3(0.9, 0.12, 0.01), vec3(1.0, 0.46, 0.08), smoothstep(0.35, 0.9, a * (1.2 - y))); gl_FragColor = vec4(c * a * (0.7 - y * 0.3), 1.0); }` })); m.frustumCulled = false; m.material.userData.glow = true; R.scene.add(m);
+  const m = new THREE.Mesh(g, fireLineLook()); m.frustumCulled = false; m.material.userData.glow = true; R.scene.add(m);
   DG.line = { m, x, z, dx, dz, len, t: 0, front: 0, hit: new Set() }; return DG.line;
 }
 function endFireLine() { if (DG.line) { R.scene.remove(DG.line.m); DG.line.m.geometry.dispose(); DG.line.m.material.dispose(); DG.line = null; } }
