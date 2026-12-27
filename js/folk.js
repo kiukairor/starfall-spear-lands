@@ -429,12 +429,12 @@ function folkWorn(base, o, figure) { // what somebody wears, and the shape of fa
 // Whoever does not ask gets everything at once, as ever.
 function folkAhead(o) {
   if (READY.on && !READY.open || typeof EWAKE === 'object' && EWAKE.dark) return true; // behind a cover and in the dark of a film nobody sees a stop: all at once
-  const figure = HUMANS.ready && humanFigure(o), base = figure && HUMANS.bases[figure]; if (!base || !base.folk) return true; const { fit, faces } = folkWorn(base, o, figure), key = folkKey(base, fit, faces); if (FOLK.cuts.has(key)) return true;
-  const t = performance.now(); let B = FOLK.begun; if (B && (B.key !== key || B.base !== base)) { if (t - B.at < 500) return false; B = null; } if (!B) B = FOLK.begun = { key, base, work: folkCutSteps(base, fit, faces, key), at: t, gap: 0 };
-  const gap = t - B.at, most = clamp(Math.min(gap, B.gap) / 6, 3, 16); B.gap = gap; let r; do r = B.work.next(); while (!r.done && performance.now() - t < most); B.at = performance.now(); if (r.done) FOLK.begun = null; return r.done; // a sixth of the picture, the shorter of the last two: a slow machine must not wait for its people for ever, and after one long picture there comes no second
+  return folkSome(o);
 }
-function folkSew(o) { // all of it now, for somebody who comes in a moment (js/crowdview.js, crowdIdle)
-  const figure = HUMANS.ready && humanFigure(o), base = figure && HUMANS.bases[figure]; if (!base || !base.folk) return; const { fit, faces } = folkWorn(base, o, figure); folkCut(base, fit, faces);
+function folkSome(o, ms) { // ms: so much of it now, also behind a cover (js/crowdview.js, crowdIdle); 0: only the question whether they are ready
+  const figure = HUMANS.ready && humanFigure(o), base = figure && HUMANS.bases[figure]; if (!base || !base.folk) return true; const { fit, faces } = folkWorn(base, o, figure), key = folkKey(base, fit, faces); if (FOLK.cuts.has(key)) return true; if (ms === 0) return false;
+  const t = performance.now(); let B = FOLK.begun; if (B && (B.key !== key || B.base !== base)) { if (t - B.at < 500) return false; B = null; } if (!B) B = FOLK.begun = { key, base, work: folkCutSteps(base, fit, faces, key), at: t, gap: 0 };
+  const gap = t - B.at, most = ms || clamp(Math.min(gap, B.gap) / 6, 3, 16); B.gap = gap; let r; do r = B.work.next(); while (!r.done && performance.now() - t < most); B.at = performance.now(); if (r.done) FOLK.begun = null; return r.done; // a sixth of the picture, the shorter of the last two: a slow machine must not wait for its people for ever, and after one long picture there comes no second
 }
 function dressFolk(base, root, o, figure) {
   let main = null; root.traverse(q => { if (q.isSkinnedMesh) main = q; });
