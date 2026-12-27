@@ -85,7 +85,7 @@ const harrowWreck = () => G.planet && G.planet.id === 'haven' && !G.title && G.p
 const HARROW_READY = () => ['harrow_hull', 'harrow_thigh', 'harrow_shin'].every(n => SCULPTS[n]);
 const HARROW_GRAVE = { x: 196, z: 96, y: 7, yaw: 2.5, tilt: [0.12, 0.5] };
 
-function summonHarrow() { if (!R.harrow || R.harrow.world !== R.world) { R.harrow = buildHarrow(); R.harrow.world = R.world; R.world.add(R.harrow.g); } return R.harrow; }
+function summonHarrow() { if (!R.harrow || R.harrow.world !== R.world) { R.harrow = OPENER.harrow && OPENER.world === R.world ? OPENER.harrow : buildHarrow(); OPENER.harrow = null; /* the first time of all it was built ahead (js/ahead.js) */ R.harrow.world = R.world; R.world.add(R.harrow.g); } return R.harrow; }
 function patrolHarrow(H, at = 0, r = 205) { // round the edge of the land, at the pace of weather
   const W = WORLD.width / PX / 2; H.mode = 'walk'; H.speed = 5.2; H.R = r; if (at === null) { H.ring = Math.atan2(H.pos.z - W, H.pos.x - W); H.R = Math.max(190, Math.hypot(H.pos.x - W, H.pos.z - W)); return; }
   H.ring = at; standHarrow(H, W + Math.cos(at) * r, W + Math.sin(at) * r, 0); H.yaw = Math.atan2(-Math.sin(at), Math.cos(at));
