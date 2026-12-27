@@ -31,7 +31,7 @@ STRANDED.folk = {
       bakery: () => { const b = homeBaker(); return b ? { x: b.x, z: b.z, a: b.a - 1.25 } : strandSpot('bakery', 389, 461, 0.05); } },
     look: { figure: 'man', face: 'e', body: 'slim', skin: '#ab7853', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#3f5568', pants: '#b9b0a0', headgear: 'cap', headgearColor: '#2f3136', shoes: 'sneakers', shoeColor: '#6d3a33', with: ['unbelted'], temper: 'plain' } },
   bakary: { does: 'wait', lines: ['R014', 'R015'], passing: 1, // the relief driver
-    where: () => (strandHome('e_bus') ? 'beside' : 'stop'), places: { stop: () => strandSpot('bakary', 447, 460.6, -1.1), beside: () => strandSpot('bakary_b', 439.6, 465.6, -0.6) },
+    where: () => (strandHome('e_bus') ? 'beside' : 'stop'), places: { stop: () => strandSpot('bakary', 445.7, 459.4, -1.1), beside: () => strandSpot('bakary_b', 439.2, 464.1, -0.6) },
     look: { figure: 'man', face: 'b', body: 'strong', skin: '#4f3222', hair: 'crop', hairColor: '#55504a', beard: 'short', suit: 'jacket', outfit: '#2b3443', pants: '#23262c', headgear: 'none', shoes: 'boots', with: ['unbelted', 'glasses'], temper: 'plain', old: true } },
   lurdes: { does: 'sit', lines: ['R011'], passing: 1, // forty years a gilder of plates
     where: () => 'court', places: { court: () => courtSeat(-1) },

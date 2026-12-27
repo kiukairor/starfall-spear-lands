@@ -62,7 +62,7 @@ class HerdRules {
   scatter(n, green) { let k = 0; for (const c of this.cows) if (k < n && !c.stray && c.i > 0) { if ((c.i + (this.t | 0)) % 3) continue; c.stray = 1; c.eat = 9 + c.i % 4 * 2; const g = green ? green(c) : [c.x + 4, c.z]; c.gx = g[0]; c.gz = g[1]; k++; } if (k) this.ev.push('stray'); return k; }
   // the last sixteen metres of the way, for the save; and the herd laid out along them again
   tail() { return [16, 12, 8, 4, 0].map(d => this.at(this.head - d).slice(0, 2).map(v => Math.round(v * 100) / 100)); }
-  lay(P) { let l = 0; this.trail = P.map((q, i) => { if (i) l += Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1]); return [q[0], q[1], l]; }); this.a0 = Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) || 0; this.head = this.len = l; for (const c of this.cows) { const q = this.at(l - Math.floor(c.i / 2) * HERD.row); c.x = q[0] - Math.sin(q[2]) * c.side; c.z = q[1] + Math.cos(q[2]) * c.side; if (this.land(c.x, c.z) > -0.5) { c.x = q[0]; c.z = q[1]; } c.a = q[2]; } return this; }
+  lay(P, wide = 1) { let l = 0; this.trail = P.map((q, i) => { if (i) l += Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1]); return [q[0], q[1], l]; }); this.a0 = Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) || 0; this.head = this.len = l; for (const c of this.cows) { const q = this.at(l - Math.floor(c.i / 2) * HERD.row); c.x = q[0] - Math.sin(q[2]) * c.side * wide; c.z = q[1] + Math.cos(q[2]) * c.side * wide; if (this.land(c.x, c.z) > -0.5) { c.x = q[0]; c.z = q[1]; } c.a = q[2]; } return this; }
   // you put the lantern away, and came back: they stand where they stood, and the way begins there
   again(lx, lz) { const T = this.trail, q = this.at(this.head), e = Math.hypot(lx - q[0], lz - q[1]); while (T.length > 1 && T[T.length - 1][2] > this.head) T.pop(); T.push([q[0], q[1], this.head], [lx, lz, this.head + e]); this.len = this.head + e; this.wait = this.come = false; this.run = this.stop = this.v = 0; }
   // the light: where it is, how fast it goes
@@ -90,7 +90,7 @@ const moo = (k, x, z) => { if (!AUDIO.ctx || !NATURE.out) return; const p = G.pl
 const REFUGES = [[682, 632.6], [701.5, 640], [721, 647.4]];
 Object.assign(jobs.e_cattle, {
   begin() { // from the start, or from where you left them
-    const q = earthPlaces().cattle, g = earthPlaces().oldbridge, a = Math.atan2(g.z - q.z, g.x - q.x), S = earthProg().herdAt, H = EJ.herd = S ? herdHere() : new HerdRules(q.x, q.z, a, landD); H.soft = softOf('e_cattle'); H.gap = HERD.gap * (1 + H.soft * 2); H.back = false; H.seen = H.seen || {}; H.garden = earthPlaces().lawn; EJ.still = null; if (S) { H.said = 1; H.fetch = true; } }, reach: 46,
+    const q = earthPlaces().cattle, g = earthPlaces().oldbridge, a = Math.atan2(g.z - q.z, g.x - q.x), S = earthProg().herdAt, H = EJ.herd = S ? herdHere() : herdStands(new HerdRules(q.x, q.z, a, landD)); H.soft = softOf('e_cattle'); H.gap = HERD.gap * (1 + H.soft * 2); H.back = false; H.seen = H.seen || {}; H.garden = earthPlaces().lawn; EJ.still = null; if (S) { H.said = 1; H.fetch = true; } }, reach: 46,
   anchor() { const H = EJ.herd; return H ? H.fetch ? null : H.cows[0] : earthSpot('cattle'); }, way() { const H = EJ.herd; return H && H.fetch ? { x: H.cows[0].x, z: H.cows[0].z } : earthPlaces().lawn; }, free: () => true,
   left: 'They stay where they are and graze. Come back with the light.',
   step(dt) {
@@ -113,12 +113,19 @@ function herdWaits() {
   const E = earthProg(); if (!E.herdAt || E.herd || E.done.e_cattle || earthJob || dawnK() > 0.5) return; const H = herdHere(); const c = H.cows[0], d = Math.hypot(G.player.x / PX - c.x, G.player.y / PX - c.z);
   if (H.back && d > 45) { EJ.still = null; return; } if (d < 7.5 && !G.kart && !G.nearPlace) G.nearPlace = { kind: 'odd', text: 'take the lantern, and lead them on', use: () => { G.nearPlace = null; jobGo('e_cattle'); } };
 }
+// Before the job they stand along both walls of their street, heads towards the bridge, and the cars go through between them. (In a block beside the way half of them stood in the houses, and the first one in the lane.)
+const HERD_STREET = [[757, 656.4], [744, 654.05], [738.4, 653.05]], HERD_WIDE = 2.45 / 0.95; // the middle of the street, down to the bridge; how far from it they stand
+const herdStands = H => { H.lay(HERD_STREET, HERD_WIDE); for (const c of H.cows) { const k = c.i * 0.618 % 1 - 0.5, a = c.a; c.x += Math.cos(a) * k * 0.9; c.z += Math.sin(a) * k * 0.9; c.a = a + Math.sin(c.i * 2.1) * 0.3; } return H; }; // nobody stands in line
+// As long as they stand there nobody drives into it: it ends at the bridge, and a car that turned round there stood before the cows for a minute (narrowWire, js/traffic.js).
+const herdShut = l => { if (herdShut.of !== earthLanes()) { herdShut.of = earthLanes(); const [x, z] = HERD_STREET[2], at = (P, i) => Math.hypot(P[i] - x, P[i + 1] - z) < 9; herdShut.ids = new Set(earthLanes().list.filter(o => at(o.pts, 0) || at(o.pts, o.pts.length - 2)).map(o => o.id)); } const E = earthProg(); return herdShut.ids.has(l.id) && !E.done.e_cattle && !E.herd && dawnK() < 0.5; };
 // The herd that stands about: in its steep street before the job, on the lawn under the cathedral after it. Slow, warm, and in nobody's way.
 function herdHere() {
   if (EJ.herd) return EJ.herd; const E = earthProg(), home = E.done.e_cattle || E.herd, S = !home && E.herdAt, q = earthPlaces()[home ? 'lawn' : 'cattle'], g = earthPlaces().oldbridge; if (EJ.still && EJ.still.home0 === !!home) return EJ.still;
-  const H = EJ.grazing && home ? EJ.grazing : new HerdRules(q.x + (home ? 0 : 3), q.z, home ? 0.4 : Math.atan2(g.z - q.z, g.x - q.x), landD); if (home && H !== EJ.grazing) H.cows.forEach(c => { const a = c.i * 2.4, r = 1.8 + (c.i % 5) * 1.15; c.x = q.x + Math.cos(a) * r; c.z = q.z + Math.sin(a) * r; c.a = a * 1.7; }); if (home) H.home = [q.x, q.z]; else if (S) H.lay(S); H.home0 = !!home; EJ.still = H; return H;
+  const H = EJ.grazing && home ? EJ.grazing : new HerdRules(q.x + (home ? 0 : 3), q.z, home ? 0.4 : Math.atan2(g.z - q.z, g.x - q.x), landD); if (home && H !== EJ.grazing) H.cows.forEach(c => { const a = c.i * 2.4, r = 1.8 + (c.i % 5) * 1.15; c.x = q.x + Math.cos(a) * r; c.z = q.z + Math.sin(a) * r; c.a = a * 1.7; }); if (home) H.home = [q.x, q.z]; else if (S) H.lay(S); else herdStands(H); H.home0 = !!home; EJ.still = H; return H;
 }
 CROWD.fixed.push(() => { const H = herdHere(), L = []; for (const c of H.cows) L.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v, id: 'cow' + c.i }); return L; });
+// As long as they stand, whoever comes along passes them in the middle of the road, where no car drives, and nobody crosses over between them.
+{ const was = crowdCars; crowdCars = function () { const H = EJ.herd ? null : herdHere(); if (H && Math.hypot(H.cows[0].x - CROWD.hx, H.cows[0].z - CROWD.hz) < 90) for (const w of CROWD.list) if ((w.mode === 'walk' || w.mode === 'cross') && H.cows.some(c => Math.hypot(c.x - w.x, c.z - w.z) < 5.5)) { w.mode = 'walk'; w.pass = 2; } return was(); }; }
 
 // ---------- The match on the roof: two all, one minute, and then the next goal ----------
 // Five against five in a cage of wire on two wet roofs. The ball skids on the water and dies in the puddle on the centre spot.
