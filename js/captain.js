@@ -140,7 +140,7 @@ const captainFlights = () => SPACE_STORY.map(e => [e.title, () => captainFlight(
 
 const CAPTAIN_TABS = [['worlds', 'Worlds'], ['story', 'Story, step by step'], ['boss', 'Bosses'], ['films', 'Films'], ['flights', 'Flights'], ['end', 'The ending'], ['extras', 'Extras']];
 function captainList() {
-  if (CAP.tab === 'worlds') return [...PLANETS, PLANET_BY_ID.earth].map(p => [worldTitle(p.id), () => captainArrive(p.id), `${p.name}. ${p.desc}`]).concat([['MogeLi, where the old town shows through', captainEdge, 'The market square is one of ten places that have worn through to the past.'], ['MogeLi, four places mended', captainToday, 'The station, the market, the kiln and the meadow are closed again.']]);
+  if (CAP.tab === 'worlds') return [...PLANETS, PLANET_BY_ID.earth].map(p => [worldTitle(p.id), () => captainArrive(p.id), `${p.name}. ${p.desc}`]).concat([['MogeLi, where the old town shows through', captainEdge, 'The market square is one of the ten places that have worn thin.'], ['MogeLi, four places mended', captainToday, 'The station, the market, the kiln and the meadow are closed again.']]);
   if (CAP.tab === 'story') return storyChapters().flatMap(c => [[c.title], ...MAIN_QUEST.slice(c.first, c.last + 1).map((s, k) => [s.text, () => captainGo({ step: c.first + k })])]);
   return { boss: captainBosses(), films: CAPTAIN_FILMS, flights: captainFlights(), end: CAPTAIN_END, extras: CAPTAIN_EXTRAS }[CAP.tab].concat(R10_EXTRAS.filter(q => q.tab === CAP.tab).map(q => [q.name, q.go])).sort((a, b) => /^Speed test/.test(b[0]) - /^Speed test/.test(a[0]));
 }
