@@ -168,5 +168,8 @@ function strandSlate(f, m) { // a tablet at three per cent: a slim slate with ro
   was(L, B, most);
   for (const w of bare) if (!w.body && w.hd < 9 && !crowdBehind(w, 1)) { const F = T.filter(b => b.w && b.w.hd > 12).sort((a, b) => (a.woman === !!w.woman ? 0 : 1) - (b.woman === !!w.woman ? 0 : 1) || b.w.hd - a.w.hd), b = F[0]; if (!b) break; b.w.body = null; b.w = w; w.body = b; b.lampW = null; b.wear(w); b.bib = null; }
 }; }
-// Who stands close by has a face in the first picture: these bodies are made one in each picture, not one in half a second.
-{ const was = viewCrowd; viewCrowd = function (dt) { const Q = CV2.want; if (CV2.world === R.world && (!Q || CV2.bodies.length < Q[0] + Q[1]) && STRANDED.wait.some(w => !w.body && w.look0 !== undefined && w.hd < 9)) CV2.buildT = CV2.pickT = 0; was(dt); }; }
+// Who stands close by has a face in the first picture: these bodies are made while the cover is still closed (js/ready.js); later one in 0.15 s instead of one in half a second.
+{ const was = viewCrowd; viewCrowd = function (dt) {
+  const lacks = () => CV2.world === R.world && (!CV2.want || CV2.bodies.length < CV2.want[0] + CV2.want[1]) && STRANDED.wait.some(w => !w.body && w.look0 !== undefined && w.hd < 9);
+  if (lacks()) { if (READY.on && !READY.open) { for (let i = 0; i < 4 && lacks(); i++) { CV2.buildT = CV2.pickT = -1; was(0); } } else CV2.buildT = Math.min(CV2.buildT, 0.15); } was(dt);
+}; }
