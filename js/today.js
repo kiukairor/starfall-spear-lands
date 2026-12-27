@@ -69,9 +69,11 @@ function todayDress(w, share = townToday(w.bx, w.bz)) {
 }
 const TODAY_GAIT = { calm: [1, 0.02, 0.02, 0.008], spring: [1.12, -0.05, 0.035, 0.026], firm: [1.2, 0.05, 0.015, 0.010], cold: [1.1, 0.16, 0.012, 0.004], old: [0.72, 0.13, 0.045, 0.004] }; // how fast, how far the back bends forward, how the hips roll, how far the body lifts off
 function todayAs(w, i) { const q = TODAY_LOOKS[i]; w.pace = (w.pace0 ??= w.pace) * TODAY_GAIT[q.gait][0]; w.down = Math.min(w.down, 0.35); w.lk = i; w.woman = q.figure === 'woman'; w.tall = q.tall; w.coatHex = q.ways[w.way][0]; }
-// A street that has just been mended does not change under your eyes: whoever cannot be seen comes round the corner as somebody else.
+// While the light runs through a street, whoever walks there is of today as soon as it has passed them, one after the other, as the houses beside them are. Later nobody changes under your eyes: whoever cannot be seen comes round the corner as somebody else.
 function todayTurn(dt) {
-  if ((TODAY.turnT -= dt) > 0) return; TODAY.turnT = 0.25; const L = CROWD.list; for (let i = 0; i < 8 && L.length; i++) { const w = L[(TODAY.i = ((TODAY.i || 0) + 1) % L.length)]; if (w.body || w.ownModel || w.wait !== undefined || (w.hd ?? 99) < 30) continue; const s = townToday(w.bx, w.bz); if ((w.chance < s) !== !!w.now && crowdHidden(w.x, w.z)) todayDress(w, s); }
+  if ((TODAY.turnT -= dt) > 0) return; TODAY.turnT = 0.25; const L = CROWD.list, run = typeof EHOME === 'object' && EHOME.run;
+  if (run) for (const w of L) { if (w.now || w.ownModel || w.cage || w.wait !== undefined || Math.hypot(w.x - run.x, w.z - run.z) > run.r || homePart(w.x, w.z) !== run.n) continue; w.bx = w.x; w.bz = w.z; if (w.body) { w.body.w = null; w.body = null; } todayDress(w, 1); if ((w.hd ?? 99) < 30) break; }
+  for (let i = 0; i < 8 && L.length; i++) { const w = L[(TODAY.i = ((TODAY.i || 0) + 1) % L.length)]; if (w.body || w.ownModel || w.wait !== undefined || (w.hd ?? 99) < 30) continue; const s = townToday(w.bx, w.bz); if ((w.chance < s) !== !!w.now && crowdHidden(w.x, w.z)) todayDress(w, s); }
 }
 
 // ---------- A body ----------
