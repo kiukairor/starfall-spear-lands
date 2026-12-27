@@ -27,7 +27,7 @@ STRANDED.folk = {
     places: { shelter: () => shelterSpot(557.6, 400.4, 0.7, -0.3), market: () => strandSpot('awa_m', 428.6, 398.4, -0.1), kitchen: () => strandSpot('awa_k', 451.2, 565.8, -1.7) },
     look: { figure: 'woman', face: 'b', skin: '#4a2f20', hair: 'braids', hairColor: '#14100d', suit: 'puffer', outfit: '#6b6660', second: '#3a4048', pants: '#5a625d', headgear: 'none', shoes: 'sneakers', shoeColor: '#b9b4a6', with: ['tote', 'unbelted'], trim: '#8d8371', temper: 'tired', mark: false } },
   yanis: { does: 'pace', lines: ['R007', 'R008'], passing: 1,
-    where: () => (strandHome('e_bus') ? 'bakery' : 'edge'), places: { edge: () => strandSpot('yanis_e', 414.4, 397.4, 0.05),
+    where: () => (strandHome('e_bus') ? 'bakery' : 'edge'), places: { edge: () => strandSpot('yanis_e', 434.5, 397.5, 0.05), // on our side of the edge, on the pavement: cars pass on the other side of the kerb
       bakery: () => { const b = homeBaker(); return b ? { x: b.x, z: b.z, a: b.a - 1.25 } : strandSpot('bakery', 389, 461, 0.05); } },
     look: { figure: 'man', face: 'e', body: 'slim', skin: '#ab7853', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#3f5568', pants: '#b9b0a0', headgear: 'cap', headgearColor: '#2f3136', shoes: 'sneakers', shoeColor: '#6d3a33', with: ['unbelted'], temper: 'plain' } },
   bakary: { does: 'wait', lines: ['R014', 'R015'], passing: 1, // the relief driver
