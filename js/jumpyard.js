@@ -132,3 +132,19 @@ function floorStep(dt) { // from jumpStep
   if (F.lit === 6 && fresh) { chord([262, 349, 466, 698], 0.09, 0.5); for (const q of F.stones) q.k = 1.6; if (!G.prog.floor) { G.prog.floor = 1; G.prog.gold += 250; if (G.prog.potions < ECONOMY.maxPotions) G.prog.potions++; toast('The box on the middle stone springs open: 250 credits and a medkit.', '#ffc98a', 6000); sfx('pickup'); saveGame(); } else toast('All six. The stones ring.', '#ffc98a', 3000); F.done = true; }
 }
 function floorOut(burnt) { const F = FLOOR; if (challenge() === CHALLENGE.gentle && !F.done) return; /* on Stargazer what glows goes on glowing */ F.lit = 0; F.on = -1; F.done = false; for (const s of F.stones) s.lit = false; if (burnt && canPlay()) tone('sine', 196, 131, 0.35, 0.06); }
+
+// ---------- Who comes from an older version, or begins on another world ----------
+// The first quiet walk with a hero who has never jumped: one line, once. In the first chapter the wall on Haven says it, at a place where one can try it.
+const HOPTELL = { t: 0 };
+function hopTell(dt) {
+  const p = G.player; if (G.prog.hops || G.prologue || G.lessons && G.lessons.jump || G.prog.story.step <= STEP_AT.h_ruins || G.combatT > 0) { HOPTELL.t = 0; return; }
+  if (dist(p.x, p.y, HOPTELL.x || 0, HOPTELL.y || 0) > 2 && jumpRefused() === '') HOPTELL.t += dt; HOPTELL.x = p.x; HOPTELL.y = p.y;
+  if (HOPTELL.t > 3 && $('lesson').classList.contains('hidden')) lesson('jump', `${K(jumpKey())} to jump \u00b7 hold it longer to jump higher`, 7);
+}
+
+// ---------- The Captain's list ----------
+R10_EXTRAS.push(
+  { tab: 'extras', name: 'Jumping: the low wall and the hen on Haven', go: () => captainGo({ step: STEP_AT.h_ruins, film: () => { captainAt(27.8, 97.8, 0.5); const p = G.player, [x, z] = yardAt(FWALL.low); p.angle = R.cam.yaw = Math.atan2(z * PX - p.y, x * PX - p.x); R.cam.ready = false; } }) },
+  { tab: 'extras', name: 'Jumping: the floor is lava, on Pyra', go: () => captainGo({ step: STEP_AT.p_camp, film: () => captainAt(FLOOR.x, FLOOR.z, 5.6) }) },
+  { tab: 'extras', name: 'Jumping: over the waves of the Scrap Titan', go: () => captainGo({ step: STEP_AT.h_titan }) },
+);

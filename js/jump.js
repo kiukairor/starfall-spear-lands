@@ -65,7 +65,7 @@ function jumpUp(p) {
 }
 function jumpStep(dt) { // up and down. Before the hero's own step (updatePlayer).
   const p = G.player; HOP.dt = dt; if (HOP.world !== R.world) { const buf = HOP.buf; HOP.world = R.world; jumpReset(p); HOP.buf = buf; } if (CV.fly || G.kart) { if (p.air || p.hop) jumpReset(p); return; }
-  yardStep(dt); floorStep(dt); HOP.t += dt; HOP.land += dt; HOP.left += dt; HOP.soft = Math.max(0, HOP.soft - dt); HOP.rest = Math.max(0, HOP.rest - dt); HOP.loud = Math.max(0, HOP.loud - dt);
+  yardStep(dt); floorStep(dt); hopTell(dt); HOP.t += dt; HOP.land += dt; HOP.left += dt; HOP.soft = Math.max(0, HOP.soft - dt); HOP.rest = Math.max(0, HOP.rest - dt); HOP.loud = Math.max(0, HOP.loud - dt);
   const rolling = p.dashT > 0; if (HOP.buf > 0) { const can = !p.air ? !rolling && HOP.rest <= 0 : HOP.left < JUMP.grace; if (can && jumpRefused() === '') jumpUp(p); else if (!rolling && HOP.rest <= 0) HOP.buf -= dt; }
   if (!p.air) { // standing on something: up and down with it, and off its edge
     if (!(p.hop > 0) && !HOP.on) return; const top = jumpSupport(p); if (top < p.hop - JUMP.step) { p.air = true; p.hopV = 0; HOP.t = 1; HOP.left = 0; HOP.base = p.hop; HOP.soft = 0.4; HOP.slam = 0; } else { p.hop += (top - p.hop) * (1 - Math.exp(-dt * 16)); if (!top && p.hop < 0.02) p.hop = 0; HOP.base = p.hop; return; }
