@@ -70,7 +70,7 @@ function stopBoss(e, secs) { // it forgets what it was doing
 // One tenth left: they hold it down, and the last blow is yours.
 function holdDown(e, who) {
   if (e.held && G.time < e.held) return; e.held = G.time + 12; e.brokenT = 4.5; stopBoss(e, 4.5); FR.order = null;
-  slowMotion(0.7, 0.3); shakeCamera(14); sfx('impact', 0.7); shockwave(e.x, e.y, 0.9); cueNow(e, K(' '));
+  slowMotion(0.7, 0.3); shakeCamera(14); sfx('impact', 0.7); shockwave(e.x, e.y, 0.9); cueNow(e, strikeCue());
   FR.net = { e, t: 4.5 }; if (kilnAge() === 3) dragonLands(e);
   if (!e.heldOnce) { e.heldOnce = true; Voice.stop(); Voice.tell(...FR_LINES.hold); }
 }

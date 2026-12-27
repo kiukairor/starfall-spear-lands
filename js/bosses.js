@@ -44,7 +44,7 @@ const SIGNATURES = {
   breath: { tell: (e, a, T) => G.telegraphs.push({ kind: 'fan', owner: e, x: e.x, y: e.y, a, r: 520, half: 1.0, t: T, max: T }),
     go(e, a) { const s = Math.random() < 0.5 ? 1 : -1; beam(e, a - s, s * (e.enraged ? 1.5 : 1.2), 1.7, { color: '#ffb84a', wide: 24, h: bodyHeight(e) * 0.62, off: e.r * 0.8, face: true, fire: true }); sfx('roar', 0.8); } },
   stomp: { tell: (e, a, T) => G.telegraphs.push({ kind: 'nova', owner: e, x: e.x, y: e.y, r: e.r + 60, t: T, max: T }),
-    go(e) { const c = e.type.id === 'frost_colossus' ? '#9fe6ff' : e.type.id === 'admiral_voss' ? '#ff5a4a' : '#ffa04a', n = e.type.id === 'admiral_voss' ? 3 : e.enraged ? 2 : 1; for (let i = 0; i < n; i++) wave(e, e.x, e.y, 520, 330, c, i * 0.55); shockwave(e.x, e.y, 1); shakeCamera(20); scorch(e.x, e.y, 80); sfx('boom'); sfx('thump'); lesson('wave', 'Roll through the shockwave', 3.5); } },
+    go(e) { const c = e.type.id === 'frost_colossus' ? '#9fe6ff' : e.type.id === 'admiral_voss' ? '#ff5a4a' : '#ffa04a', n = e.type.id === 'admiral_voss' ? 3 : e.enraged ? 2 : 1; for (let i = 0; i < n; i++) wave(e, e.x, e.y, 520, 330, c, i * 0.55); shockwave(e.x, e.y, 1); shakeCamera(20); scorch(e.x, e.y, 80); sfx('boom'); sfx('thump'); lesson('wave', `Jump over the wave: ${K(jumpKey())}`, 3.5); } },
   // Frost Colossus: rows of ice break out of the ground and race towards you.
   glacier: { tell: (e, a, T) => { for (const o of [-0.5, 0, 0.5]) G.telegraphs.push({ kind: 'lane', owner: e, x: e.x, y: e.y, a: a + o, len: 520, wide: 74, t: T, max: T }); },
     go(e, a) { const rows = e.enraged ? [-0.75, -0.37, 0, 0.37, 0.75] : [-0.5, 0, 0.5]; for (const o of rows) for (let i = 0; i < 9; i++) erupt(e, e.x + Math.cos(a + o) * (e.r + 36 + i * 52), e.y + Math.sin(a + o) * (e.r + 36 + i * 52), 34 + i * 1.5, 0.1 + i * 0.075, { look: 'ice', k: 0.8, quiet: true }); shakeCamera(16); sfx('impact', 0.6); } },
@@ -111,15 +111,15 @@ function updateHazards(dt) {
     const live = h.t < h.life && !h.fading, d = dist(h.x ?? 0, h.y ?? 0, p.x, p.y);
     if (h.kind === 'wave') {
       const was = h.r; h.r += h.speed * dt;
-      if (!h.hit && d > was - 14 && d < h.r + 14 && live) { h.hit = true; bossHurt(h.e, h.x, h.y, 0.75); }
+      if (!h.hit && d > was - 14 && d < h.r + 14 && live && !hopWave(p)) { h.hit = true; bossHurt(h.e, h.x, h.y, 0.75); }
     } else if (h.kind === 'pool') {
       p.poolT = (p.poolT || 0);
-      if (live && h.t > 0.25 && d < h.r * 0.86 && p.dashT <= 0 && G.time > p.poolT) { p.poolT = G.time + 0.65; hurtPlayer(Math.max(3, Math.round(h.e.damage * 0.3)), h.x, h.y); }
+      if (live && h.t > 0.25 && d < h.r * 0.86 && p.dashT <= 0 && !hopClear(p, JUMP.pool) && G.time > p.poolT) { p.poolT = G.time + 0.65; hurtPlayer(Math.max(3, Math.round(h.e.damage * 0.3)), h.x, h.y); }
     } else if (h.kind === 'beam') {
       h.a += h.w * dt * (h.warn && h.t < h.warn ? 0.4 : 1);
       if (h.face) h.e.face = h.a;
       const cx = h.cx ?? h.e.x, cy = h.cy ?? h.e.y, dx = p.x - cx, dy = p.y - cy, al = dx * Math.cos(h.a) + dy * Math.sin(h.a), ac = Math.abs(-dx * Math.sin(h.a) + dy * Math.cos(h.a));
-      if (live && h.t > h.warn && al > (h.off || 0) && al < h.len && ac < h.wide + p.r * 0.7 && G.time > (h.next || 0)) { h.next = G.time + 0.7; bossHurt(h.e, cx, cy, h.k); }
+      if (live && h.t > h.warn && al > (h.off || 0) && al < h.len && ac < h.wide + p.r * 0.7 && G.time > (h.next || 0) && !(h.h <= 0.8 && hopClear(p, JUMP.beam))) { h.next = G.time + 0.7; bossHurt(h.e, cx, cy, h.k); }
       if (h.fire && Math.random() < 0.5) { const q = rand(60, h.len * 0.9); sparks(cx + Math.cos(h.a) * q, cy + Math.sin(h.a) * q, h.color, 3, 0.3, 0, 0, 0.7); if (Math.random() < 0.12) scorch(cx + Math.cos(h.a) * q, cy + Math.sin(h.a) * q, 34); }
     } else if (h.kind === 'ring') {
       const want = mix(h.from, h.to, clamp(h.t / 50, 0, 1)); h.r = h.t < 1.2 ? mix(h.from + 260, h.from, easeIO(h.t / 1.2)) : want;

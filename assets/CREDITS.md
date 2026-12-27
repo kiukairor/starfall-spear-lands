@@ -37,7 +37,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Voices of the choir and the lone voice (`assets/orchestra11.js`): single notes of many singers, cut, tuned and put together as a choir | Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo: VocalSet, zenodo.org/records/1193957 | CC BY 4.0 (changed) |
 | Stone of Earth (`assets/earth.js`): Cobblestone Floor 08, Asphalt 02, Stone Pavers, Dark Wooden Planks, Worn Plaster Wall, Red Brick 03, Medieval Blocks 05, Roof Slates 02; relief, brightness and height packed into one picture each | Poly Haven (polyhaven.com) | CC0 |
 | People of the rainy city on Earth (`assets/people.js`, `assets/named.js`, `assets/child.js`): heads, eyes and hands (and one pair of feet) started from "Body Male - Realistic", "Body Female - Realistic" and "Hand - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 (https://download.blender.org/demo/asset-bundles/human-base-meshes/); faces reshaped, and hair, clothes, skeletons, movements and all textures made for this game | Blender Studio | CC0 |
-| New faces, the heads of the night nurse and of the people of the town (`assets/look-face-kit.js`, `assets/look-face-awa.js`, `assets/look-face-odile.js`, `assets/look-face-marius.js`, `assets/look-face-tosca.js`, `assets/look-face-sana.js`, `assets/look-face-bakary.js`): form of head, eyes, mouth and teeth and the movements of the face from GNM Head v4 (Generative aNthropometric Model), Copyright Google LLC, github.com/google/GNM, read on 26 December 2026. Changed: heads of our own mixed from the statistics of many consented people (no particular person), 34 movements chosen and packed, own layout of the skin | Google LLC | Apache License 2.0 (www.apache.org/licenses/LICENSE-2.0) |
+| New faces, the heads of the night nurse and of the people of the town (`assets/look-face-kit.js`, `assets/look-face-awa.js`, `assets/look-face-odile.js`, `assets/look-face-marius.js`, `assets/look-face-tosca.js`, `assets/look-face-sana.js`, `assets/look-face-bakary.js`, `assets/look-face-colette.js`, `assets/look-face-lurdes.js`, `assets/look-face-yanis.js`, `assets/look-face-kim.js`): form of head, eyes, mouth and teeth and the movements of the face from GNM Head v4 (Generative aNthropometric Model), Copyright Google LLC, github.com/google/GNM, read on 26 December 2026. Changed: heads of our own mixed from the statistics of many consented people (no particular person), 34 movements chosen and packed, own layout of the skin | Google LLC | Apache License 2.0 (www.apache.org/licenses/LICENSE-2.0) |
 | New faces, veins in the white of the eyes: from the eye picture of "Einar Rig" (CC-BY) Blender Foundation, studio.blender.org, read on 26 December 2026. Changed: only the veins kept, colour our own; the iris is drawn for this game | Blender Foundation, Blender Studio | CC BY 4.0 (creativecommons.org/licenses/by/4.0) |
 | New faces, relief of the skin (pores, furrows, creases, marks), colour of skin and lips, iris, lashes, brows, plaits, short hair, beards, glasses, and how skin, eyes and hair answer the light (`js/look-face.js`) | made for this game | same as the game |
 | New faces, what the mouth does in the spoken lines of Earth (`assets/look-face-say.js`), and five recordings again (`assets/look-face-voice.js`) | the recordings: the same as in `voices*.js`, see there; when which sound is heard was worked out with wav2vec2-lv-60-espeak-cv-ft by Meta (huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft, Apache License 2.0, read on 26 December 2026), used as a tool and not passed on | the times: same as the game |
@@ -71,3 +71,37 @@ Everything seen there was drawn for this game with tools of our own in Blender (
 | Pacifico (https://fonts.google.com/specimen/Pacifico) | 2018 The Pacifico Project Authors | SIL Open Font Licence 1.1 |
 | Poppins (https://fonts.google.com/specimen/Poppins) | 2020 The Poppins Project Authors | SIL Open Font Licence 1.1 |
 | Space Mono (https://fonts.google.com/specimen/Space+Mono) | 2016 The Space Mono Project Authors | SIL Open Font Licence 1.1 |
+
+## New bodies and clothes (`js/look-body.js`, `assets/look-body-*.js`)
+
+| What | Source | Licence |
+| --- | --- | --- |
+| Movements (`look-body-moves.js`, `look-body-walks.js`): standing, walking, talking. Only the movements were taken, turned into directions of bones and laid onto the skeletons of this game; no bodies, faces, clothes or pictures | Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox), commit 0943055db6ec570bcef9f2c8b41c9e5467c808f9, taken on 26 December 2026 | MIT, text below |
+| Hands (`look-body-hands.js`): the hands of the film (`hands.js`, see above), with fewer points and new joints | Blender Studio, "Hand - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 | CC0 |
+| Clothes and shoes (`look-body-bakary-*.js`, `look-body-kim-jeans.js`, `look-body-sneaker.js`): own cuts, sewn and dropped by a program of our own (`tools/look1/body`), no scans, no marks | made for this game | same as the game |
+
+Licence of the Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md, read on 26 December 2026):
+
+```
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

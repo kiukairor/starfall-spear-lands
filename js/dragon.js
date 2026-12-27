@@ -170,9 +170,9 @@ function ponyTowards(tx, tz, y, speed, dt, turn, left = -1) { const d = left < 0
 // Where he cannot see the place he wants to go to, he takes the way you have walked (COMPANY.way). What holds him for two seconds, or hides him from you, brings him back to you from behind the lens.
 const DGW = { near: [], t: 0, via: null, lift: 0, held: 0, stuck: 0, near0: 1e9, gx: 0, gz: 0, lost: 0, backs: 0, path: null, rest: 0, findT: 0, fx: 0, fz: 0, over: false, go: 0, best: 0, chase: 0, side: 0, sideT: 0, slot: 0, better: 0, own: null, here: true, spotT: 0, o: { x: 0, y: 0, r: 0 }, b: { x: 0, y: 0, r: 0 }, w: [0, 0], s: [0, 0], world: null };
 const DGW_LOW = { rock: 0.64, campfire: 0.55, crate: 0.78, scrap_pile: 0.93, tombstone: 0.98 }; // metres at size 1; what is not in this list he goes round
-const dgwOver = c => { if (!c.low || !DGW_LOW[c.low[0]]) return 0; const h = DGW_LOW[c.low[0]] * c.low[1]; return h < 1.15 ? h : 0; }; // 0: too high for him
+const dgwOver = c => { if (c.top) return c.top < 1.15 ? c.top : 0; /* js/jumptops.js */ if (!c.low || !DGW_LOW[c.low[0]]) return 0; const h = DGW_LOW[c.low[0]] * c.low[1]; return h < 1.15 ? h : 0; }; // 0: too high for him
 function dgwTop(c) { // how high it really is in the picture
-  if (c.low.top === undefined) { let y = 0; const def = DECOR_DEFS[kitKind(c.low[0], c.x, c.y)] || DECOR_DEFS[c.low[0]]; for (const q of def ? def.parts : []) if (q.geometry && q.geometry.attributes.position) { if (!q.geometry.boundingBox) q.geometry.computeBoundingBox(); y = Math.max(y, q.geometry.boundingBox.max.y); } c.low.top = clamp(Math.max(y, DGW_LOW[c.low[0]]) * c.low[1], 0, 1.6); }
+  if (c.top) return c.top; if (c.low.top === undefined) { let y = 0; const def = DECOR_DEFS[kitKind(c.low[0], c.x, c.y)] || DECOR_DEFS[c.low[0]]; for (const q of def ? def.parts : []) if (q.geometry && q.geometry.attributes.position) { if (!q.geometry.boundingBox) q.geometry.computeBoundingBox(); y = Math.max(y, q.geometry.boundingBox.max.y); } c.low.top = clamp(Math.max(y, DGW_LOW[c.low[0]]) * c.low[1], 0, 1.6); }
   return c.low.top;
 }
 function dgwLook(px, pz) { // the solids round you and round him, five times a second
@@ -232,7 +232,7 @@ function dgwMove(dx, dz, dt) {
     if (dgwHit(o.x, o.y, thin * 0.6) < 2 || dgwHit(x0, z0, thin * 0.6) === 2) { DG.x = o.x; DG.z = o.y; } else got = 0;
   }
   W.held = Math.max(W.stuck - 1, got < 0.3 * L ? W.held + dt : W.held - dt * 2, 0);
-  let up = 0; for (const c of W.near) if (c.low && dgwOver(c)) { const e = Math.hypot(DG.x - c.x / PX, DG.z - c.y / PX) - c.r / PX - 0.12; if (e < 0.75) up = Math.max(up, (dgwTop(c) + 0.06) * sstep(0.75, 0, e)); } W.lift += clamp(up - W.lift, -5 * dt, 14 * dt); W.over = false;
+  let up = 0; for (const c of W.near) if ((c.low || c.top) && dgwOver(c)) { const e = Math.hypot(DG.x - c.x / PX, DG.z - c.y / PX) - c.r / PX - 0.12; if (e < 0.75) up = Math.max(up, (dgwTop(c) + 0.06) * sstep(0.75, 0, e)); } W.lift += clamp(up - W.lift, -5 * dt, 14 * dt); W.over = false;
 }
 const dgwStand = () => { if (DGW.lift > 0) { if (dgwHit(DG.x, DG.z, 0.05) === 1) DG.y = Math.max(DG.y, DGW.lift); else DGW.lift = 0; } }; // he stopped on something low: then he stands on it
 // Where he waits: beside the line of your eyes, where you see him. If something stands there: nearer, on the other side, at your side, behind you.
@@ -392,7 +392,7 @@ function lineBurns(L) { // everybody in it but you
   if (L.t > 4.4) return; const x0 = (L.x - L.dx * L.len / 2) * PX, y0 = (L.z - L.dz * L.len / 2) * PX, x1 = x0 + L.dx * L.len * L.front * PX, y1 = y0 + L.dz * L.len * L.front * PX;
   for (const e of G.enemies) if (!e.dead && e.spawnT <= 0 && !L.hit.has(e) && !friendlyBeast(e) && distToSegment(e.x, e.y, x0, y0, x1, y1) < e.r + 48) {
     L.hit.add(e); if (FR.fight) FR.fight.kiln = true; const boss = isBoss(e);
-    if (boss && e.shieldUp) { e.openT = Math.max(e.openT || 0, 4); stopBoss(e, 1.6); cueNow(e, K(' ')); shakeCamera(12); continue; } // it burns the shield off him
+    if (boss && e.shieldUp) { e.openT = Math.max(e.openT || 0, 4); stopBoss(e, 1.6); cueNow(e, strikeCue()); shakeCamera(12); continue; } // it burns the shield off him
     friendHit(e, 'kiln', boss ? FRIEND.kiln.lineBoss : e.elite ? 0.5 : FRIEND.kiln.line, { line: true, stun: boss ? 1.4 : 0, dx: L.dx, dy: L.dz, push: 180, burn: 0.1 });
     if (boss && e.type.id === 'admiral_voss' && !e.echo && !e.burnt) { e.burnt = true; Voice.stop(); Voice.tell(...FIRST_BURN); }
   }

@@ -46,7 +46,7 @@ function homeEdgeShow() { if (!HED.mesh || (HED.t = (HED.t + 1) % 15) !== 1) ret
 { const was = earthLookBuild; earthLookBuild = function (root) { was(root); homeEdgeBuild(root); homeScreenBuild(root); homeHighBuild(root); }; }
 { const was = homeStep; homeStep = function (dt) { was(dt); homeEdgeShow(); homeHighStep(); homeScreenStep(dt); homeAvenue(dt); }; }
 // When dawnK() is up, all edges are drawn as closed ones: only the line of gold is left.
-{ const was = earthSettle; earthSettle = function (quiet) { const r = was(quiet); let any = false; for (const q of EHOME.parts) if (!q.done) { q.done = any = true; q.r = 9999; } if (any) { EHOME.run = null; EHOME.queue.length = 0; homeWaves(); EARTH.lampsNew = true; } return r; }; }
+{ const was = earthSettle; earthSettle = function (quiet) { const r = was(quiet); let any = false; for (const q of EHOME.parts) if (!q.done) { q.done = any = true; q.r = 9999; } if (any) { EHOME.run = EHOME.wait = null; EHOME.queue.length = 0; homeWaves(); EARTH.lampsNew = true; } return r; }; }
 
 // ---------- The screen over the shelter ----------
 // Dark while the lamp beside it cannot manage it; then the day is on it (homeScreen, js/earthhome.js).

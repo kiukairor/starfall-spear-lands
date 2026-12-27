@@ -24,10 +24,10 @@ const STRAND_WORDS = { corner: 'the corner by the station', e_lines: 'the statio
 STRANDED.folk = {
   awa: { does: 'phone', lines: ['R002', 'R003', 'R006'], more: { market: ['R004', 'R005'], kitchen: ['R031'] }, // three places, one after the other
     where: () => (!strandMet().awa || !strandHome('corner') ? 'shelter' : strandHome('e_bus') ? 'kitchen' : 'market'),
-    places: { shelter: () => shelterSpot(557.6, 400.4, 0.7, -0.3), market: () => strandSpot('awa_m', 428.6, 398.4, -0.1), kitchen: () => strandSpot('awa_k', 451.2, 565.8, -1.7) },
+    places: { shelter: () => shelterSpot(557.6, 400.4, 0.7, -0.3), market: () => strandSpot('awa_m', 427, 407.6, -0.1), kitchen: () => strandSpot('awa_k', 451.2, 565.8, -1.7) },
     look: { figure: 'woman', face: 'b', skin: '#4a2f20', hair: 'braids', hairColor: '#14100d', suit: 'puffer', outfit: '#6b6660', second: '#3a4048', pants: '#5a625d', headgear: 'none', shoes: 'sneakers', shoeColor: '#b9b4a6', with: ['tote', 'unbelted'], trim: '#8d8371', temper: 'tired', mark: false } },
   yanis: { does: 'pace', lines: ['R007', 'R008'], passing: 1,
-    where: () => (strandHome('e_bus') ? 'bakery' : 'edge'), places: { edge: () => strandSpot('yanis_e', 434.5, 397.5, 0.05), // on our side of the edge, on the pavement: cars pass on the other side of the kerb
+    where: () => (strandHome('e_bus') ? 'bakery' : 'edge'), places: { edge: () => strandSpot('yanis_e', 414.4, 407.6, 0.05), // on the pavement at the market's edge
       bakery: () => { const b = homeBaker(); return b ? { x: b.x, z: b.z, a: b.a - 1.25 } : strandSpot('bakery', 389, 461, 0.05); } },
     look: { figure: 'man', face: 'e', body: 'slim', skin: '#ab7853', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#3f5568', pants: '#b9b0a0', headgear: 'cap', headgearColor: '#2f3136', shoes: 'sneakers', shoeColor: '#6d3a33', with: ['unbelted'], temper: 'plain' } },
   bakary: { does: 'wait', lines: ['R014', 'R015'], passing: 1, // the relief driver
@@ -114,7 +114,7 @@ function stepStranded(dt) {
   if (busy) { S.said = G.time; return; } if (G.time - S.said < 2.5) return;
   if (foot && strandLamp() && dA < 12 && !said.R074) { earthOnce('R074'); return; }
   if (!said.R020 && !EHOME.run && !S.later.length && strandMended(hx, hz)) { earthOnce('R020'); return; }
-  if (foot && !earthJob && !said.R076 && !strandLamp() && !EHOME.run && !S.later.length) { const d = homeHole(hx, hz).d; if (d > -4 && d < 9) { S.edge = (S.edge || 0) + dt; if (S.edge > 0.8) earthOnce('R076'); return; } } // the first edge one comes to: somebody says what it is, before anybody else there speaks
+  if (foot && !earthJob && !said.R076 && (!strandLamp() || Math.hypot(hx - 560, hz - 403) > 60) && !EHOME.run && !S.later.length) { const d = homeHole(hx, hz).d; if (d > -4 && d < 9) { S.edge = (S.edge || 0) + dt; if (S.edge > 0.8) earthOnce('R076'); return; } } // the first edge one comes to: somebody says what it is, before anybody else there speaks
   if (foot && !earthJob) for (const id in F) { const f = F[id]; const K = f.more ? f.more[f.key] || [] : f.passing ? f.lines : []; if (K.length && !said[K[0]] && f.key !== 'bakery' && f.key !== 'beside' && Math.hypot(f.pos.x - hx, f.pos.z - hz) < 6.5 && !(f.quiet > G.time)) { earthOnce(...(f.more ? K : [K[0]])); S.said = G.time + 5; return; } }
 }
 // One says something to the other and looks over to you; then the other way round.
