@@ -14,6 +14,7 @@ FACES.api = {
 };
 for (const k in FACE_WHO) if (FACE_WHO[k].voice) FACE_WHO[k].voice = 'assets/look-face-say.js'; // what the mouth does in every line of Earth; the recordings themselves are in voices*.js already
 FACES.body = true; if (FACES.body) FACES.who.bakary = { head: 'bakary', body: 'bakary', want: { low: 0.185, mid: 0.185, high: 0.185 } }; // the first one with a new body and new clothes (js/look-body.js) under his new head; false: he stays as he was, and nothing of it is fetched
+for (const k of ['colette', 'lurdes', 'yanis', 'kim']) FACES.who[k] = { head: k }; // in the clothes they had
 const facesUnseen = m => { const s = FACES.ball; m.getWorldPosition(s.center); s.center.y += hillAt(s.center.x, s.center.z) + 1.1; s.radius = 1.6; return !FACES.sees.intersectsSphere(s); };
 const facesSpeaks = id => TALK.who === id && TALK.k > 0 || typeof Voice === 'object' && !!Voice.now && Voice.now.who === id;
 
