@@ -180,3 +180,21 @@ function aheadOpening() { // in every picture: true while these minutes are its 
   if (READY.hold) aheadEnough(); if (G.prologue || G.paused || !G.running || READY.hold || !POST.rt || !A.begun && (OPENER.stage && !A.jobs.length || !aheadQuiet())) return true; aheadFirst(); aheadStep(); return true;
 }
 { const run = window.frame; window.frame = function (ts) { run(ts); const A = SOON; A.clock += clamp((ts || 0) - A.ts, 0, 100); A.ts = ts || 0; let first = false; try { readyCutStep(); first = aheadOpening(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead, first', e); } if (first) return; if (aheadDue()) { try { aheadPlan(); aheadStep(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead', e); } } else if (SOON.where && (G.title || !G.running)) { SOON.where = ''; aheadForget(); aheadLet(); } if (typeof DW === 'object' && DW.live && !R.picture && (G.title || !G.running || !G.planet || G.planet.id !== 'haven' || stepFrom('done') && !G.cine)) dayDrop(); }; }
+
+// ---------- The title ----------
+// While the title stands there several things can be made ready for a game that stands on Earth: 1 the clothes of the people at the landing (js/crowdview.js), 2 the new heads, 3 programs. They stand in one queue, and each picture has room for one piece of one of them:
+//   titleWork(rank, name, step)   the lower rank comes first. step(ms) does one piece, of ms milliseconds at the most, and answers 'more', or 'wait' when it has nothing to do just now (something is being unpacked, the driver is at work: then the next in the queue has this picture),
+//                                 or nothing at all when everything is done: then it is asked again only at the next title
+//   titleEarth()                  does a saved game stand on Earth, the player's own or the Captain's? Read once for each title
+// Nothing in the first two seconds, nothing for two seconds after a key or a button, nothing behind a cover, and at most four full pictures in a row are left alone.
+const TITLEQ = { L: [], n: 0, on: false, from: 0, full: 0, earth: null, quiet: 2000, most: 8, log: {} };
+function titleWork(rank, name, step) { TITLEQ.L = TITLEQ.L.filter(q => q.name !== name).concat({ rank, name, step, done: false }).sort((a, b) => a.rank - b.rank); }
+const titleEarth = () => TITLEQ.earth ??= [SAVE_KEY, CAPTAIN_KEY].some(k => { const s = loadSaveFrom(k); return !!s && s.planet === 'earth'; });
+function titlePiece(ts) { // after every picture
+  const Q = TITLEQ; if (!G.title) { Q.on = false; return; } const now = performance.now(); if (!Q.on) { Q.on = true; Q.n++; Q.earth = null; Q.from = 0; for (const q of Q.L) q.done = false; }
+  if (READY.on && !READY.open || READY.building || READY.hold || document.hidden) { Q.from = 0; return; } if (!Q.from) Q.from = now; if (now - Q.from < Q.quiet) return;
+  const spent = now - ts; if (spent > 8 && Q.full++ < 4) return; Q.full = 0; const ms = clamp(13 - spent, 4, Q.most); // what is left of a sixtieth of a second
+  for (const q of Q.L) { if (q.done) continue; let r; try { r = q.step(ms); } catch (e) { console.warn('title,', q.name, e); } if (r === 'wait') continue; if (r !== 'more') q.done = true; const l = Q.log[q.name] ||= [0, 0, 0], d = performance.now() - now; l[0]++; l[1] += d; l[2] = Math.max(l[2], d); return; } // log: pieces, milliseconds, the longest
+}
+for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (TITLEQ.on) TITLEQ.from = performance.now(); }, true); // whoever does something has the whole picture
+{ const was = frame; frame = function (ts) { was(ts); titlePiece(ts); }; }

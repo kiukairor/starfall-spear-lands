@@ -7,7 +7,7 @@
 //   earthWakeDark()   the dark begins      earthWakeStep()   once a picture; true when all is there, or after EWAKE.most ms
 // Whoever leaves the film before that (the captain's key, enter twice) gets the cover of the landing once more, as long as there is something to make, and the rest is made behind it (wakeLeft). It used to be made in the first steps of the game: up to a second in which the picture stood still.
 const EWAKE = { dark: false, world: null, steps: null, t0: 0, P: [], away: null, took: 0, most: 2400, rest: 0, log: [], early: null, made: 0, film: false, times: [] };
-function earthWake() { const E = EWAKE; E.dark = E.film = false; E.steps = E.away = E.early = null; E.P = []; E.made = 0; E.times = []; E.world = G.planet && G.planet.id === 'earth' ? R.world : null; if (E.world) { askCars(); passersLoad(); } }
+function earthWake() { const E = EWAKE; E.dark = E.film = false; E.steps = E.away = E.early = null; E.P = []; E.made = 0; E.times = []; E.world = G.planet && G.planet.id === 'earth' ? R.world : null; if (E.world) { askCars(); passersLoad(); readyThen(crowdClose); } }
 // What only the rules do (places for everybody, forms of the cars, the first bodies: a second) is done behind the cover, in the pictures in which the page only waits for the programs of the town: a step in each of them (earthWakeIdle, called by js/ready.js), so it costs little time.
 // The programs of what is made here stay in the dark. A card was measured on 25 December 2026: they take it about three seconds wherever they are begun. In the clouds the film stood still for them in full view, behind the cover the landing became that much longer.
 //   earthWakeFilm()   from the landing: a film will follow, so what is made now stays hidden (the film's end shows it)
@@ -22,7 +22,7 @@ function wakeRules(few) { // few: so many ms of looking for places in one pictur
 function earthWakeFilm() { const E = EWAKE; E.film = !!E.world && E.world === R.world && !READY.off && !(G.prog.earth && G.prog.earth.dawn); }
 // The next step. Not while the card has little to do and there is more to give to it: a long step would let it wait.
 function earthWakeIdle() {
-  const E = EWAKE; if (!E.film || E.world !== R.world || E.steps || G.cine || E.early && !E.early.length || BEGUN.todo.length && BEGUN.L.length < 6) return; if (!E.early) { if (!WALKERS.gl || !CAR3.kinds.city || !CAR3.kinds.van || !HUMANS.ready) return; E.dark = true; E.early = wakeRules(30); }
+  const E = EWAKE; if (!E.film && E.world && E.world === R.world) { crowdIdle(); return; } if (!E.film || E.world !== R.world || E.steps || G.cine || E.early && !E.early.length || BEGUN.todo.length && BEGUN.L.length < 6) return; if (!E.early) { if (!WALKERS.gl || !CAR3.kinds.city || !CAR3.kinds.van || !HUMANS.ready) return; E.dark = true; E.early = wakeRules(30); }
   const p = G.player, x = p.x, y = p.y, t = performance.now(), n = E.early.length; p.x = EARTH_STAND[0] * PX; p.y = EARTH_STAND[1] * PX; /* where the film will put you */ try { if (E.early[0]() !== 'again') E.early.shift(); } finally { p.x = x; p.y = y; } E.times.push([n, Math.round(performance.now() - t)]); /* for tests: steps left, ms */
 }
 // What else is in the world and was not seen in the film: the dragon's harness, a house far away.

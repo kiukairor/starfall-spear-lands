@@ -68,7 +68,8 @@ for (const id in STRANDED.folk) {
   if (f.street) continue; NPCS.push(f.npc); NPC_BY_ID[id] = f.npc; CHAPTER_TALK[id] = () => (strandNow() ? (id === 'awa' ? awaTalks() : strandTalks(f)) : false);
 }
 CROWD.fixed.push(() => { const L = []; if (strandNow()) for (const id in STRANDED.folk) { const f = STRANDED.folk[id], q = f.pos && f.at(); if (q) L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } return L; });
-function strandModel(f) { const m = makeHeroModel(Object.assign(defaultAvatar(), { mark: false }, f.look)), s = folkMeshOf(m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; f.mesh = s; return m; }
+const strandAv = f => Object.assign(defaultAvatar(), { mark: false }, f.look);
+function strandModel(f) { const m = makeHeroModel(strandAv(f)), s = folkMeshOf(m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; f.mesh = s; return m; }
 
 // ---------- What they say ----------
 function strandTalks(f) {
@@ -135,7 +136,7 @@ function stepWaiters(dt) {
 function viewStranded(dt) {
   if (!HUMANS.ready || !strandNow()) return; const V = R.npcViews, F = STRANDED.folk; let built = false; STRANDED.tick++;
   for (const id in F) { const f = F[id]; if (!f.pos) continue; const d = Math.hypot(f.pos.x - CROWD.hx, f.pos.z - CROWD.hz) + (Math.abs(hillAt(f.pos.x, f.pos.z) - hillAt(CROWD.hx, CROWD.hz)) > 9 ? 40 : 0) /* the court lies on the roofs */, i = V.findIndex(v => v.npc === f.npc);
-    if (i < 0 && d < 50 && !built && HANG.buildT <= 0 && STREET.pic && npcVisible(f.npc)) { built = true; HANG.buildT = 0.4; const m = strandModel(f); m.position.set(f.pos.x, 0, f.pos.z); m.rotation.y = f.pos.a; m.userData.who = id; R.world.add(m); f.m = m; f.legs = f.phone = null; V.push({ npc: f.npc, model: m }); }
+    if (i < 0 && d < 50 && !built && HANG.buildT <= 0 && STREET.pic && npcVisible(f.npc) && folkAhead(heroLook(strandAv(f)))) { built = true; HANG.buildT = 0.4; const m = strandModel(f); m.position.set(f.pos.x, 0, f.pos.z); m.rotation.y = f.pos.a; m.userData.who = id; R.world.add(m); f.m = m; f.legs = f.phone = null; V.push({ npc: f.npc, model: m }); }
     else if (i >= 0 && d > 66) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); f.m = f.mesh = null; } }
 }
 { const was = viewFolk; viewFolk = function () { was(); viewStranded(); }; }

@@ -93,7 +93,7 @@ function viewCrowd(dt) {
   passersLoad(); if (CV2.hv !== HUMANS.version) { for (const b of CV2.bodies) { R.world.remove(b.model); freeMade(b.model); if (b.w) b.w.body = null; } CV2.bodies = []; CV2.hv = HUMANS.version; }
   const most = crowdSize()[1], L = CROWD.list, B = CV2.bodies, dawn = earthNow() > 0.5;
   const [olds, news] = CV2.want || (CV2.want = [most, 0]), now = B.filter(b => b.today).length, today = now < news && (B.length - now >= olds || now * olds <= (B.length - now) * news), can = !today || STREET.pic && HUMANS.bases.man && HUMANS.bases.man.folk; if ((CV2.wantT = (CV2.wantT || 0) - dt) < 0 && WALKERS.gl) { CV2.wantT = 1; CV2.want = todayMost(most); }
-  if (B.length < olds + news && can && HUMANS.ready && !G.kart && (CV2.buildT -= dt) < 0) { CV2.buildT = today ? (G.cine || G.dialogue ? 0.15 : 0.5) : WALKERS.gl ? 0.12 : 0.35; const i = B.length % CROWD_LOOKS.length, coat = CROWD_COATS[(B.length * 5 + 1) % CROWD_COATS.length], o = CROWD_LOOKS[i], nb = today ? todayBody(now) : WALKERS.gl ? passerBody(B.length - now) : { model: makeHumanoid(Object.assign({ weapon: 'none', over: coat, seed: B.length }, o)), w: null, coat, woman: o.figure === 'woman' }; nb.model.visible = false; R.world.add(nb.model); B.push(nb); } // one at a time, on foot: nobody notices
+  if (B.length < olds + news && can && HUMANS.ready && !G.kart && (!today || todayReady(now)) & (CV2.buildT -= dt) < 0) { /* & and not &&: sewn while the pause runs */ CV2.buildT = today ? (G.cine || G.dialogue ? 0.15 : 0.5) : WALKERS.gl ? 0.12 : 0.35; const i = B.length % CROWD_LOOKS.length, coat = CROWD_COATS[(B.length * 5 + 1) % CROWD_COATS.length], o = CROWD_LOOKS[i], nb = today ? todayBody(now) : WALKERS.gl ? passerBody(B.length - now) : { model: makeHumanoid(Object.assign({ weapon: 'none', over: coat, seed: B.length }, o)), w: null, coat, woman: o.figure === 'woman' }; nb.model.visible = false; R.world.add(nb.model); B.push(nb); } // one at a time, on foot: nobody notices
   if ((CV2.pickT -= dt) < 0) { CV2.pickT = 0.2; crowdBodies(L, B, most); }
   for (const b of B) { const w = b.w; if (w && (w.gone || w.off)) { b.w = null; w.body = null; } b.model.visible = !!b.w && !crowdBehind(b.w); if (b.w) { crowdShade(b, b.w); drawBody(b, b.w, dt); lampOn(b, b.w.x, b.w.z, b.w.um >= 0, dt, b.w.id); } }
   const A = CV2.coats, U = CV2.tops, N = A.map(() => 0); let k = 0;
@@ -111,6 +111,30 @@ function crowdShade(b, w) { const on = GFX.quality === 'high' || (w.hd ?? 9) < (
 function crowdBehind(w, m = 5) { const c = R.camera, e = c && c.matrixWorld.elements; return !!e && isFinite(e[8]) && -((w.x - c.position.x) * e[8] + (w.z - c.position.z) * e[10]) < -m; }
 // On Light a body of today is dear (Card, 25 Dec): beyond 14 m whoever wears today is one of the simple shapes of js/todayfar.js, all of them in one or two calls.
 const crowdSimple = w => !!w.now && GFX.quality === 'light' && !!window.TODAY_SHAPES && (w.hd ?? 99) > (w.body ? 16 : 14);
+// Whoever is this near and has no body of their own is one of the simple shapes, and here one sees that. Where one lands without a film they get one behind the cover, before it looks around (readyThen, js/earthwake.js; at its end every step would cost it three pictures more): the three nearest in any case, the others if their clothes are ready. The rest come while one plays.
+const CROWD_CLOSE = 15, CROWD_SURE = 3, crowdBare = w => (w.hd ?? 99) < CROWD_CLOSE && !w.body && !w.ownModel && !crowdSimple(w), crowdLook = k => heroLook(todayAv(TODAY_LOOKS[k]));
+function crowdClose() {
+  const V = CV2; if (EWAKE.film || G.kart || EWAKE.world !== R.world) return; if (!WALKERS.gl || !STREET.pic || !HUMANS.ready) { if (READY.stage < 3) READY.last = [crowdClose]; return; } /* their files are still being unpacked: then at the end of the cover after all */ for (let i = 0; i < 9 && (!i || CROWD.first > 0 || CROWD.list.some(w => w.hd === undefined)); i++) stepCrowd(0.001); /* until everybody is there and it is known how near: those who wait in one place come last */
+  if (V.world !== R.world) viewCrowd(0.001); V.want = todayMost(crowdSize()[1]); V.wantT = 1; /* how many of which kind: reckoned once a second otherwise, and behind the cover no second passes */
+  for (let i = 0; i < 12; i++) {
+    const w = CROWD.list.filter(crowdBare).sort((a, b) => a.hd - b.hd)[0], n = V.bodies.length, L = V.bodies.filter(b => b.today).map(b => b.lk), now = L.length; if (!w) break;
+    if (!crowdSewn(todayNext(now))) { const k = w.look0 !== undefined ? -1 : TODAY_LOOKS.findIndex((q, k) => !L.includes(k) && (q.figure === 'woman') === !!w.woman && crowdSewn(k)); if (k >= 0) TODAY.next = k; else if (now >= CROWD_SURE) break; } // a passer-by takes whatever is ready: nobody has seen them yet
+    V.buildT = V.pickT = -1; viewCrowd(0.001); if (V.bodies.length === n) break;
+  }
+  for (const w of CROWD.list) if (w.body) w.fade = 1; // the simple shape goes at once: otherwise it fades for a third of a second, and it would still stand inside the body when the cover opens
+}
+// Sewing takes 0.1 s for each of them, and behind the cover it costs just that, wherever one puts it: the card waits for the page there as well. So it is done before: on the title, when the last saved game stands on Earth (as js/newtown.js does with its streets), a piece in each picture (titleWork, js/ahead.js), the nearest to the landing first.
+// Who comes without a title (a jump of the captain) gets the three nearest sewn in the pictures in which the cover only waits (crowdIdle, from earthWakeIdle, js/earthwake.js), a little in each: whole sets in one picture would hold up the next programs.
+const CROWD_SEWS = { k: -1, ms: 11, title: [], n: -1, at: [557.5, 390.8] }, crowdSewn = k => folkSome(crowdLook(k), 0), crowdStand = (x, z) => { const far = q => Math.hypot(q.x - x, q.z - z); return WAITERS.filter(q => far(q) < CROWD_CLOSE && !(q.few && earthLite())).sort((a, b) => far(a) - far(b)); };
+function crowdIdle() {
+  const S = CROWD_SEWS; if (G.kart || !HUMANS.ready) return;
+  if (S.k < 0) { const L = CROWD.world === R.world && CROWD.list.some(w => w.hd !== undefined) ? CROWD.list.filter(w => w.now && crowdBare(w)).sort((a, b) => a.hd - b.hd).map(w => w.look0 ?? w.lk) : strandNow() ? crowdStand(G.player.x / PX, G.player.y / PX).filter(q => !strandHome(q.part)).map(q => q.lk) : []; S.k = L.slice(0, CROWD_SURE).find(k => !crowdSewn(k)) ?? -1; if (S.k < 0) return; }
+  if (folkSome(crowdLook(S.k), S.ms)) S.k = -1;
+}
+titleWork(1, 'clothes', ms => { // js/ahead.js
+  const S = CROWD_SEWS; if (!titleEarth()) return; if (!HUMANS.ready) return 'wait'; if (S.n !== TITLEQ.n) { S.n = TITLEQ.n; S.title = crowdStand(...S.at).map(q => q.lk); }
+  if (S.title.length && folkSome(crowdLook(S.title[0]), ms - 2)) S.title.shift(); return S.title.length ? 'more' : undefined; // a step can be 2 ms longer than what is left
+});
 function crowdBodies(L, B, most = 12) {
   const far = w => w.hd - (w.keep ? 8 : 0) + (w.hd > 7 && crowdBehind(w, 1) ? 14 : 0), C = L.filter(w => (w.hd ?? 99) < 30 && !w.ownModel && !crowdSimple(w)).sort((a, b) => far(a) - far(b)).slice(0, most), keep = new Set(C);
   for (const b of B) if (b.w && crowdSimple(b.w)) { b.w.fade = 0; b.w.body = null; b.w = null; b.model.visible = false; }
