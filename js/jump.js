@@ -58,8 +58,17 @@ function hopOver(p, c) {
 const hopPush = (d, min) => (HOP.soft > 0 ? Math.min(min, d + 210 * HOP.dt) : min); // out of what you came down in: you slide off, you do not jump sideways
 
 // For the small friends (js/buddy.js): what they cannot hop over, and how high they are while they do.
-function lowBlocked(x, y, r) { if (!walkable(x, y, r)) return true; let hit = false; solidsNear(x, y, c => { if (!hit && !(c.jump && c.jump.rect) && dist(x, y, c.x, c.y) < c.r + r) { const J = jumpThing(c); hit = !J || J.top > 1.45; } }); return hit; }
-function lowUnder(b, dt) { let up = 0; solidsNear(b.x, b.y, c => { if (c.jump && c.jump.rect) { if (!c.car) up = Math.max(up, jumpTopAt(c, b.x, b.y)); return; } const d = dist(b.x, b.y, c.x, c.y) - c.r; if (d > 24) return; const J = jumpThing(c); if (J && J.top <= 1.45) up = Math.max(up, d < 2 ? Math.max(jumpTopAt(c, b.x, b.y), J.flat || b.speed < 20 ? 0 : J.top * 0.7) : (J.top + 0.12) * sstep(24, 2, d)); }); const h = b.hz || 0; return h + clamp(up - h, -5 * dt, 9 * dt); }
+function lowBlocked(x, y, r) { if (!walkable(x, y, r)) return true; let hit = false; solidsNear(x, y, c => { if (!hit && !(c.jump && c.jump.rect) && dist(x, y, c.x, c.y) < c.r + r) { const J = jumpThing(c); hit = !J || lowMost(J) > 1.45; } }); return hit; }
+const lowMost = J => (J.most ??= J.g && !J.rect ? Math.max(J.top, ...[...J.g].map(q => parseInt(q, 36) * 0.05 * J.size)) : J.top); // its highest point: a stump with one tall splinter is walked round, not hopped over
+function lowIn(x, y, r) { let got = null; solidsNear(x, y, c => { if (!got && !(c.jump && c.jump.rect) && dist(x, y, c.x, c.y) < c.r + r && jumpThing(c)) got = c; }); return got; } // the low thing they are over just now: over it yes, resting on it no
+function lowAside(x, y, p) { // a place to rest that lies in a low thing: the nearest free one beside it, rather on your side
+  const c = lowIn(x, y, 6); if (!c) return null; let best = null, bd = 1e9; for (let k = 1; k < 4; k++) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, X = c.x + Math.cos(a) * (c.r + 10 * k), Y = c.y + Math.sin(a) * (c.r + 10 * k), d = dist(X, Y, x, y) + 0.4 * dist(X, Y, p.x, p.y); if (d < bd && !blockedAt(X, Y, 7)) { bd = d; best = [X, Y]; } } return best || [p.x, p.y];
+}
+function lowUnder(b, dt) { // the feet are up before they reach the thing: it looks a seventh of a second ahead of itself. What it only runs past lifts nobody
+  let up = 0; const vx = (b.vx || 0) * 0.15, vy = (b.vy || 0) * 0.15, l2 = vx * vx + vy * vy, go = b.speed >= 20 && l2 > 0; solidsNear(b.x, b.y, c => { if (c.jump && c.jump.rect) { if (!c.car) up = Math.max(up, jumpTopAt(c, b.x, b.y)); return; }
+    const d = dist(b.x, b.y, c.x, c.y) - c.r, k = go ? clamp(((c.x - b.x) * vx + (c.y - b.y) * vy) / l2, 0, 1) : 0; if (d >= 2 && (!go || dist(b.x + vx * k, b.y + vy * k, c.x, c.y) - c.r > 4)) return; const J = jumpThing(c); if (!J || lowMost(J) > 1.45) return;
+    up = Math.max(up, d < 2 ? Math.max(jumpTopAt(c, b.x, b.y), J.flat || !go ? 0 : J.top * 0.7) : J.top + 0.1); }); const h = b.hz || 0; return h + clamp(up - h, -5 * dt, 12 * dt);
+}
 
 // ---------- One step ----------
 function jumpReset(p) { p.hop = 0; p.hopV = 0; p.air = false; Object.assign(HOP, { buf: 0, land: 9, soft: 0, left: 9, cam: 0, dip: 0, dipV: 0, slam: 0, rest: 0, g: null, free: null, check: 0, on: null, from: null, base: 0, clip: null }); }

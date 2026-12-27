@@ -28,7 +28,7 @@ function earthWakeIdle() {
 // What else is in the world and was not seen in the film: the dragon's harness, a house far away.
 function wakeRest() { if (!POST.rt) return; const D = ERD.done; ERD.done = new Set(); try { const L = earthUnready(R.renderer.properties); EWAKE.rest = L.length; POCKET.town.push(...L); } finally { ERD.done = D; } }
 // Whatever one sees first when the door opens comes first; what is far away (the football court, the leaf) last, for after three seconds the door opens anyway.
-const wakeAll = () => { for (const o of [...CV2.bodies.map(b => b.model), CV2.tops, ...CV2.coats, WV.root, BD.view, DG.view /* these two come from another world, with programs for that one */, ...HANG.list.map(q => q.m), BLADE.view]) if (o) townAhead(o); };
+const wakeAll = () => { for (const o of [...CV2.bodies.map(b => b.model), CV2.tops, ...CV2.coats, WV.root, BD.view, DG.view, R.particleMesh, R.sparkMesh, R.weather /* all these (dust, sparks, what falls from the sky) come from another world, with programs for that one */, ...HANG.list.map(q => q.m), BLADE.view]) if (o) townAhead(o); };
 function earthWakeDark() {
   const E = EWAKE; if (!E.world || E.world !== R.world || E.steps) return; E.dark = true; E.t0 = performance.now(); E.log = []; const left = E.early || wakeRules(0); /* what was not done behind the cover; then the bodies once more, in case their files came late */ E.early = []; E.made = R.renderer.info.programs.length; if (E.away) { CROWD.list = E.away; E.away = null; }
   // the programs of what one sees first, and while the card is at them the other bodies and the paint on the roads; then the programs of these
@@ -48,7 +48,7 @@ function wakePrograms() {
 }
 function wakeOver() { const E = EWAKE; E.dark = false; E.early = []; if (E.away && CROWD.world === R.world) CROWD.list = E.away.concat(CROWD.list); E.away = null; } // everybody shows
 const wakeSeen = () => { // who stands there at the first step, and the hero's companions (made for the fog of another world: they came one by one at the opening, 0.3 s each). Every object, not every surface once: a fine and a coarse body can wear the same one and need two programs
-  const Q = POCKET, was = Q.town; Q.town = []; for (const o of [...CV2.bodies.map(b => b.model), CV2.tops, ...CV2.coats, WV.root, BD.view, DG.view]) if (o) townAhead(o); const L = Q.town; Q.town = was; return L; };
+  const Q = POCKET, was = Q.town; Q.town = []; for (const o of [...CV2.bodies.map(b => b.model), CV2.tops, ...CV2.coats, WV.root, BD.view, DG.view, R.particleMesh, R.sparkMesh, R.weather]) if (o) townAhead(o); const L = Q.town; Q.town = was; return L; };
 const wakeFar = new Set([wakeAll, wakeGive, wakeRest, wakePrograms]); // steps of the dark that whoever leaves does not wait for: the game makes these programs one after the other (js/inside.js)
 // The film was left and not all is there. When the card has programs to make, the cover comes at once and stays until they are there. When it knows them all (a second landing, the end of the dark), only the rules have something to do: then the old picture stays,
 // and the cover comes only if that takes longer than 0.4 s (readyCover).
