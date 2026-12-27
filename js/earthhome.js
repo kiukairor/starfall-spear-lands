@@ -7,7 +7,8 @@
 //   EHOME.parts       the holes: [{ id, n, x, z, r, done }]: x, z where the light came from, r how far it has come. EHOME.ours: number 15; it is not in the list, or whoever counts closed holes counts it too
 //   EHOME.run         { id, n, x, z, t, len, r } during the six seconds in which a hole closes, or null
 //   EHOME.on          functions (what, run): 'soon' the job that will do it begins (then it is the part), 'start' the first lamp goes out, 'phones' a second after the last one is white, 'end'
-//   homeComes(id)     closes a hole now (jobDone does it, and the shelter's lamp for the first one)
+//   homeComes(id, now) the job of this place is done: the place closes at once if the player stands in it or now is true, and otherwise as soon as they can see it
+//   EHOME.wait        { id, t, near } while a finished place waits to be seen, or null. A game that is loaded finds it closed
 // A house, a lamp and a line of paint belong to one part (a number); the shaders compare their distance with uHome[n] = (x, z, r), so the wave needs no new shapes and no new program.
 
 // Where: three numbers are a circle [r, x, z], four a box [x0, z0, x1, z1], more a strip [half width, x, z, x, z ...], in metres. The first part that holds a place has it. The order of the first three is written into the shaders: 2 the station, 3 the market hall.
@@ -25,7 +26,7 @@ const EARTH_HOME = {
 };
 // The streets whose shop fronts are dealt out house by house, and which have their paint counted: those one sees first, and those round the first holes. All others have fronts by the number of the house.
 const HOME_STREETS = [[27, 572, 390], [23, 513, 387, 618, 384], [17, 549, 408, 549, 440], [13, 676, 512, 688, 556], [31, 362, 430, 418, 430], [15, 505, 388, 468, 382, 430, 388, 396, 399, 348, 402, 326, 408], [15, 516, 402, 484, 432, 446, 470]];
-const EHOME = { parts: [], ours: { id: 'ours', n: 15, x: 0, z: 0, r: 9999, done: true }, u: null, run: null, queue: [], on: [], world: null, T: [], D: [], mend: null };
+const EHOME = { parts: [], ours: { id: 'ours', n: 15, x: 0, z: 0, r: 9999, done: true }, u: null, run: null, queue: [], wait: null, skip: false, on: [], world: null, T: [], D: [], mend: null };
 const HOME_FIXED = [5.9, 5.0, 4.1], HOME_OLD = [11.4, 6.5, 1.9], HOME_LONG = 3.7; // the light of today: cool white, from slim posts half as high again, in clear pools (between which two slants the pool ends) with dark ground between them, so that the eye can follow them down a street; lamps on buildings are milder; the light of a worn place: yellow, and all its lamps burn; seconds from the first lamp to the last
 
 // ---------- Which part ----------
@@ -138,7 +139,7 @@ function homePatches() { // lays down what has come home since the last time
 // ---------- When the town is built ----------
 const homeDone = id => { const E = earthProg(); return id === 'corner' ? earthStep() !== 'e_ticket' || JOB_IDS.some(j => E.done[j]) : !!E.done[id]; };
 function homeInit() { // from earthLookInit, before the first house
-  const H = EHOME; Object.assign(H, { world: R.world, run: null, queue: [], mend: null }); H.u = Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0));
+  const H = EHOME; Object.assign(H, { world: R.world, run: null, queue: [], wait: null, mend: null }); H.u = Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0));
   H.parts = HOME_IDS.map((id, i) => { const [x, z] = EARTH_HOME[id].from, done = homeDone(id); return { id, n: i + 1, x, z, r: done ? 9999 : 0, done }; }); homeWaves(); return H.u;
 }
 function homeWaves() { for (const q of [...EHOME.parts, EHOME.ours]) EHOME.u[q.n].set(q.x, q.z, q.r, q.r > 0 ? 1 : 0); if (EL.u) EL.u.uYear.value = homeAny(); homePatches(); }
@@ -175,9 +176,30 @@ function homeAir(root) {
 }
 
 // ---------- Six seconds ----------
-function homeComes(id) { const q = EHOME.parts.find(p => p.id === id); if (!q || q.done || EHOME.queue.includes(id)) return false; if (id !== 'corner' && !EHOME.parts[0].done && !EHOME.queue.includes('corner')) EHOME.queue.push('corner'); EHOME.queue.push(id); return true; }
-function homeBegin(id) {
-  const H = EHOME, q = H.parts.find(p => p.id === id); if (!q || q.done) return; const E = EARTH_HOME[id], hx = G.player.x / PX, hz = G.player.y / PX; let from = E.from; if (id !== 'corner' && homeInside(E, hx, hz)) from = [hx, hz]; // it begins where you stand, if you stand in it
+// Some jobs end where their place cannot be seen. The job counts at once and is saved; the picture waits until the player has the place before the lens, near enough and with no wall between, for half a second.
+// It never waits for ever: when the next job is taken, or when they have been near and are far away again, it closes unseen. One place waits at most.
+const HOME_SIGHT = 45, HOME_FAR = 150, homeEye = new THREE.Vector3();
+function homeComes(id, now) {
+  const H = EHOME, q = H.parts.find(p => p.id === id); if (!q || q.done || H.queue.includes(id) || H.run && H.run.id === id) return false; if (id !== 'corner' && !H.parts[0].done) homeComes('corner', true); if (H.wait && H.wait.id === id && !now) return false;
+  if (H.wait && H.wait.id !== id) homeUnseen(); H.wait = null; if (now || H.skip || homeInside(EARTH_HOME[id], G.player.x / PX, G.player.y / PX)) H.queue.push(id); else H.wait = { id, t: 0, near: false }; return true;
+}
+function homeUnseen() { const W = EHOME.wait; EHOME.wait = null; if (W) homeComes(W.id, true); }
+const homeSpots = E => [E.from, ...E.to.flatMap(s => (s.length === 4 ? [] : Array.from({ length: (s.length - 1) / 2 }, (_, i) => [s[1 + i * 2], s[2 + i * 2]])))]; // what of a place one has to see: where its light begins, the middle of a circle, the corners of a strip
+// [x, z] of the place where the player sees it now, or null: they stand in it, or the nearest of its spots is in the picture, not farther than 45 m, and nothing stands between.
+function homeInSight(id) {
+  const E = EARTH_HOME[id], c = R.camera, hx = G.player.x / PX, hz = G.player.y / PX; if (!c || !c.matrixWorldInverse) return null; const spots = homeSpots(E), m = c.matrixWorld.elements;
+  if (E.to.some(q => homeEdge(q, hx, hz) < -8) || homeInside(E, hx, hz) && spots.some(q => (q[0] - hx) * m[8] + (q[1] - hz) * m[10] < 0)) return [hx, hz]; // well inside, or just inside and not on the way out
+  for (const [d, x, z] of spots.map(q => [Math.hypot(q[0] - hx, q[1] - hz), ...q]).sort((a, b) => a[0] - b[0])) { if (d > HOME_SIGHT) return null; const y = hillAt(x, z) + 2, o = c.position; homeEye.set(x, y, z).applyMatrix4(c.matrixWorldInverse); if (homeEye.z > -1) continue; homeEye.applyMatrix4(c.projectionMatrix); if (Math.abs(homeEye.x) > 0.8 || Math.abs(homeEye.y) > 0.9) continue;
+    const X = x - o.x, Y = y - o.y, Z = z - o.z, l = Math.hypot(X, Y, Z); let free = true; for (let s = 0.8; s < l - 1 && free; s += 0.8) free = camHit(o.x + X * s / l, o.y + Y * s / l, o.z + Z * s / l) !== 2; if (free) return [x, z]; } return null;
+}
+function homeSeen(W, id, dt) { if ((W.look = (W.look || 0) - dt) <= 0) { W.look = 0.1; W.at = homeInSight(id); } W.seen = W.at ? (W.seen || 0) + dt : 0; return W.seen > 0.5 ? W.at : null; } // ten times a second is enough
+const homeQuiet = () => !G.cine && !G.dialogue && !G.warping && G.running && dawnK() < 0.5;
+function homeWaitStep(dt) {
+  const W = EHOME.wait; if (!W || !homeQuiet()) { if (W) W.seen = 0; return; } const E = EARTH_HOME[W.id], d = Math.hypot(G.player.x / PX - E.from[0], G.player.y / PX - E.from[1]); W.t += dt; if (d < HOME_FAR) W.near = true; if (W.near && d > HOME_FAR || earthProg().fin) { homeUnseen(); return; }
+  const at = homeSeen(W, W.id, dt); if (at && !EHOME.run && !EHOME.queue.length) { EHOME.wait = null; homeBegin(W.id, at); }
+}
+function homeBegin(id, at) {
+  const H = EHOME, q = H.parts.find(p => p.id === id); if (!q || q.done) return; const E = EARTH_HOME[id], hx = G.player.x / PX, hz = G.player.y / PX; let from = at || E.from; if (id !== 'corner' && homeInside(E, hx, hz)) from = [hx, hz]; // it begins where you stand, if you stand in it, or where you see it
   const L = [...EL.lamps, ...EL.on.filter(l => l.k1)].filter(l => (l.part === undefined ? (homeLamp(l), l.part) : l.part) === q.n).map(l => [Math.hypot(l.x - from[0], l.z - from[1]), l]).sort((a, b) => a[0] - b[0]); H.T = [0]; H.D = [0.5];
   let far = id === 'corner' ? 14 : 60; for (const s of E.to) for (const [x, z, r] of s.length === 4 ? [[s[0], s[1], 0], [s[2], s[1], 0], [s[0], s[3], 0], [s[2], s[3], 0]] : Array.from({ length: (s.length - 1) / 2 }, (_, i) => [s[1 + i * 2], s[2 + i * 2], s[0]])) far = Math.max(far, Math.hypot(x - from[0], z - from[1]) + r + 6);
   const long = id === 'corner' ? 0.5 : HOME_LONG, when = d => 0.55 + long * Math.min(1, Math.max(0, d) / far) ** 0.62; let last = -1; /* beside you one can follow it from window to window, far away it runs faster and faster */ for (let k = 0; k <= 12; k++) { const d = far * (k / 12) ** 1.8; H.T.push(when(d)); H.D.push(Math.max(d, 0.6 + k * 0.01)); }
@@ -185,8 +207,8 @@ function homeBegin(id) {
   Object.assign(q, { x: from[0], z: from[1], r: 0.5 }); H.run = { id, n: q.n, x: q.x, z: q.z, t: 0, len: Math.max(H.T[H.T.length - 1], last + 0.7) + 1, r: 0.5, L: L.map(e => e[1]), rang: false }; homeWaves(); homePaintShow(); for (const f of H.on) f('start', H.run);
 }
 function homeStep(dt) { // once a picture (js/earthlook.js), also while somebody speaks
-  const H = EHOME; if (!H.u || H.world !== R.world || !EL.lamps.length) return; homeMendStep(dt);
-  if (!H.run) { if (H.queue.length && !G.cine && !G.dialogue && !G.warping && G.running && dawnK() < 0.5) homeBegin(H.queue.shift()); else { homePaintNear(); return; } } const r = H.run, q = r && H.parts[r.n - 1]; if (!r) return;
+  const H = EHOME; if (!H.u || H.world !== R.world || !EL.lamps.length) return; homeMendStep(dt); homeWaitStep(dt);
+  if (!H.run) { if (H.queue.length && homeQuiet()) homeBegin(H.queue.shift()); else { homePaintNear(); return; } } const r = H.run, q = r && H.parts[r.n - 1]; if (!r) return;
   r.t += dt; let i = 1; while (i < H.T.length - 1 && r.t > H.T[i]) i++; const k = clamp((r.t - H.T[i - 1]) / Math.max(0.01, H.T[i] - H.T[i - 1]), 0, 1); q.r = r.r = mix(H.D[i - 1], H.D[i], k); homeWaves();
   for (const l of r.L) { const s = homeLamp(l); if (s === l.hs) continue; l.hs = s; homeFlip(l); homeClick(l, s); }
   if (r.t < r.len - 1 && (r.br = (r.br || 0) - dt) <= 0) { r.br = 0.24 + Math.random() * 0.16; homeBrush(r); }
@@ -207,17 +229,19 @@ function homeComers(r) {
     if (!best) continue; const a = Math.atan2(x - best[0], z - best[1]), w = newWalker(best[0], best[1], { mode: 'cross', to: a, a, mid: -3, t: 40, calm: true, chance: 0, comes: true }); CROWD.list.push(w); n++; } return n;
 }
 EHOME.on.push((what, r) => { if (what === 'start' && r.id !== 'corner') homeComers(r); });
-{ const was = jobStart; jobStart = function (id) { was(id); const q = G.planet && G.planet.id === 'earth' && homeSoon(); if (q) for (const f of EHOME.on) f('soon', q); }; }
+{ const was = jobStart; jobStart = function (id) { was(id); if (!G.planet || G.planet.id !== 'earth') return; homeComes('corner', true); homeUnseen(); /* who takes the next job finds the last place closed */ const q = homeSoon(); if (q) for (const f of EHOME.on) f('soon', q); }; }
 { const was = jobDone; jobDone = function (id) { const r = was(id); if (r && G.planet && G.planet.id === 'earth') homeComes(id); return r; }; }
+// What is jumped over with K does not wait: the place closes at once, wherever one stands.
+for (const s of ['e_ticket', 'e_lamps', 'e_under']) { const o = OWN_STEPS[s], was = o.skip; o.skip = function () { EHOME.skip = true; try { was.call(o); homeUnseen(); if (s === 'e_ticket') homeComes('corner'); } finally { EHOME.skip = false; } }; }
 
 // ---------- The first corner: a lamp that has been dying since twelve past four ----------
-// Stand under it and send Zapachou up (X). Whoever walks or drives away sees him do it alone; whoever has come without him sees the lamp make up its mind. Nothing waits for it.
+// Stand under it and send Zapachou up (X). Whoever has walked or driven off and looks back sees him do it alone; whoever has come without him sees the lamp make up its mind. Nothing waits for it, and whoever is far away finds it done.
 function homeMendStep(dt) {
   const H = EHOME, q = H.parts[0]; if (!q || q.done || H.run || H.queue.length || !G.running || G.cine || G.dialogue || G.warping || dawnK() > 0.5) return; const p = G.player, x = p.x / PX, z = p.y / PX, d = Math.hypot(x - q.x, z - q.z), M = H.mend || (H.mend = { t: 0, x, z, go: 0 }); M.t += dt;
   if (!M.paw && typeof PAWS !== 'undefined') { M.paw = true; PAWS.push({ id: 'shelterlamp', world: R.world, x: q.x * PX, y: q.z * PX, r: 9 * PX, when: () => zapWith() && !G.kart && !q.done && !M.go && !H.run, use: () => { M.go = 0.01; } }); }
-  if (!M.go && (Math.hypot(x - M.x, z - M.z) > 25 && d > 12 || d > 34 || M.t > 80)) M.go = 0.01; if (!M.go) return; if (M.go < 0.02 && zapWith() && !G.kart) { BD.lead = { x: (q.x + 0.7) * PX, y: q.z * PX, t: 2.6, z: 'earth' }; }
+  if (!M.go && d > HOME_FAR) { homeComes('corner', true); return; } if (!M.go && (Math.hypot(x - M.x, z - M.z) > 25 && d > 12 || d > 34 || M.t > 80) && homeSeen(M, 'corner', dt)) M.go = 0.01; if (!M.go) return; if (M.go < 0.02 && zapWith() && !G.kart) { BD.lead = { x: (q.x + 0.7) * PX, y: q.z * PX, t: 2.6, z: 'earth' }; }
   M.go += dt; const at = zapWith() && !G.kart ? Math.hypot(BD.x / PX - q.x, BD.y / PX - q.z) : 0; if (at > 2.2 && M.go < 3.2) return; if (!M.up) { M.up = M.go; if (zapWith() && !G.kart) { buddyClip('charge', true); mrrp(1.1); } return; } if (M.go < M.up + 0.5) return;
-  sparks(q.x * PX, q.z * PX, '#fff4d8', 16, 4.8, 0, 0, 0.8); if (AUDIO.ctx && NATURE.out) hiss(0.18, 0.3 / (1 + d / 20), 'highpass', 2600, 5200); homeComes('corner');
+  sparks(q.x * PX, q.z * PX, '#fff4d8', 16, 4.8, 0, 0, 0.8); if (AUDIO.ctx && NATURE.out) hiss(0.18, 0.3 / (1 + d / 20), 'highpass', 2600, 5200); homeComes('corner', true);
 }
 
 // ---------- Paint on the road ----------
