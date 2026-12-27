@@ -167,8 +167,8 @@ function aheadLand() { // from readyWorld (js/ready.js): the world is built, not
   aheadStage(g => [() => { t = performance.now(); if (OPENER.g !== g || !G.player) return; aheadFight(g); aheadKinds().slice(0, AHEAD_KINDS).forEach((id, i) => READY.prep.push(() => { if (performance.now() - t < AHEAD_BUILD) aheadStand(g, id, i); })); }], true);
 }
 // What the world has already but the first look around does not show: the ship from near, what lies behind a hill or is switched off. It is only asked for, together with all the rest, and the cover waits for it (BEGUN, js/ready.js).
-function aheadHidden() { const O = OPENER, seen = new Set(); O.more = seen; O.t = performance.now(); if (!READY_BEGIN || BEGUN.off) return; for (const j of aheadList(R.scene, R.camera)) if (j.o && !j.cast && !seen.has(j.o)) { seen.add(j.o); BEGUN.todo.push([j.o, R.scene, R.camera, POST.rt]); } }
-// But not at any price: a driver that has none of it from an earlier day is at work for seconds. After AHEAD_LONG ms, or when the cover has been up for fifteen seconds, the world opens, and what is missing follows in the quiet.
+function aheadHidden() { const O = OPENER, seen = new Set(); O.more = seen; O.t = performance.now(); if (!READY_BEGIN || BEGUN.off || !readyAsks()) return; for (const j of aheadList(R.scene, R.camera)) if (j.o && !j.cast && !seen.has(j.o)) { seen.add(j.o); BEGUN.todo.push([j.o, R.scene, R.camera, POST.rt]); } }
+// But not at any price: a driver that has none of it from an earlier day is at work for seconds. After AHEAD_LONG ms, or when the cover has been up for fifteen seconds, the world opens, and what is missing follows in the quiet. (readyWaits asks this in every picture behind the cover.)
 const AHEAD_LONG = 4000, AHEAD_COVER = 15000;
 function aheadEnough() { const O = OPENER, t = performance.now(); if (!O.more || t - O.t < AHEAD_LONG && t - READY.t0 < AHEAD_COVER) return; const mine = O.more; BEGUN.todo = BEGUN.todo.filter(q => !mine.has(q[0])); O.done.clear(); SOON.had = new WeakMap(); O.clear(); }
 const aheadQuiet = () => G.cine || G.dialogue || !G.kart && OPENER.late && !(G.combatT > 0) /* after a landing in the middle of the story somebody is nearly always near: it is enough that nobody fights */ || !G.kart && !G.enemies.some(e => !e.dead && Math.hypot(e.x - G.player.x, e.y - G.player.y) < 26 * PX);
@@ -178,7 +178,7 @@ function aheadFirst() { // the other kinds of the land, one after the other: the
 }
 function aheadOpening() { // in every picture: true while these minutes are its business
   const A = SOON; if (A.where !== 'first') return false; if (!A.on || OPENER.world !== R.world || G.flight || G.title || aheadDue()) { if (OPENER.clear) OPENER.clear(); Object.assign(OPENER, { world: null, harrow: null }); A.where = ''; aheadForget(); aheadLet(); return false; }
-  if (READY.hold) aheadEnough(); if (G.prologue || G.paused || !G.running || READY.hold || !POST.rt || !A.begun && (OPENER.stage && !A.jobs.length || !aheadQuiet())) return true; aheadFirst(); aheadStep(); return true;
+  if (G.prologue || G.paused || !G.running || READY.hold || !POST.rt || !A.begun && (OPENER.stage && !A.jobs.length || !aheadQuiet())) return true; aheadFirst(); aheadStep(); return true;
 }
 { const run = window.frame; window.frame = function (ts) { run(ts); const A = SOON; A.clock += clamp((ts || 0) - A.ts, 0, 100); A.ts = ts || 0; let first = false; try { readyCutStep(); first = aheadOpening(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead, first', e); } if (first) return; if (aheadDue()) { try { aheadPlan(); aheadStep(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead', e); } } else if (SOON.where && (G.title || !G.running)) { SOON.where = ''; aheadForget(); aheadLet(); } if (typeof DW === 'object' && DW.live && !R.picture && (G.title || !G.running || !G.planet || G.planet.id !== 'haven' || stepFrom('done') && !G.cine)) dayDrop(); }; }
 

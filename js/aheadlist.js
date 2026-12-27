@@ -19,6 +19,9 @@ function aheadWho(planet, step, night) {
   for (const q of MAIN_QUEST.slice(Math.max(0, i), i + 2)) { const z = here.find(z => z.id === q.zone); if (!z) continue; at = at || z; for (const id of [...(z.enemies || []), q.boss]) add(id); }
   at = at || here[0]; if (!at) return L; const far = z => Math.hypot(z.col - at.col, z.row - at.row); for (const z of [...here].sort((a, b) => far(a) - far(b))) for (const id of [...(z.enemies || []), ...(night ? z.night || [] : [])]) add(id); return L;
 }
+// Kesh's raiders and carts are models of their own (js/kesh.js), unpacked with the first look at Kesh: here they are unpacked already at the title, it is the world that comes next. Dressed as syncEntities does it (js/render3d.js); the cart without its driver, who is one of the raiders.
+const aheadKesh = () => { loadKeshModels(); return KESH.ready && bodiesReady(['sand_raider']); }, aheadDress = (v, type) => { rimLight(v, { type }); if ((v.userData.height || 0) <= 2.8) stepAside(v); return v; };
+function aheadRaider() { const T = ENEMY_TYPES.sand_raider; return aheadDress(keshRaider(makeEnemyModel(Object.assign({}, T, { model: Object.assign({}, T.model, RAIDER_CLOTH[1]) })), 1), T); }
 // The air of that world as far as it stands in the name of a program: rain: the second kind of haze (fogKind, js/look.js); skies: how many sky lamps, the second one is the switch of the Hall (hallSwitch, js/halllight.js). Asked in the air of another world, every program is one that nobody uses.
 const aheadAir = planet => ({ rain: planet === 'verdant' || planet === 'nocturne' || lookOf({ id: planet }).rain > 0, skies: planet === 'glacius' ? 2 : 1 });
 function aheadWanted(q, night = false) {
@@ -30,9 +33,11 @@ function aheadWanted(q, night = false) {
   if (q.buddy && q.buddy.kiln > 0) { put('the breath of the dragon', 140, 3, () => Object.assign(makeBreath().m, { visible: true })); if (q.buddy.kiln > 2) put('his line of fire', 170, 1, () => aheadDot(fireLineLook())); } // they fight beside the hero
   if (planet === 'verdant') for (const k of AHEAD_GREEN[step] || ['drone', 'lizard', 'spore']) { const [body, ms, page] = AHEAD_FOLK[k]; put(k, ms, page, () => aheadFolk(k), () => !body || bodiesReady([body])); }
   if (planet === 'glacius' && ['g_brann', 'g_look', 'g_plan', 'g_watch', 'g_thief', 'g_night', 'g_vault'].includes(step)) { // the walk through the Hall: the key in its case, and the lake that stands still
-    put('the key', 1780, 25, () => makeStarKey(KEY_COLORS[0])); put('the drops', 460, 1, () => aheadDot(lakeBead(), { many: true })); put('the flakes', 430, 1, () => aheadDot(lakeFlake(new THREE.Texture()), { many: true }));
+    put('the key', 1780, 25, () => makeStarKey(KEY_COLORS[0])); const far = m => { m.defines = Object.assign({}, m.defines, { NO_HALL: '' }); return m; }; // the lake lies where no lamp of the Hall reaches, and hallFree (js/halllight.js) will mark whatever stands there
+    put('the drops', 460, 1, () => aheadDot(far(lakeBead()), { many: true })); put('the flakes', 430, 1, () => aheadDot(far(lakeFlake(new THREE.Texture())), { many: true }));
   }
-  for (const id of aheadWho(planet, step, night)) put(id, 300, 50, () => aheadGuest(id), () => bodiesReady([id]));
+  if (planet === 'kesh') { put('sand_raider', 1070, 130, aheadRaider, aheadKesh); if (/^k_(run|buggy|race|chains|boss)$/.test(step)) put('rust_cart', 700, 10, () => aheadDress(modelCart(), ENEMY_TYPES.rust_cart), aheadKesh); }
+  for (const id of aheadWho(planet, step, night)) if (!L.some(e => e.who === id)) put(id, 300, 50, () => aheadGuest(id), () => bodiesReady([id]));
   if (['haven', 'verdant', 'nocturne'].includes(planet)) { put('leaves in a lake', 710, 1, () => aheadDot(dvMat('leaf'), { many: true, tinted: true, coloured: true }), undefined, { real: true }); if (planet !== 'nocturne') put('what lies in a lake', 630, 1, () => aheadDot(dvMat(planet === 'haven' ? 'metal' : 'find'), { coloured: true }), undefined, { real: true }); }
   if (L.length && planet !== 'verdant') { // what every fight brings: the light of a swing, the sign of a blow that is coming, a shot, a burn on the ground
     put('a swing', 60, 2, () => arcBuild()); put('a warning', 85, 2, () => new THREE.Mesh(geo('tell-plane', () => new THREE.PlaneGeometry(2, 2)), tellLook())); put('a shot', 65, 2, () => tracer('#ff8a5a', 1.1)); put('a burn', 50, 4, () => new THREE.Mesh(geo('scorch', () => new THREE.PlaneGeometry(2, 2, 14, 14)), scorchLook()));
