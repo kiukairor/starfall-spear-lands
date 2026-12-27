@@ -195,7 +195,7 @@ function titleWork(rank, name, step) { TITLEQ.L = TITLEQ.L.filter(q => q.name !=
 const TITLE_LAST = 'starfall.last'; { const was = startGame; startGame = function (prog) { try { localStorage.setItem(TITLE_LAST, prog && prog.captain ? 'captain' : 'own'); } catch (e) { /* no store: then it is the player's own */ } return was.apply(this, arguments); }; }
 const titleLast = () => captainKnown() && localStorage.getItem(TITLE_LAST) === 'captain' && loadSaveFrom(CAPTAIN_KEY) || loadSaveFrom(SAVE_KEY);
 const titleSave = () => (TITLEQ.save === undefined ? (TITLEQ.save = titleLast()) : TITLEQ.save), titleEarth = () => { const s = titleSave(); return !!s && s.planet === 'earth'; };
-const titleKey = s => (s ? [s.planet, s.story && s.story.at, !!(s.earth && s.earth.done && s.earth.done.e_lines), s.buddy && s.buddy.zap].join() : ''); // what the getting ready hangs on
+const titleKey = s => { const D = s && s.earth && s.earth.done || {}; return s ? [s.planet, s.story && s.story.at, !!D.e_lines, !!D.e_bus, s.buddy && s.buddy.zap].join() : ''; }; // what the getting ready hangs on
 function titleAim(s) { if (!G.title) return; const Q = TITLEQ, was = titleKey(titleSave()); Q.save = s || undefined; if (titleKey(titleSave()) === was) return; Q.aims++; for (const q of Q.L) q.done = false; }
 function titlePiece(ts) { // after every picture
   const Q = TITLEQ; if (!G.title) { Q.on = false; Q.save = undefined; return; } const now = performance.now(); if (!Q.on) { Q.on = true; Q.n++; Q.from = 0; for (const q of Q.L) q.done = false; }
