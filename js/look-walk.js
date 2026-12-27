@@ -82,6 +82,13 @@ function walkReach(up, fore, hand, to, out) {
   const c = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), h = a * Math.sqrt(1 - c * c); out.addScaledVector(t, -out.dot(t)).normalize(); swingBone(up, fore, S.addScaledVector(t, a * c).addScaledVector(out, h), 1); swingBone(fore, hand, to, 1);
 }
 const wrV = Array.from({ length: 4 }, () => new THREE.Vector3());
+// Which way the elbow goes when the hand is in the pocket: as near to the body as it can be without being more than `most` behind its middle (`mid`; seen from the side the arm looks pulled back otherwise), and never so far out that somebody seems to have the hands on the hips. Each arm for itself: how long it is and how high the pocket sits differs.
+const WALK_ELBOW = { most: 0.07, out: -0.55, back: -0.95 };
+function walkElbow(up, fore, hand, to, side, front, mid, most, out) {
+  const S = up.getWorldPosition(wrV[0]), E = fore.getWorldPosition(wrV[1]), W = hand.getWorldPosition(wrV[2]), a = S.distanceTo(E), b = E.distanceTo(W), t = wrV[3].copy(to).sub(S), d = clamp(t.length(), Math.abs(a - b) + 0.01, (a + b) * 0.995); t.normalize(); const c = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), h = a * Math.sqrt(1 - c * c);
+  const at = S.addScaledVector(t, a * c).sub(mid).dot(front), F = E.copy(front).addScaledVector(t, -front.dot(t)), m = F.length() || 1; F.divideScalar(m); const k = clamp((-most - at) / Math.max(1e-4, h * m), WALK_ELBOW.back, WALK_ELBOW.out), L = W.copy(side).addScaledVector(t, -side.dot(t)); L.addScaledVector(F, -L.dot(F)).normalize();
+  return out.copy(F).multiplyScalar(k).addScaledVector(L, Math.sqrt(1 - k * k));
+}
 // Hands in the pockets: js/hangout.js counts them from the hips, over the ground, and that was tried out on somebody who stands as before. Now the back turns against the hips and goes up and down with every step. So once for each figure
 // it is written down where on the cloth the hands were when it stood as before (half with the hips, half with the back), and there they go.
 const wpV = Array.from({ length: 7 }, () => new THREE.Vector3()), wpQ = Array.from({ length: 3 }, () => new THREE.Quaternion());
@@ -91,14 +98,14 @@ function walkPocketAt(o, p) {
   const u = o.m.userData, B = k => u.bones[u.base.ids.indexOf(k)], hips = B('hips'), on = [hips, B('spine')], legs = [B('upLegR'), B('upLegL')], clip = (u.base0 || u.base).clips.Idle_Loop; if (!on[1] || !legs[0] || !legs[1] || !clip) return null;
   const was = u.bones.map(b => b.quaternion.clone()), at = hips.position.clone(), q = new Float32Array(u.bones.length * 4); samplePose(clip, 0, true, q, hips.position); u.bones.forEach((b, i) => b.quaternion.fromArray(q, i * 4).normalize()); o.m.updateMatrixWorld(true);
   const [A, C] = legs.map((b, i) => b.getWorldPosition(wpV[i])), n = Math.hypot(C.x - A.x, C.z - A.z) || 1, lx = (C.x - A.x) / n, lz = (C.z - A.z) / n, X = (A.x + C.x) / 2, Z = (A.z + C.z) / 2, way = (l, y, f) => new THREE.Vector3(l * lx - f * lz, y, l * lz + f * lx), k = o.k, turn = v => on.map(b => v.clone().applyQuaternion(b.getWorldQuaternion(wpQ[0]).invert()));
-  const spot = [-1, 1].map(e => { const w = way(e * p[0] * k, p[1] * k, p[2] * k); w.x += X; w.z += Z; return { wrist: on.map(b => b.worldToLocal(w.clone())), elbow: turn(way(e * 0.3, 0, -0.95)), fingers: turn(way(e * p[3], p[4], p[5])), thumb: turn(way(e * p[6], p[7], p[8])) }; });
+  const spot = [-1, 1].map(e => { const w = way(e * p[0] * k, p[1] * k, p[2] * k); w.x += X; w.z += Z; return { wrist: on.map(b => b.worldToLocal(w.clone())), side: turn(way(e, 0, 0)), front: turn(way(0, 0, 1)), fingers: turn(way(e * p[3], p[4], p[5])), thumb: turn(way(e * p[6], p[7], p[8])) }; });
   u.bones.forEach((b, i) => b.quaternion.copy(was[i])); hips.position.copy(at); o.m.updateMatrixWorld(true); return { on, spot };
 }
 if (typeof hangPocket === 'function') { const was = hangPocket; hangPocket = function (o) {
   const u = o.m.userData, p = HANG_POCKET[o.q.look.suit]; if (!p || !u.walk || !u.walk.clip) return was(o); if (!u.pocket || u.pocket.p !== p) { u.pocket = walkPocketAt(o, p) || { on: null }; u.pocket.p = p; } const P = u.pocket; if (!P.on) return was(o);
   P.on.forEach((b, i) => b.getWorldQuaternion(wpQ[i])); const way = (v, L) => v.copy(L[0]).applyQuaternion(wpQ[0]).add(wpV[5].copy(L[1]).applyQuaternion(wpQ[1])).multiplyScalar(0.5);
   for (const i of [0, 1]) { const S = P.spot[i], fore = u.elbows[i].parent, up = fore.parent, hand = u.hands[i].parent, thumb = hand.children.find(b => /Thumb1/.test(b.name)), mid = hand.children.find(b => /Middle1/.test(b.name));
-    const to = P.on[0].localToWorld(wpV[6].copy(S.wrist[0])).add(P.on[1].localToWorld(wpV[5].copy(S.wrist[1]))).multiplyScalar(0.5); walkReach(up, fore, hand, to, way(wpV[1], S.elbow)); if (!thumb || !mid) continue;
+    const to = P.on[0].localToWorld(wpV[6].copy(S.wrist[0])).add(P.on[1].localToWorld(wpV[5].copy(S.wrist[1]))).multiplyScalar(0.5); walkReach(up, fore, hand, to, walkElbow(up, fore, hand, to, way(wpV[1], S.side).normalize(), way(wpV[2], S.front).normalize(), o.m.getWorldPosition(wpV[3]), WALK_ELBOW.most * o.k, wpV[4])); if (!thumb || !mid) continue;
     const a = wpV[0].copy(mid.position).normalize(), t = thumb.children[0], b = wpV[1]; if (t && t.isBone) b.copy(t.position).applyQuaternion(thumb.quaternion).add(thumb.position); else b.copy(thumb.position); b.addScaledVector(a, -b.dot(a)).normalize(); hangBasis(hgM, a, b);
     const c = way(wpV[2], S.fingers).normalize(), d = way(wpV[3], S.thumb); d.addScaledVector(c, -d.dot(c)).normalize(); hangBasis(hgN, c, d); hand.parent.updateWorldMatrix(true, false); hand.quaternion.setFromRotationMatrix(hgN.multiply(hgM.transpose())).premultiply(hand.parent.getWorldQuaternion(wpQ[2]).invert()); hand.updateMatrixWorld(true);
     for (let q = thumb, w = HANG_THUMB; q.children[0] && q.children[0].isBone; q = q.children[0], w = HANG_THUMB2) swingBone(q, q.children[0], q.getWorldPosition(wpV[4]).addScaledVector(c, w[0]).addScaledVector(d, w[1]), 1); }
