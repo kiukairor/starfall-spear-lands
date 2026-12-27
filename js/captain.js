@@ -69,9 +69,9 @@ function captainStand(x, y, d) {
 const CAPTAIN_NEAR = { talk: 210, reach: 420, boss: 640, kill: 520, collect: 520, activate: 260, ship: 240, travel: 200, own: 150 };
 function captainFace() { const t = questTarget(); if (t) captainStand(t.x, t.y, CAPTAIN_NEAR[currentStep().type] || 260); }
 
-// place: { step, planet?, set?(prog), film?() }. Without a film the step begins the way it does in the game.
+// place: { step, planet?, set?(prog), film?(), to? }. Without a film the step begins the way it does in the game. to: the film is a flight to this world.
 function captainGo(o) {
-  if (!captainKnown() || earthWaits(o.planet || captainPlanet(o.step), () => captainGo(o))) return; const run = ++CAP.run, normal = loadSaveFrom(SAVE_KEY); if (normal) { CAP.hero = normal.avatar; CAP.level = CAP.level || normal.difficulty; }
+  if (CAP.look) { CAP.look(o); return; } if (!captainKnown() || earthWaits(o.planet || captainPlanet(o.step), () => captainGo(o))) return; const run = ++CAP.run, normal = loadSaveFrom(SAVE_KEY); if (normal) { CAP.hero = normal.avatar; CAP.level = CAP.level || normal.difficulty; }
   if (captainOn()) { CAP.level = G.prog.difficulty; CAP.guide = G.prog.guide; } closeCaptain(); captainSettle(); SAVE_SLOT = CAPTAIN_KEY; hideScreen('menu-screen');
   const planet = o.planet || captainPlanet(o.step), g = captainProg(o.step, planet); if (o.set) o.set(g); CAP.quiet = true; startGame(g); CAP.quiet = false;
   if (!G.cine && !G.prologue) captainFace(); saveGame();
@@ -79,10 +79,10 @@ function captainGo(o) {
   if (o.film) go(o.film); else if (!G.cine && !G.prologue) go(() => { if (o.step < STEP.circle && G.prog.story.step === o.step) startStep(o.step); }); // (K may have been faster)
 }
 function captainArrive(id) { // a world the way the story reaches it: the landing, the welcome, and its first step
-  if (id === START_PLANET) return captainGo({ step: 0 }); if (id === 'earth') return captainGo({ step: STEP_AT.to_earth, planet: 'pyra', film: () => travelTo('earth') }); /* through the Gate, not across space */ const i = MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === id);
+  if (id === START_PLANET) return captainGo({ step: 0 }); if (id === 'earth') return captainGo({ step: STEP_AT.to_earth, planet: 'pyra', to: 'earth', film: () => travelTo('earth') }); /* through the Gate, not across space */ const i = MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === id);
   captainGo({ step: i, planet: id, film: () => arrivalShot(() => storyOnArrive(id)) });
 }
-const captainFlight = id => captainGo({ step: MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === id), film: () => travelTo(id) });
+const captainFlight = id => captainGo({ step: MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === id), to: id, film: () => travelTo(id) });
 const captainAt = (x, z, d) => captainStand(x * PX, z * PX, d * PX);
 // The town with four of its worn places mended (js/earthhome.js); and the town as one finds it, at the edge of the market square, where the old town shows through.
 const captainEdge = () => captainGo({ step: STEP_AT.e_lamps, planet: 'earth', set: g => { g.earth = g.earth || earthNew(); g.earth.done = Object.assign(g.earth.done || {}, { e_ticket: 1 }); }, film: () => { captainAt(434, 396, 5); G.player.angle = R.cam.yaw = 2.35; R.cam.ready = false; } });
@@ -142,26 +142,30 @@ const CAPTAIN_TABS = [['worlds', 'Worlds'], ['story', 'Story, step by step'], ['
 function captainList() {
   if (CAP.tab === 'worlds') return [...PLANETS, PLANET_BY_ID.earth].map(p => [worldTitle(p.id), () => captainArrive(p.id), `${p.name}. ${p.desc}`]).concat([['MogeLi, where the old town shows through', captainEdge, 'The market square is one of the ten places that have worn thin.'], ['MogeLi, four places mended', captainToday, 'The station, the market, the kiln and the meadow are closed again.']]);
   if (CAP.tab === 'story') return storyChapters().flatMap(c => [[c.title], ...MAIN_QUEST.slice(c.first, c.last + 1).map((s, k) => [s.text, () => captainGo({ step: c.first + k })])]);
-  return { boss: captainBosses(), films: CAPTAIN_FILMS, flights: captainFlights(), end: CAPTAIN_END, extras: CAPTAIN_EXTRAS }[CAP.tab].concat(R10_EXTRAS.filter(q => q.tab === CAP.tab).map(q => [q.name, q.go])).sort((a, b) => /^Speed test/.test(b[0]) - /^Speed test/.test(a[0]));
+  return { boss: captainBosses(), films: CAPTAIN_FILMS, flights: captainFlights(), end: CAPTAIN_END, extras: CAPTAIN_EXTRAS }[CAP.tab].concat(R10_EXTRAS.filter(q => q.tab === CAP.tab).map(q => [q.name, q.go, '', q.own])).sort((a, b) => /^Speed test/.test(b[0]) - /^Speed test/.test(a[0]));
 }
 function captainDraw() {
   const known = captainKnown(), box = $('captain-list'); $('captain-code').classList.toggle('hidden', known); $('captain-all').classList.toggle('hidden', !known); if (!known) return;
   $('captain-tabs').innerHTML = CAPTAIN_TABS.map(([id, t]) => `<button class="tab${CAP.tab === id ? ' active' : ''}" data-tab="${id}">${t}</button>`).join('');
   box.innerHTML = ''; box.className = CAP.tab;
-  for (const [t, go, small] of captainList()) {
+  for (const [t, go, small, own] of captainList()) {
     const el = document.createElement(go ? 'button' : 'h3'); el.textContent = t; if (small) { const s = document.createElement('small'); s.textContent = small; el.appendChild(s); }
-    if (go) { el.className = 'btn'; el.onclick = () => { el.blur(); sfx('ui'); go(); }; } if (go && CAP.tab === 'story' && captainOn() && MAIN_QUEST[G.prog.story.step].text === t) el.classList.add('primary'); box.appendChild(el);
+    if (go) { el.className = 'btn'; el.onclick = () => { el.blur(); sfx('ui'); go(); }; if (G.title && !own) { el.onpointerenter = el.onfocus = () => captainAim(() => captainWhere(go)); el.onpointerleave = () => clearTimeout(CAP.aimT); } } if (go && CAP.tab === 'story' && captainOn() && MAIN_QUEST[G.prog.story.step].text === t) el.classList.add('primary'); box.appendChild(el);
   }
   box.scrollTop = 0; const here = box.querySelector('.primary'); if (here) box.scrollTop = here.offsetTop - box.offsetTop - 120;
   $('captain-safe').textContent = `Nothing can hurt you: ${CAP.set.safe ? 'on' : 'off'}`; $('captain-sera').textContent = `Sera, the other pilot: ${CAP.set.sera === 'home' ? 'came home' : 'was lost'}`; $('captain-page').textContent = `The folded page: ${{ show: 'shown to ARIA', keep: 'kept', tear: 'torn out' }[CAP.set.page]}`;
   if (!$('captain-land')) { const el = document.createElement('p'); el.id = 'captain-land'; el.style.cssText = 'margin:6px 0 0;font-size:14px;user-select:text'; $('captain-all').appendChild(el); } setText($('captain-land'), LANDED.text);
   $('captain-mine').classList.toggle('hidden', !loadSaveFrom(SAVE_KEY)); $('captain-skip').classList.toggle('hidden', !captainOn()); $('captain-back').textContent = captainOn() ? 'Leave Captain\'s mode' : 'Close';
 }
+// On the title: what is under the pointer, or chosen with the keys, is got ready from now on (titleAim, js/ahead.js). Whoever only passes over it on the way to another one changes nothing.
+function captainAim(where) { clearTimeout(CAP.aimT); CAP.aimT = setTimeout(() => { const s = CAP.open && G.title && where(); if (s) titleAim(s); }, 250); }
+// The game an entry of the list would begin, without beginning it. An entry that does anything else than captainGo says so (own) and is not asked.
+function captainWhere(go) { let o = null; CAP.look = q => { o = o || q; }; try { go(); } finally { CAP.look = null; } if (!o) return null; const planet = o.planet || captainPlanet(o.step), g = captainProg(o.step, planet); if (o.set) o.set(g); if (o.to) g.planet = o.to; return g; }
 function captainPanel() {
   if (CAP.open) return; CAP.open = true; CAP.was = G.paused; G.paused = true; if (document.pointerLockElement) { LOOK.skipPause = performance.now(); document.exitPointerLock(); }
-  hideScreen('pause-screen'); captainDraw(); $('captain-word').value = ''; $('captain-no').textContent = ''; showScreen('captain-screen'); if (!captainKnown()) $('captain-word').focus();
+  hideScreen('pause-screen'); captainDraw(); $('captain-word').value = ''; $('captain-no').textContent = ''; showScreen('captain-screen'); if (!captainKnown()) $('captain-word').focus(); else titleAim(loadSaveFrom(CAPTAIN_KEY));
 }
-function closeCaptain() { if (!CAP.open) return; CAP.open = false; hideScreen('captain-screen'); if (document.activeElement) document.activeElement.blur(); G.paused = !!G.modal; updatePauseButtonSafe(); }
+function closeCaptain() { if (!CAP.open) return; CAP.open = false; clearTimeout(CAP.aimT); titleAim(null); hideScreen('captain-screen'); if (document.activeElement) document.activeElement.blur(); G.paused = !!G.modal; updatePauseButtonSafe(); }
 const updatePauseButtonSafe = () => { if (G.running) updatePauseButton(); };
 function captainTry() {
   if (captainHash($('captain-word').value) !== CAPTAIN_LOCK) { $('captain-no').textContent = 'That is not the code.'; sfx('ui', 0.5); return; }
@@ -242,6 +246,7 @@ function initCaptain() {
   $('captain-safe').onclick = () => { CAP.set.safe = !CAP.set.safe; keep(); }; $('captain-sera').onclick = () => { CAP.set.sera = CAP.set.sera === 'home' ? 'lost' : 'home'; keep(); };
   $('captain-skip').onclick = () => { closeCaptain(); captainSkip(); };
   $('captain-mine').onclick = () => { const s = loadSaveFrom(SAVE_KEY); if (!s || earthWaits(s.planet, () => $('captain-mine').onclick())) return; CAP.run++; closeCaptain(); captainSettle(); SAVE_SLOT = CAPTAIN_KEY; hideScreen('menu-screen'); s.captain = 1; startGame(s); saveGame(); };
+  $('captain-mine').onpointerenter = $('captain-mine').onfocus = () => captainAim(() => loadSaveFrom(SAVE_KEY)); $('captain-mine').onpointerleave = () => clearTimeout(CAP.aimT);
   $('captain-back').onclick = () => { const leave = captainOn(); closeCaptain(); if (leave) { captainSettle(); quitToMenu(); } };
   $('captain-lock').onclick = () => { const leave = captainOn(); closeCaptain(); if (leave) { captainSettle(); quitToMenu(); } localStorage.removeItem(CAPTAIN_PASS); localStorage.removeItem(CAPTAIN_KEY); captainLabels(); };
   captainLabels();

@@ -71,4 +71,4 @@ function sptPage() {
   let b = $('speed-lite'); if (!b) { b = document.createElement('button'); b.id = 'speed-lite'; b.className = 'btn'; $('speed-again').after(b); } b.textContent = 'The same on "Light"'; b.classList.toggle('hidden', SPT.sets.some(q => q.level === GFX_LEVELS.light.name)); b.onclick = () => { G.paused = false; speedTest('light'); };
   $('speed-copy').onclick = () => { const t = sptText(), ok = () => { $('speed-copy').textContent = 'Copied'; setTimeout(() => { $('speed-copy').textContent = 'Copy as text'; }, 2000); }, old = () => { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { /* then a photograph */ } a.remove(); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old(); };
 }
-R10_EXTRAS.unshift({ tab: 'extras', name: 'Speed test: how fast is the game on this computer?', go: () => speedTest() });
+R10_EXTRAS.unshift({ tab: 'extras', own: true, name: 'Speed test: how fast is the game on this computer?', go: () => speedTest() });
