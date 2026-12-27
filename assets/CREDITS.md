@@ -76,7 +76,7 @@ Everything seen there was drawn for this game with tools of our own in Blender (
 
 | What | Source | Licence |
 | --- | --- | --- |
-| Movements (`look-body-moves.js`): standing, walking, talking. Only the movements were taken, turned into directions of bones and laid onto the skeletons of this game; no bodies, faces, clothes or pictures | Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox), commit 0943055db6ec570bcef9f2c8b41c9e5467c808f9, taken on 26 December 2026 | MIT, text below |
+| Movements (`look-body-moves.js`, `look-body-walks.js`): standing, walking, talking. Only the movements were taken, turned into directions of bones and laid onto the skeletons of this game; no bodies, faces, clothes or pictures | Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox), commit 0943055db6ec570bcef9f2c8b41c9e5467c808f9, taken on 26 December 2026 | MIT, text below |
 | Hands (`look-body-hands.js`): the hands of the film (`hands.js`, see above), with fewer points and new joints | Blender Studio, "Hand - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 | CC0 |
 | Clothes and shoes (`look-body-bakary-*.js`, `look-body-kim-jeans.js`, `look-body-sneaker.js`): own cuts, sewn and dropped by a program of our own (`tools/look1/body`), no scans, no marks | made for this game | same as the game |
 
