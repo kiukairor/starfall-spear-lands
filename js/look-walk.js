@@ -91,7 +91,7 @@ function walkPocketAt(o, p) {
   const u = o.m.userData, B = k => u.bones[u.base.ids.indexOf(k)], hips = B('hips'), on = [hips, B('spine')], legs = [B('upLegR'), B('upLegL')], clip = (u.base0 || u.base).clips.Idle_Loop; if (!on[1] || !legs[0] || !legs[1] || !clip) return null;
   const was = u.bones.map(b => b.quaternion.clone()), at = hips.position.clone(), q = new Float32Array(u.bones.length * 4); samplePose(clip, 0, true, q, hips.position); u.bones.forEach((b, i) => b.quaternion.fromArray(q, i * 4).normalize()); o.m.updateMatrixWorld(true);
   const [A, C] = legs.map((b, i) => b.getWorldPosition(wpV[i])), n = Math.hypot(C.x - A.x, C.z - A.z) || 1, lx = (C.x - A.x) / n, lz = (C.z - A.z) / n, X = (A.x + C.x) / 2, Z = (A.z + C.z) / 2, way = (l, y, f) => new THREE.Vector3(l * lx - f * lz, y, l * lz + f * lx), k = o.k, turn = v => on.map(b => v.clone().applyQuaternion(b.getWorldQuaternion(wpQ[0]).invert()));
-  const spot = [-1, 1].map(e => { const w = way(e * p[0] * k, p[1] * k, p[2] * k); w.x += X; w.z += Z; return { wrist: on.map(b => b.worldToLocal(w.clone())), elbow: turn(way(e * 0.6, 0, -0.8)), fingers: turn(way(e * p[3], p[4], p[5])), thumb: turn(way(e * p[6], p[7], p[8])) }; });
+  const spot = [-1, 1].map(e => { const w = way(e * p[0] * k, p[1] * k, p[2] * k); w.x += X; w.z += Z; return { wrist: on.map(b => b.worldToLocal(w.clone())), elbow: turn(way(e * 0.3, 0, -0.95)), fingers: turn(way(e * p[3], p[4], p[5])), thumb: turn(way(e * p[6], p[7], p[8])) }; });
   u.bones.forEach((b, i) => b.quaternion.copy(was[i])); hips.position.copy(at); o.m.updateMatrixWorld(true); return { on, spot };
 }
 if (typeof hangPocket === 'function') { const was = hangPocket; hangPocket = function (o) {
