@@ -140,7 +140,7 @@ function zapWay(tx, ty, own, p, dt) { // the point it makes for, or null: straig
   const W = ZW, at = q => dist(BD.x, BD.y, q[0] * PX, q[1] * PX), you = [p.x / PX, p.y / PX]; W.t -= dt; W.findT -= dt;
   if (dist(BD.x, BD.y, W.x, W.y) > 40) { W.x = BD.x; W.y = BD.y; W.stuck = 0; } else W.stuck = W.via || own ? W.stuck + dt : 0; if (W.t > 0 && !(W.via && at(W.via) < 16)) return W.via;
   W.t = 0.2; W.via = null; W.bars = dgwBars() && !p.under && dgwDeck(BD.x / PX, BD.y / PX) === dgwDeck(...you); if (zapSees(tx, ty)) { W.path = null; return null; } if (!own && zapSees(p.x, p.y)) { W.path = null; return W.via = you; }
-  const L = COMPANY.way; if (W.stuck > 0.6 && W.findT <= 0) { let g = own ? [tx / PX, ty / PX] : you; if (!own && at(g) > 480) for (const q of L) if (at(q) < at(g)) g = q; W.path = dgwFind(g[0], g[1], BD.x / PX, BD.y / PX, zapStop); W.findT = W.path ? 1.5 : 3; if (!W.path && own && own === BD.lead) own.t = 0; }
+  const L = COMPANY.way; if (W.stuck > 0.15 && W.findT <= 0 && (W.stuck > 0.6 || lowIn(BD.x, BD.y, 6))) { /* held on top of a low thing: it looks for the way round at once */ let g = own ? [tx / PX, ty / PX] : you; if (!own && at(g) > 480) for (const q of L) if (at(q) < at(g)) g = q; W.path = dgwFind(g[0], g[1], BD.x / PX, BD.y / PX, zapStop); W.findT = W.path ? 1.5 : 3; if (!W.path && own && own === BD.lead) own.t = 0; }
   const far = P => { for (let i = P.length - 1; i >= 0; i--) if (zapSees(P[i][0] * PX, P[i][1] * PX)) return at(P[i]) < 16 ? P[i + 1] || null : P[i]; return null; }; // the farthest it sees; does it stand there, the next one
   if (W.path && !(W.via = far(W.path))) W.path = null; return W.via = W.via || (own ? null : far(L) || you);
 }
@@ -174,11 +174,12 @@ function followHero(dt, p, st) {
   if (BD.big && (BD.big.dead || G.time > (BD.bigEnd || 0) && !FR.order)) BD.big = null; if (BD.big && !BD.bigEnd) BD.bigEnd = G.time + 6; if (!BD.big) BD.bigEnd = 0;
   const foe = pt || BD.call > 0 ? null : BD.big || friendFoe('zap'); FR.aim.zap = foe;
   if (foe) { BD.lead = null; const a = Math.atan2(BD.y - foe.y, BD.x - foe.x), k = 145 + foe.r; if (dist(BD.x, BD.y, foe.x, foe.y) > k + 40 || !clearLine(BD.x, BD.y, foe.x, foe.y)) { tx = foe.x + Math.cos(a) * k; ty = foe.y + Math.sin(a) * k; } else { tx = BD.x; ty = BD.y; } }
+  if (!pt) { const q = lowAside(tx, ty, p); if (q) { tx = q[0]; ty = q[1]; } } // js/jump.js: it hops over low things, but it never stops on one
   const own = pt || BD.lead, gx = own ? tx : p.x, gy = own ? ty : p.y, way = foe ? null : zapWay(tx, ty, own, p, dt); if (way) { tx = way[0] * PX; ty = way[1] * PX; }
   const l = dist(BD.x, BD.y, tx, ty), d = l + (way ? dist(tx, ty, gx, gy) : 0), dp = dist(BD.x, BD.y, p.x, p.y), ice = onIce(BD.x, BD.y);
   BD.held = ((BD.speed || 0) < 14 || ZW.stuck > 1) && dp > 420 && !pt ? (BD.held || 0) + dt : 0; // something holds it back; js/company.js brings it after you
   // Runs, skids, cannot stop on ice, bumps into your boots.
-  const near = BD.lead || pt || foe ? 14 : BD.idle > 1 ? 30 : 46, sp = d > near ? clamp((d - near) * 3.2, 40, G.kart ? 900 : foe ? 540 : 430 + clamp(d - 420, 0, 200)) : 0, ux = l > 1 ? (tx - BD.x) / l : 0, uy = l > 1 ? (ty - BD.y) / l : 0, grip = Math.min(1, dt * (ice ? 1.5 : 9));
+  const near = !pt && lowIn(BD.x, BD.y, 6) ? 3 : BD.lead || pt || foe ? 14 : BD.idle > 1 ? 30 : 46, sp = d > near ? clamp((d - near) * 3.2, 40, G.kart ? 900 : foe ? 540 : 430 + clamp(d - 420, 0, 200)) : 0, ux = l > 1 ? (tx - BD.x) / l : 0, uy = l > 1 ? (ty - BD.y) / l : 0, grip = Math.min(1, dt * (ice ? 1.5 : 9));
   BD.vx += (ux * sp - BD.vx) * grip; BD.vy += (uy * sp - BD.vy) * grip; const nx = BD.x + BD.vx * dt, ny = BD.y + BD.vy * dt, x0 = BD.x, y0 = BD.y;
   if (!lowBlocked(nx, ny, 5) || lowBlocked(BD.x, BD.y, 5)) { BD.x = nx; BD.y = ny; } else if (!lowBlocked(nx, BD.y, 5)) { BD.x = nx; BD.vy *= 0.5; } else if (!lowBlocked(BD.x, ny, 5)) { BD.y = ny; BD.vx *= 0.5; } else { BD.vx = BD.vy = 0; if (foe && d > 60 && (BD.stuck = (BD.stuck || 0) + dt) > 0.7) { BD.stuck = 0; const a = Math.atan2(p.y - foe.y, p.x - foe.x), s = freeSpot(foe.x + Math.cos(a) * 130, foe.y + Math.sin(a) * 130, 60); if (s) { arc(BD.x, BD.y, s.x, s.y); BD.x = s.x; BD.y = s.y; sparkAt(BD.x, BD.y, 0.4, 0.6); } } }
   if (Math.hypot(BD.x - x0, BD.y - y0) < 40) zapKeep(x0, y0, p);
