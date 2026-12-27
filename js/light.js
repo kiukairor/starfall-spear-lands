@@ -34,7 +34,7 @@ const LIGHT_NEVER = /\bapple\b|\brtx\b|\bgtx\b|radeon(\(tm\))? (rx|pro)\b|\barc\
 // Its own few lines of style: nothing blurred behind panels (that costs a small chip more than a hundred trees), and the three texts of this file.
 { const s = document.createElement('style'); s.textContent = `
   body[data-light] *, body[data-light] *::before, body[data-light] *::after { backdrop-filter: none !important; }
-  #light-veil { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #05070d; color: #cfd8e6; text-align: center; font-size: 17px; line-height: 1.5; transition: opacity 0.6s; } #light-veil b { font-size: 26px; font-weight: 500; letter-spacing: 0.06em; color: #fff; } #light-veil.go { opacity: 0; }
+  #light-veil { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #05070d; color: #cfd8e6; text-align: center; font-size: 17px; line-height: 1.5; transition: opacity 0.6s; } #light-veil b { font-size: 26px; font-weight: 500; letter-spacing: 0.06em; color: #fff; } #light-veil.go { opacity: 0; pointer-events: none; }
   #light-way { position: fixed; right: 26px; bottom: 20px; z-index: 60; color: #aebccf; font: 14px/1.4 system-ui, sans-serif; text-decoration: underline; }
   #no-3d { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; justify-content: center; padding: 0 max(8vw, calc(50vw - 330px)); background: #070b14; color: #cfd8e6; font: 18px/1.6 system-ui, sans-serif; } #no-3d b { font-size: 26px; color: #fff; }`; document.head.appendChild(s); }
 
