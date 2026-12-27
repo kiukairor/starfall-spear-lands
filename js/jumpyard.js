@@ -24,6 +24,9 @@ function yardStone(r, w, h, d) { // a field stone: a block that a hundred winter
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), l = Math.hypot(x, y, z), k = mix(1, 1.32 / l, 0.55), n = 1 + 0.09 * Math.sin(x * 1.9 + s[0]) * Math.cos(z * 2.3 + s[1]) + 0.07 * Math.sin(y * 2.6 + s[2] + x); P.setXYZ(i, x * k * n * w / 2, y * k * n * h / 2, z * k * n * d / 2); }
   g.computeVertexNormals(); return g.toNonIndexed();
 }
+// Several colours in one mesh: every mesh is drawn some eight times a picture (shadows, depth, light).
+function yardDyed(parts) { return track(THREE.BufferGeometryUtils.mergeBufferGeometries(parts.map(([list, c]) => { const g = mergeAll(list), n = g.attributes.position.count, k = new THREE.Color(c), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = k.r; a[i * 3 + 1] = k.g; a[i * 3 + 2] = k.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }))); }
+const yardStuff = (key, size) => scanMaterial('#ffffff', key, size, { roughness: 0.98, vertexColors: true, side: THREE.DoubleSide });
 function yardModel() {
   const r = seededRandom(927), all = new THREE.Group(), stones = [], moss = [], [a, b] = FWALL.wall, len = Math.hypot(b[0] - a[0], b[1] - a[1]), turn = -Math.atan2(b[1] - a[1], b[0] - a[0]), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
   const lay = (list, g, x, y, z, rx, ry, rz) => { M4.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), one); g.applyMatrix4(M4); list.push(g); };
@@ -32,10 +35,9 @@ function yardModel() {
     lay(r() < (last ? 0.4 : 0.12) ? moss : stones, yardStone(r, w, h, 0.42 - row * 0.02 + r() * 0.07), x + (r() - 0.5) * 0.04, y + h / 2 - 0.02, z + (r() - 0.5) * 0.07, (r() - 0.5) * 0.14, turn + (r() - 0.5) * 0.24, (r() - 0.5) * 0.2);
   }
   for (const [k, o, w] of [[0.55, 0.62, 0.3], [0.7, -0.7, 0.24], [0.64, 0.95, 0.2], [0.2, 0.6, 0.26], [1.01, 0.5, 0.34]]) { const [x, z] = yardAt(k); lay(stones, yardStone(r, w, w * 0.6, w * 0.8), x + Math.sin(turn) * o, w * 0.17, z + Math.cos(turn) * o, r() * 0.3, r() * 6, r() * 0.3); } // what has come down
-  mesh(mergeAll(stones), scanMaterial('#5f584d', 'cliff', 0.7, { roughness: 0.95 }), 0, 0, 0, all); mesh(mergeAll(moss), scanMaterial('#4d5036', 'cliff', 0.7, { roughness: 1 }), 0, 0, 0, all);
+  mesh(yardDyed([[stones, '#5f584d'], [moss, '#4d5036']]), yardStuff('cliff', 0.7), 0, 0, 0, all);
   const wood = [], box = (x, y, z, w, h, d, rx, ry, rz) => lay(wood, new THREE.BoxGeometry(w, h, d).toNonIndexed(), x, y, z, rx, ry, rz), [gx, gz] = FWALL.gate;
   box(gx, 0.62, gz, 0.15, 1.3, 0.15, 0.03, 0.3, -0.05); box(b[0] + 0.32, 0.56, b[1], 0.15, 1.2, 0.15, -0.04, 0.1, 0.07); for (const o of [0, 0.2, 0.41, 0.6]) box(gx + 0.5 - o * 0.15, 0.05 + o * 0.03, gz - 1.15 + o, 2.1, 0.03, 0.12, 0.02, 0.24, 0.02); box(gx + 0.44, 0.1, gz - 0.85, 0.1, 0.03, 0.9, 0.02, 0.24, 0.02); // the leaf of the gate has lain in the grass for years
-  mesh(mergeAll(wood), scanMaterial('#8a7a64', 'planks', 0.9, { roughness: 0.95 }), 0, 0, 0, all);
   const straw = [], cord = [], [L, H, D] = FWALL.straw; for (const [x, z, t, many] of FWALL.bales) for (let i = 0; i < many; i++) {
     const q = t + (i ? 0.12 : 0), y = i * H, cx = Math.cos(q), sx = Math.sin(q), at = (u, v) => [x + cx * u + sx * v, z - sx * u + cx * v], g = new THREE.BoxGeometry(L, H, D, 9, 5, 6).toNonIndexed(), P = g.attributes.position;
     for (let k = 0; k < P.count; k++) { const X = P.getX(k), Y = P.getY(k), Z = P.getZ(k), n = 0.018 * Math.sin(X * 23 + Y * 17 + i) * Math.cos(Z * 29 - X * 11) - 0.03 * Math.pow(Math.max(Math.abs(X) / (L / 2) + Math.abs(Y) / (H / 2) - 1.55, 0) / 0.45, 2) - 0.022 * Math.exp(-Math.pow((Math.abs(X) - L * 0.24) / 0.035, 2)); P.setXYZ(k, X + Math.sign(X) * n, Y + (Y > 0 ? n : 0), Z + Math.sign(Z) * n); }
@@ -44,13 +46,13 @@ function yardModel() {
     for (const u of [-0.24, 0.24]) { const [X, Z] = at(u * L, 0); lay(cord, new THREE.BoxGeometry(0.012, H * 0.985, D * 0.985).toNonIndexed(), X, y + H / 2, Z, 0, q, 0); }
   }
   for (let k = 0; k < 90; k++) { const t = r() * TAU, d = 0.5 + r() * 1.1; lay(straw, new THREE.PlaneGeometry(0.009, 0.14 + r() * 0.1).toNonIndexed(), 28 + Math.cos(t) * d * 1.3, 0.03, 90.9 + Math.sin(t) * d, 1.4 + r() * 0.3, r() * 6, r() * 3); } // and what lies about
-  mesh(mergeAll(straw), scanMaterial('#8d7a4c', 'bark', 0.14, { roughness: 1, side: THREE.DoubleSide }), 0, 0, 0, all); mesh(mergeAll(cord), mat('#5a4630', { rough: 0.9 }), 0, 0, 0, all);
+  { const [x, z, y] = yardTop(), r = seededRandom(5); for (let i = 0; i < 70; i++) { const a = r() * TAU, d = 0.15 + r() * 0.05; straw.push(placed(new THREE.PlaneGeometry(0.012, 0.13).toNonIndexed(), Math.cos(a) * d, 0.02 + r() * 0.05, Math.sin(a) * d, 1.3 + r() * 0.5, r() * 6, r()).translate(x, y, z)); } } // the hollow for the egg
+  mesh(yardDyed([[straw, '#8d7a4c'], [cord, '#5a4630'], [wood, '#5c4b38']]), yardStuff('bark', 0.14), 0, 0, 0, all);
   all.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return all;
 }
 const yardTop = () => { const [x, z, , many] = FWALL.bales[1]; return [x, z, FWALL.straw[1] * many]; };
 function yardNest() { // on the upper bale: a hollow in the straw, and one egg
-  const g = new THREE.Group(), [x, z, y] = yardTop(), r = seededRandom(5), ring = []; for (let i = 0; i < 70; i++) { const a = r() * TAU, d = 0.15 + r() * 0.05; ring.push(placed(new THREE.PlaneGeometry(0.012, 0.13).toNonIndexed(), Math.cos(a) * d, 0.02 + r() * 0.05, Math.sin(a) * d, 1.3 + r() * 0.5, r() * 6, r())); }
-  mesh(mergeAll(ring), scanMaterial('#8d7a4c', 'bark', 0.14, { roughness: 1, side: THREE.DoubleSide }), 0, 0, 0, g); const egg = mesh(sphere(0.034, 16, 12), mat('#e8d3b4', { rough: 0.6 }), 0.01, 0.045, 0, g); egg.scale.set(1, 1.28, 1); egg.rotation.z = 1.2; egg.castShadow = true; g.userData.egg = egg; g.position.set(x, y, z); return g;
+  const g = new THREE.Group(), [x, z, y] = yardTop(); const egg = mesh(sphere(0.034, 16, 12), mat('#e8d3b4', { rough: 0.6 }), 0.01, 0.045, 0, g); egg.scale.set(1, 1.28, 1); egg.rotation.z = 1.2; egg.castShadow = false; g.userData.egg = egg; g.position.set(x, y, z); return g;
 }
 
 // ---------- The hen, who shows the way ----------
@@ -59,8 +61,11 @@ function yardHen() {
   if (G.prog.yard) { h.still = false; h.y = 0; h.home = FWALL.home; [h.x, h.z] = h.home; FWALL.stage = 9; } HENS.list.push(h);
 }
 function henHop(h, x, z, y, up) { const t = (up + Math.sqrt(Math.max(0.1, up * up + 2 * 9 * (h.y - y)))) / 9; h.go = { x0: h.x, z0: h.z, y0: h.y, x, z, y, up, t: 0, d: t }; h.a = Math.atan2(x - h.x, z - h.z); cluck(0.9, 1.2); if (AUDIO.ctx) for (let i = 0; i < 4; i++) noise(0.05, 0.07, 'bandpass', 900, 500, i * 0.07); }
+// No bush in the open gateway: it must look as open as it is.
+function yardOpen() { const x = (FWALL.gate[0] + FWALL.wall[1][0] + 0.32) / 2, z = FWALL.wall[1][1]; for (const d of R.decor || []) if (d.kind === 'bush' || d.kind === 'fern') for (let o = 12; o < d.items.length * 16; o += 16) if (d.mats[o + 1] > -300 && Math.abs(d.mats[o] - x) < 1.7 && d.mats[o + 2] < z + 1.5 && d.mats[o + 2] > z - 5) { d.mats[o + 1] -= 600; (FWALL.gone = FWALL.gone || []).push([d.kind, +d.mats[o].toFixed(1), +d.mats[o + 2].toFixed(1)]); } LAND.seenFrom = null; }
 function yardView(dt) { // pictures: also in films
-  if (!yardHere() || !R.world) return; if (!FWALL.g || FWALL.of !== R.world) { FWALL.of = R.world; FWALL.g = yardModel(); R.world.add(FWALL.g); FWALL.nest = yardNest(); FWALL.g.add(FWALL.nest); FWALL.hen = null; }
+  if (!yardHere() || !R.world) return; if (!FWALL.g || FWALL.of !== R.world) { FWALL.of = R.world; FWALL.g = yardModel(); R.world.add(FWALL.g); FWALL.nest = yardNest(); FWALL.g.add(FWALL.nest); FWALL.hen = null; yardOpen(); }
+  { const p = G.player; FWALL.g.visible = !p || !!G.cine || Math.hypot(p.x / PX - FWALL.wall[1][0], p.y / PX - FWALL.wall[1][1]) < 80; }
   if (HENS.planet !== 'haven' || !HENS.mesh || G.prologue) return; if (!FWALL.hen || !HENS.list.includes(FWALL.hen)) yardHen(); FWALL.nest.userData.egg.visible = !G.prog.yard;
   const h = FWALL.hen, g = h.go; if (g) { g.t += dt; const k = Math.min(1, g.t / g.d); h.x = mix(g.x0, g.x, k); h.z = mix(g.z0, g.z, k); h.y = Math.max(k < 1 ? 0 : g.y, g.y0 + g.up * g.t - 4.5 * g.t * g.t); h.ph += dt * 30; if (k >= 1) { h.go = null; h.y = g.y; h.ph = 0; puff(h.x * PX, h.z * PX, '#cdb068', 0.1 + g.y); } }
 }
