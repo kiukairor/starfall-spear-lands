@@ -50,7 +50,7 @@ const WHEEL_SHAPES = {
   etown(p) {
     p.hull([[-1.8, 0.62, 0.62, 0.36, 0.86, 0.45], [-1.66, 0.78, 0.76, 0.24, 0.94, 0.3], [-1.0, 0.82, 0.78, 0.2, 0.96, 0.25], [0.6, 0.82, 0.78, 0.2, 0.96, 0.25], [1.2, 0.81, 0.74, 0.2, 0.9, 0.3], [1.62, 0.76, 0.66, 0.24, 0.8, 0.4], [1.8, 0.64, 0.56, 0.34, 0.7, 0.5]], '#ffffff', FRESH);
     p.cabin([-1.68, 1.18, 0.74, 0.94], [-1.42, 0.40, 0.58, 1.46], [0, 0.5, 1]); p.both(0.03, 0.12, 2.0, 0.82, 0.28, 0, '#16181a', { rough: 0.6 });
-    p.box(1.16, 0.022, 0.03, 0, 0.74, 1.78, '#fffaf0', HEAD2); p.box(1.2, 0.03, 0.03, 0, 0.86, -1.79, '#5a1410', TAIL2); return { wheels: wheelsAt(0.725, 1.23, -1.21, 0.31, 0.185), lamps: [[0.5, 0.7, 1.84], [-0.5, 0.7, 1.84]], tails: [[0.5, 0.86, -1.84], [-0.5, 0.86, -1.84]] };
+    p.box(1.16, 0.022, 0.03, 0, 0.74, 1.78, '#fffaf0', HEAD2); p.box(1.2, 0.03, 0.03, 0, 0.86, -1.79, '#5a1410', TAIL2); return { wheels: wheelsAt(0.718, 1.285, -1.285, 0.325, 0.18), lamps: [[0.5, 0.7, 1.84], [-0.5, 0.7, 1.84]], tails: [[0.5, 0.86, -1.84], [-0.5, 0.86, -1.84]] };
   },
   family(p) {
     p.hull([[-2.18, 0.68, 0.68, 0.42, 0.98, 0.45], [-2.02, 0.86, 0.84, 0.3, 1.06, 0.3], [-1.2, 0.91, 0.87, 0.26, 1.08, 0.25], [0.7, 0.91, 0.87, 0.26, 1.08, 0.25], [1.4, 0.9, 0.83, 0.26, 1.02, 0.3], [2.0, 0.85, 0.75, 0.3, 0.92, 0.4], [2.18, 0.72, 0.64, 0.4, 0.82, 0.5]], '#ffffff', FRESH);
@@ -123,8 +123,12 @@ const TUG_COLUMN = p => p.rod([1.09, 0.02], [0.72, 0.5], 0.02, 0.028, TIN, { rou
 const TUG_EYES = p => { for (const [y, z] of [[0.695, -0.6], [0.875, 0.5]]) { p.add(placed(new THREE.TorusGeometry(0.0255, 0.0055, 5, 12), -0.5, y, z, -0.1622, 0, 0), TIN, { rough: 0.5 }); p.box(0.05, 0.026, 0.03, -0.5, y - 0.036, z, TIN, { rough: 0.6 }); } };
 const steerWheel = r => q => { q.add(new THREE.TorusGeometry(r, 0.014, 6, 26), RUBBER, { rough: 0.5 }); for (const a of [0, 2.2, -2.2]) q.box(0.02, r, 0.008, Math.sin(a) * r / 2, -Math.cos(a) * r / 2, 0.008, TIN, { rz: a, rough: 0.4 }); q.tube(0.035, 0.03, 0.04, 0, 0, 0.015, TIN, { rx: Math.PI / 2 }); };
 const steerBar = half => q => { q.box(half * 2 - 0.1, 0.026, 0.026, 0, 0, 0, CHROME, { rough: 0.3 }); for (const s of [1, -1]) { q.tube(0.019, 0.019, 0.15, s * (half - 0.03), 0, 0, RUBBER, { rz: Math.PI / 2, rough: 0.8 }); q.box(0.1, 0.008, 0.014, s * (half - 0.06), -0.012, 0.055, CHROME, { rough: 0.3, ry: s * 0.12 }); q.tube(0.008, 0.008, 0.17, s * (half - 0.13), 0.09, 0.03, TIN, { rz: -s * 0.35 }); q.box(0.09, 0.07, 0.016, s * (half - 0.1), 0.19, 0.03, TIN); } };
-// The lamp on the roof of a taxi: green when it is free, red when somebody sits in it.
-function taxiLamp(busy) { const n = busy ? 'signR' : 'signG'; if (WS[n]) return WS[n]; const p = shapePen(); p.box(0.34, 0.03, 0.15, 0, 0.015, 0, '#121417', { rough: 0.5 }); p.box(0.30, 0.085, 0.10, 0, 0.0725, 0, busy ? '#ff2a18' : '#28e070', { glow: 3, rough: 0.3 }); p.box(0.31, 0.012, 0.11, 0, 0.121, 0, '#121417', { rough: 0.5 }); return (WS[n] = p.done()); }
+// The lamp on the roof of a taxi: green when it is free, red when somebody sits in it. As wide as the four letters need, so that one knows it from the far end of a street.
+const TAXI_ABC = [[-0.235, [[0, 0.036, 0.075, 0.018], [0, -0.009, 0.020, 0.072]]], [-0.08, [[-0.029, -0.004, 0.018, 0.080], [0.029, -0.004, 0.018, 0.080], [0, 0.037, 0.042, 0.016], [0, -0.006, 0.042, 0.014]]], [0.08, [[0, 0, 0.020, 0.108, 0.62], [0, 0, 0.020, 0.108, -0.62]]], [0.20, [[0, 0, 0.020, 0.090]]]]; // where a letter stands, and its strokes: x, y, how wide, how high, how it leans
+function taxiLamp(busy) {
+  const n = busy ? 'signR' : 'signG'; if (WS[n]) return WS[n]; const p = shapePen(), dark = '#0c0e10'; for (const x of [0.24, -0.24]) p.box(0.10, 0.06, 0.12, x, 0.03, 0, '#121417', { rough: 0.5 }); p.box(0.72, 0.018, 0.13, 0, 0.069, 0, '#121417', { rough: 0.5 }); p.box(0.70, 0.135, 0.10, 0, 0.1455, 0, busy ? '#ff5a46' : '#5cffa4', { glow: 3, rough: 0.3 });
+  for (const s of [1, -1]) for (const [at, L] of TAXI_ABC) for (const [x, y, w, h, lean] of L) p.box(w, h, 0.004, s * (at + 0.02 + x), 0.1455 + y, s * 0.0515, dark, { rough: 0.6, rz: -s * (lean || 0) }); return (WS[n] = p.done());
+}
 // One wheel of 1 m radius and 1 m width: tyre, rim, five holes. It is stretched to size.
 function wheelRound() { if (WS.wheel) return WS.wheel; const p = shapePen(); p.tube(1, 1, 1, 0, 0, 0, RUBBER, { rz: Math.PI / 2, n: 16, rough: 0.85 }); p.tube(0.62, 0.62, 1.04, 0, 0, 0, '#6e7072', { rz: Math.PI / 2, n: 12, rough: 0.35, metal: 0.7 }); p.tube(0.2, 0.2, 1.1, 0, 0, 0, '#2a2c2e', { rz: Math.PI / 2, n: 8 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; p.box(1.07, 0.2, 0.16, 0, Math.cos(a) * 0.42, Math.sin(a) * 0.42, '#101112', { rx: a }); } return (WS.wheel = p.done()); }
 // Mud, rust, streaks of rain and seats behind the glass (js/carlook.js), in this town: the shader adds the hill, so the eye must be brought down by it; and what only shows from close by is
@@ -139,7 +143,7 @@ const WHEEL_VARY = 'attribute vec4 aK; varying vec4 vKn;\n', WHEEL_CORNER = 'vKn
 function wheelCoat(s, lamp) {
   if (s.uniforms.uHill) s.uniforms.uEarthH = EARTH_H; s.uniforms.uLampOn = WS.u.uLampOn; s.uniforms.uWet = WS.u.uWet; s.vertexShader = WHEEL_VARY + s.vertexShader.replace('#include <color_vertex>', WHEEL_CORNER);
   s.fragmentShader = 'uniform float uLampOn, uWet; varying vec4 vKn;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vKn.z * (1.0 - 0.45 * uWet * step(0.1, vKn.x));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKn.w * 0.6;')
-    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += (${lamp}) * (gk > 2.5 ? vColor.rgb * 0.9 : gk > 1.5 ? (gk > 2.1 ? vec3(1.0, 0.008, 0.010) * 1.05 : vec3(1.0, 0.05, 0.015) * 1.1) : gk > 0.5 ? (gk > 1.1 ? vec3(1.0, 0.955, 0.88) : vec3(1.0, 0.74, 0.36)) * 2.6 : vec3(0.0));`);
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n float gk = vKn.y; ${typeof carLook === 'function' ? 'lkOn = ' + lamp + ';' : ''} totalEmissiveRadiance += (${lamp}) * (gk > 2.5 ? vColor.rgb * 0.9 : gk > 1.5 ? (gk > 2.1 ? vec3(1.0, 0.008, 0.010) * 1.05 : vec3(1.0, 0.05, 0.015) * 1.1) : gk > 0.5 ? (gk > 1.1 ? vec3(1.0, 0.955, 0.88) : vec3(1.0, 0.74, 0.36)) * 2.6 : vec3(0.0));`);
   if (typeof carLook === 'function') carSkin(s);
 }
 function wheelPaint() {
