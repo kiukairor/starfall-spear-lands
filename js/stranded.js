@@ -54,7 +54,7 @@ const WAITERS = [
   // Two far off by the doors, simple shapes (far): so that most of the people in the first picture are of this year.
   { x: 568.2, z: 376.4, a: -0.60, lk: 5, way: 1, part: 'e_lines', hands: '', far: 1 }, { x: 573.6, z: 379.4, a: -0.90, lk: 11, way: 0, part: 'e_lines', hands: '', far: 1 },
   // And three who have looked long enough: when Colette has done with you they walk on over the square, past you, each a little later (goes: where to; after: seconds).
-  { x: 558.9, z: 380.9, a: -0.05, lk: 9, way: 0, part: 'e_lines', hands: '', goes: [560.9, 402], after: 0 }, { x: 562.4, z: 382.6, a: -0.4, lk: 16, way: 0, part: 'e_lines', hands: '', goes: [565, 402], after: 0.9, few: 1 }, { x: 569.4, z: 382.8, a: -0.95, lk: 4, way: 0, part: 'e_lines', hands: '', goes: [574, 402], after: 3.2, few: 1 },
+  { x: 558.9, z: 380.9, a: -0.05, lk: 9, way: 0, part: 'e_lines', hands: '', goes: [560.9, 402], after: 0 }, { x: 562.4, z: 382.6, a: -0.4, lk: 16, way: 0, part: 'e_lines', hands: '', goes: [576.5, 402], after: 0.9, few: 1 }, { x: 569.4, z: 382.8, a: -0.95, lk: 4, way: 0, part: 'e_lines', hands: '', goes: [581.5, 402], after: 3.2, few: 1 },
 ];
 
 // ---------- Where they are ----------
@@ -113,16 +113,23 @@ function stepStranded(dt) {
   if (busy) { S.said = G.time; return; } if (G.time - S.said < 2.5) return;
   if (foot && strandLamp() && dA < 12 && !said.R074) { earthOnce('R074'); return; }
   if (!said.R020 && !EHOME.run && !S.later.length && strandMended(hx, hz)) { earthOnce('R020'); return; }
-  if (foot && !earthJob && !said.R076 && !strandLamp() && !EHOME.run && !S.later.length) { const d = homeHole(hx, hz).d; if (d > -4 && d < 9) { S.edge = (S.edge || 0) + dt; if (S.edge > 0.8) { earthOnce('R076'); return; } } } // the first edge one comes to: somebody says what it is
+  if (foot && !earthJob && !said.R076 && !strandLamp() && !EHOME.run && !S.later.length) { const d = homeHole(hx, hz).d; if (d > -4 && d < 9) { S.edge = (S.edge || 0) + dt; if (S.edge > 0.8) earthOnce('R076'); return; } } // the first edge one comes to: somebody says what it is, before anybody else there speaks
   if (foot && !earthJob) for (const id in F) { const f = F[id]; const K = f.more ? f.more[f.key] || [] : f.passing ? f.lines : []; if (K.length && !said[K[0]] && f.key !== 'bakery' && f.key !== 'beside' && Math.hypot(f.pos.x - hx, f.pos.z - hz) < 6.5 && !(f.quiet > G.time)) { earthOnce(...(f.more ? K : [K[0]])); S.said = G.time + 5; return; } }
 }
 // One says something to the other and looks over to you; then the other way round.
 function strandPair(w) { const o = STRANDED.wait.find(k => k.look0 === w.pair && k.pair); if (!o || w.hd > 16) return; const t = G.time / 3.2, k = t % 1, says = (Math.floor(t) & 1) === (w.pair > w.look0 ? 1 : 0); if (says ? k < 0.55 : k > 0.15 && k < 0.45) w.look = [o.x, o.z]; if (says && k < 0.7) w.talks = G.time + 0.2; }
+// A car may stand on somebody's place: your own, where you got out of it the last time. Then they stand beside it, at the nearest free spot from which their way on (to) is free, too.
+function besideCar(s, to) {
+  const own = (x, z) => { let d = 9; for (const c of WHEELS.list) { if (Math.abs(c.x - x) > 9 || Math.abs(c.z - z) > 9 || !VEHICLES[c.k]) continue; const W = VEHICLES[c.k].road, u = Math.cos(c.h), v = Math.sin(c.h), a = Math.abs((x - c.x) * u + (z - c.z) * v) - W.len / 2, b = Math.abs((z - c.z) * u - (x - c.x) * v) - W.wid / 2; d = Math.min(d, a > 0 && b > 0 ? Math.hypot(a, b) : Math.max(a, b)); } return d; };
+  const way = (x, z) => { if (!to) return true; const l = Math.hypot(to[0] - x, to[1] - z); for (let t = 0; t < 9; t += 0.25) if (own(x + (to[0] - x) * t / l, z + (to[1] - z) * t / l) < 0.4) return false; return true; };
+  if (own(s.x, s.z) > 0.5) return s; for (let r = 0.5; r < 5; r += 0.25) for (let i = 0; i < 16; i++) { const x = s.x + Math.cos(i * Math.PI / 8) * r, z = s.z + Math.sin(i * Math.PI / 8) * r; if (own(x, z) > 0.6 && landD(x, z) < -0.6 && way(x, z) && !WAITERS.some(q => q.x !== undefined && Math.hypot(q.x - s.x, q.z - s.z) > 0.3 && Math.hypot(q.x - x, q.z - z) < 1.1)) return { ...s, x, z }; } return s;
+}
 function stepWaiters(dt) {
   const S = STRANDED; if (S.goT >= 0 && !G.dialogue && !G.cine) S.goT += dt; S.wait = S.wait.filter(w => !w.gone && !w.off);
+  if (S.cars !== WHEELS.world && WHEELS.world === R.world) { S.cars = WHEELS.world; for (const w of S.wait) { const q = WAITERS[w.wait]; if (q.x === undefined) continue; const s = besideCar({ x: w.x, z: w.z }, q.goes); w.x = s.x; w.z = s.z; } } // at a landing the cars are laid after the people
   WAITERS.forEach((q, i) => { const up = q.u !== undefined, d = Math.hypot((up ? CAGE.x : q.x) - CROWD.hx, (up ? CAGE.z : q.z) - CROWD.hz), w = S.wait.find(k => k.wait === i), home = strandHome(q.part);
-    if (S.went[i]) { if (d > 150) S.went[i] = false; return; } if (w && q.goes && S.goT > q.after) { const [X, Z] = q.goes; S.went[i] = true; Object.assign(w, { mode: 'cross', calm: true, keep: false, keepA: false, wait: undefined, over: 0, to: Math.atan2(X - w.x, Z - w.z), t: Math.hypot(X - w.x, Z - w.z) / 1.5 + 2 }); S.wait.splice(S.wait.indexOf(w), 1); return; }
-    if (!w && !home && d < 135 && !(q.few && earthLite())) { const s = up ? courtSpot('w' + i, q.u, q.v, q.a) : strandSpot('w' + i, q.x, q.z, q.a), L = TODAY_LOOKS[q.lk], n = crowdPut({ x: s.x, z: s.z, a: s.a, um: -1, keep: true, keepA: true, chance: 0, tone: L.tone, woman: L.figure === 'woman', wait: i, look0: q.far ? undefined : q.lk, court: up ? 1 : undefined }); if (q.pair) { n.pair = q.pair; n.act2 = strandPair; } n.way = q.way; n.hands = q.hands; todayAs(n, q.lk); S.wait.push(n); }
+    if (S.went[i]) { if (d > 150) S.went[i] = false; return; } if (w && q.goes && S.goT > q.after) { const [X, Z] = q.goes; S.went[i] = true; Object.assign(w, { mode: 'cross', calm: true, keep: false, keepA: false, wait: undefined, mid: 0, to: Math.atan2(X - w.x, Z - w.z), t: Math.hypot(X - w.x, Z - w.z) / 1.5 + 2 }); S.wait.splice(S.wait.indexOf(w), 1); return; }
+    if (!w && !home && d < 135 && !(q.few && earthLite())) { const s = up ? courtSpot('w' + i, q.u, q.v, q.a) : besideCar(strandSpot('w' + i, q.x, q.z, q.a), q.goes), L = TODAY_LOOKS[q.lk], n = crowdPut({ x: s.x, z: s.z, a: s.a, um: -1, keep: true, keepA: true, chance: 0, tone: L.tone, woman: L.figure === 'woman', wait: i, look0: q.far ? undefined : q.lk, court: up ? 1 : undefined }); if (q.pair) { n.pair = q.pair; n.act2 = strandPair; } n.way = q.way; n.hands = q.hands; todayAs(n, q.lk); S.wait.push(n); }
     else if (w && (d > 150 || home && (w.hd > 60 || crowdHidden(w.x, w.z)))) crowdDrop(k => k === w); }); // their hole is closed: up and off, when nobody looks
 }
 function viewStranded(dt) {
