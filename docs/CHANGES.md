@@ -2,6 +2,8 @@
 
 ## New in v0.26
 
+- **MogeLi is a town of 2026.** New streets, an avenue, open shops, a blue night, and people in the clothes of today. The old town shows only where time is stuck.
+  Do a job there, and that place comes into the present while you watch.
 - **The loading page wears the colours of the world you fly to:** ice blue, moss, sand, wine, ember, dusk, and paper for the toy world.
 - **Kesh: the Lumen lets down a gangway of her own.** Two doors open in her belly, and she holds still while you stand on it. On Pyra the lava now lights her from its side.
 - **Five people of MogeLi have new faces:** Awa, Odile, Marius, Tosca and Sana. Walk up to them and you see it; they blink, look at you, and their lips follow what they say.
