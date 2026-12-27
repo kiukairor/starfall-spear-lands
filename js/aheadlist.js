@@ -24,6 +24,9 @@ function aheadWanted(q, night = false) {
     put('his shadow', 160, 1, () => { const o = BD.high, m = o.customDepthMaterial; m.side = aheadShade(o.material); return { material: m, isMesh: true, isSkinnedMesh: true, geometry: o.geometry }; }, here, { real: true, scene: 'shadow' });
   }
   if (planet === 'verdant') for (const k of AHEAD_GREEN[step] || ['drone', 'lizard', 'spore']) { const [body, ms, page] = AHEAD_FOLK[k]; put(k, ms, page, () => aheadFolk(k), () => !body || bodiesReady([body])); }
+  if (planet === 'glacius' && ['g_brann', 'g_look', 'g_plan', 'g_watch', 'g_thief', 'g_night', 'g_vault'].includes(step)) { // the walk through the Hall: the key in its case, and the lake that stands still
+    const many = m => ({ material: m, isMesh: true, isInstancedMesh: true, geometry: geo('ahead-dot', () => new THREE.PlaneGeometry(1, 1)) }); put('the key', 1780, 25, () => makeStarKey(KEY_COLORS[0])); put('the drops', 460, 1, () => many(lakeBead())); put('the flakes', 430, 1, () => many(lakeFlake(new THREE.Texture())));
+  }
   for (const id of aheadWho(planet, step, night)) put(id, 300, 50, () => aheadGuest(id), () => bodiesReady([id]));
   if (L.length && planet !== 'verdant') { // what every fight brings: the light of a swing, the sign of a blow that is coming, a shot, a burn on the ground
     put('a swing', 60, 2, () => arcBuild()); put('a warning', 85, 2, () => new THREE.Mesh(geo('tell-plane', () => new THREE.PlaneGeometry(2, 2)), tellLook())); put('a shot', 65, 2, () => tracer('#ff8a5a', 1.1)); put('a burn', 50, 4, () => new THREE.Mesh(geo('scorch', () => new THREE.PlaneGeometry(2, 2, 14, 14)), scorchLook()));
