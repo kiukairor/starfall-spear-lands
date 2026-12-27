@@ -177,6 +177,12 @@ function readyCover(id, night = false, up = false) { document.body.classList.rem
 // (style.css: the browser shows it by itself, even while the page is at work), and then it stays 0.4 seconds at least. The building of the world counts: whoever calls loadPlanet() without readyLand() has built it before the cover is asked for (READY.from). When a sheet is up already, the cloud or the black, the cover is simply that one, and its name comes after 0.4 seconds.
 const READY_SHORT = 400, READY_STAY = 400, readyKnown = id => { try { return (JSON.parse(localStorage.getItem(READY_KEY)) || {})[id] > 0; } catch (e) { return false; } };
 const readyStays = t => { const Y = READY; return !!Y.up && t >= Y.up && t < Y.up + READY_STAY; };
+// What the store of this browser has of the streets of 2026: on which levels of graphics they were there once, and which new heads with them (js/faces.js). Beside the saved games, not in them. STREETS_SET: one more when the programs of the
+// streets or of the heads change; then all of it counts as new. add: these heads are through. null: nothing can be noted here (a private window).
+const STREETS_KEY = 'starfall.streets', STREETS_SET = 1;
+function streetsNote(add) {
+  try { let n = JSON.parse(localStorage.getItem(STREETS_KEY)); if (!n || n.set !== STREETS_SET || !n.seen) n = { set: STREETS_SET, seen: {} }; if (add) n.seen[GFX.quality] = [...new Set([...n.seen[GFX.quality] || [], ...add])]; localStorage.setItem(STREETS_KEY, JSON.stringify(n)); return n; } catch (e) { return null; }
+}
 function readyOff() { // the cover goes: slowly, or without a trace if nobody has seen it yet
   const Y = READY, el = $('landing'), unseen = Y.due && performance.now() < Y.due; if (unseen) el.style.transition = 'none'; el.classList.remove('on', 'late'); document.body.classList.remove('held'); if (unseen) { void el.offsetWidth; el.style.transition = ''; } Y.due = Y.up = 0;
 }
