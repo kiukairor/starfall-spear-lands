@@ -66,6 +66,11 @@ function roomBeside(c, off) { const W = c.W, half = W.wid / 2; for (let d = 1; d
 
 // ---------- One of them, one step ----------
 
+// How deep the body of this car stands in somebody who does not step aside by themselves: cows, people who keep their place, you on foot. Forwards or backwards: a car whose way turns back on itself is drawn tail first, and there nobody looks.
+function deepIn(c, x, z, h) {
+  const W = c.W, u = Math.cos(h), s = Math.sin(h); let n = 0; const see = (X, Z, r) => { const a = Math.abs((X - x) * u + (Z - z) * s) - W.len / 2 - r, b = Math.abs((Z - z) * u - (X - x) * s) - W.wid / 2 - r; if (a < 0 && b < 0) n += Math.min(-a, -b); };
+  for (const o of c.folk || []) if (!o.w || o.w.mode === 'fixed' || o.w.v < 0.1) see(o.x, o.z, o.w ? 0.2 : 0.5); if (!G.kart && !G.dragonRide) see(G.player.x / PX, G.player.y / PX, 0.25); return n;
+}
 function driveTraffic(c, dt) {
   const V = c.V, W = c.W, here = c.lanes.find(q => c.s < q.end) || c.lanes[c.lanes.length - 1], l = here.l; c.age += dt; c.hurt -= dt; c.line = null;
   if (c.lanes[c.lanes.length - 1].end - c.s < 70) { const n = nextLane(c, c.lanes[c.lanes.length - 1].l); if (n) pushLane(c, n); }
@@ -89,10 +94,11 @@ function driveTraffic(c, dt) {
   // kept waiting: the horn, a word through the window, then round it
   c.creep = Math.max(0, (c.creep || 0) - dt); if (c.what === 'foot' && c.wait > 3) c.creep = 5; if (c.v < 0.4 && want < 0.4 && !(c.hurt > 0)) { c.wait += dt; if (c.wait > 3 && c.what && c.what !== 'clear') { c.hoot -= dt; if (c.hoot <= 0 || c.wait - dt <= 3) { c.hoot = 7 + Math.random() * 9; if (c.what !== 'foot' || c.wait > 5) trafficHoot(c); } if ((c.what !== 'foot' || c.wait > 6) && c.wait > 4.5 && !c.offTo && c.sense <= dt) for (const o of [-(W.wid / 2 + 1.6), -(W.wid / 2 + 2.4), W.wid / 2 + 1.6, -(W.wid / 2 + 3.4)]) if ((o !== c.tried || G.time > c.again) && roomBeside(c, o)) { c.offTo = o; c.pull = 0; c.round = c.s + c.gap + W.len + 8; c.sense = 0; break; } } } else c.wait = Math.max(0, c.wait - dt * (c.v > 2 ? 9 : 0.5));
   if (c.offTo && c.s > c.round) { c.offTo = 0; } const side = c.offTo || c.dodge || 0; c.off += clamp(side - c.off, -1, 1) * Math.min(1, dt * 1.6) * Math.min(1, 0.25 + c.v * 0.4); if (c.offTo && c.v < 0.1 && (c.pull += dt) > 9) { c.tried = c.offTo; c.again = G.time + 12; c.offTo = 0; } /* pulling out takes five seconds from standing: it gets nine for each side, however long it has waited before */
-  c.s += c.v * dt; while (c.seg < c.sum.length - 2 && c.sum[c.seg + 1] < c.s) c.seg++;
+  const old = c.v > 0.05 && [c.s, c.seg, c.fx, c.fz, c.h, c.x, c.z]; c.s += c.v * dt; while (c.seg < c.sum.length - 2 && c.sum[c.seg + 1] < c.s) c.seg++;
   // the front runs on the line, the back follows: a long thing cuts its corners and swings, as it does
   const f = pathAt(c, c.s, TWA), L = W.L, tx = f.x - Math.sin(f.h) * c.off, tz = f.z + Math.cos(f.h) * c.off, h0 = c.h; if (c.v > 0.05) { const bx = c.fx - Math.cos(c.h) * L, bz = c.fz - Math.sin(c.h) * L; { const ex = tx - c.fx, ez = tz - c.fz, e = Math.hypot(ex, ez), m = 2.2 * c.v * dt + 0.004, k = e > m ? m / e : 1; c.fx += ex * k; c.fz += ez * k; } /* pulls out at an angle: it does not hop sideways after standing */ c.h += angleOff(c.h, Math.atan2(c.fz - bz, c.fx - bx)); c.x = c.fx - Math.cos(c.h) * L / 2; c.z = c.fz - Math.sin(c.h) * L / 2; }
   if (c.folk && c.v > 0.2) springAside(c.folk, c.x, c.z, c.h, W, c.v, dt, c);
+  if (old && !c.empty) { const n = deepIn(c, c.x, c.z, c.h); if (n > 0 && n > deepIn(c, old[5], old[6], old[4]) + 0.001) { [c.s, c.seg, c.fx, c.fz, c.h, c.x, c.z] = old; c.v = 0; c.what = 'foot'; c.gap = 0; c.wait += dt; } } // not one centimetre further into them
   const yr = angleOff(h0, c.h) / dt; c.st += (clamp(Math.atan(yr * L / Math.max(1.5, c.v)), -0.6, 0.6) - c.st) * Math.min(1, dt * 8); c.roll += (clamp(yr * c.v * (W.roll || 0.012), -0.09, 0.09) - c.roll) * Math.min(1, dt * 4); c.pitch += (clamp(-c.a * (W.dip || 0.006), -0.05, 0.05) - c.pitch) * Math.min(1, dt * 5); c.turn += c.v * dt / 0.31;
   const B = TR.busy.get(l.from); if (B && c.s > here.start + W.len * 0.6) { const i = B.findIndex(b => b.c === c); if (i >= 0) B.splice(i, 1); }
   if (c.seg > 60) { const cut = c.seg - 20; c.path.splice(0, cut * 2); c.sum.splice(0, cut); c.seg -= cut; while (c.lanes.length > 2 && c.lanes[0].end < c.s - 15) c.lanes.shift(); }
@@ -100,7 +106,7 @@ function driveTraffic(c, dt) {
 // Nose to nose and nobody gives way: this one does. It rolls back some metres, grumbling, and lets the other go first.
 function backTraffic(c, dt) {
   const W = c.W, co = Math.cos(c.h), si = Math.sin(c.h), X = c.x - co * (W.len / 2 + 0.9), Z = c.z - si * (W.len / 2 + 0.9), px = G.player.x / PX, pz = G.player.y / PX, k = roadRide(), full = (o, w, h) => { const a = (X - o.x) * Math.cos(h) + (Z - o.z) * Math.sin(h), b = -(X - o.x) * Math.sin(h) + (Z - o.z) * Math.cos(h); return Math.abs(a) < w.len / 2 + 0.7 && Math.abs(b) < w.wid / 2 + W.wid / 2; };
-  let stop = c.s < 2 || landD(X, Z) > -W.wid / 2 - 0.1 || TR.cars.some(o => o !== c && full(o, o.W, o.h)) || TR.still.some(o => full(o, VEHICLES[o.k].road, o.h)) || (k ? full({ x: px, z: pz }, VEHICLES[k.kind].road, k.heading) : Math.hypot(px - X, pz - Z) < W.wid / 2 + 1); for (const o of c.folk || []) if (Math.hypot(o.x - X, o.z - Z) < W.wid / 2 + 0.7) { stop = true; if (o.w) makeRoom(o.w, c.x, c.z, -co, -si, W, dt); } if ((c.sense -= dt) <= 0) { c.sense = 0.15; c.folk = crowdNear(X, Z, 9); }
+  let stop = c.s < 2 || landD(X, Z) > -W.wid / 2 - 0.1 || TR.cars.some(o => o !== c && full(o, o.W, o.h)) || TR.still.some(o => full(o, VEHICLES[o.k].road, o.h)) || (k ? full({ x: px, z: pz }, VEHICLES[k.kind].road, k.heading) : Math.hypot(px - X, pz - Z) < W.wid / 2 + 1); for (const o of c.folk || []) if (Math.hypot(o.x - X, o.z - Z) < W.wid / 2 + (o.w ? 0.7 : 1.3)) { stop = true; if (o.w) makeRoom(o.w, c.x, c.z, -co, -si, W, dt); } if ((c.sense -= dt) <= 0) { c.sense = 0.15; c.folk = crowdNear(X, Z, 9); }
   if (stop) for (const o of TR.cars) if (o !== c && (!o.empty || o.v < 0.1 && o.wait > 8) && !(o.back > 1) && Math.cos(o.h - c.h) > 0.3 && full(o, o.W, o.h)) { o.back = 7; o.backs = (o.backs || 0) + 1; } // and whoever stands behind it, too
   c.v = 0; c.a = 0; c.brake = false; if (!stop) { const g = (1.6 + Math.min(1.2, (c.backs || 0) * 0.4)) * dt; c.s -= g; c.back -= g; c.x -= co * g; c.z -= si * g; c.fx -= co * g; c.fz -= si * g; c.turn -= g / 0.31; while (c.seg > 0 && c.sum[c.seg] > c.s) c.seg--; } else c.back -= dt * 2;
   if (c.back <= 0) { const q = pathAt(c, c.s, TWA); c.off = -(c.fx - q.x) * Math.sin(q.h) + (c.fz - q.z) * Math.cos(q.h); c.back = 0; c.wait = 2; c.after = c.rest || 5; c.rest = 0; c.sense = 0; }

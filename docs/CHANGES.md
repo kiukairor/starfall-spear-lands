@@ -1,6 +1,6 @@
 # What is new, version by version
 
-## New in v0.26
+## New in v0.26, "MogeLi, 2026"
 
 - **MogeLi is a town of 2026.** New streets, an avenue, open shops, a blue night, and people in the clothes of today. The old town shows only where time is stuck.
   Do a job there, and that place comes into the present while you watch.
@@ -10,8 +10,12 @@
 - **Boats no longer go through the bridges.** They slide along the stone, and the water carries you free when you are stuck.
 - **Zapachou no longer pops up in front of you.** He comes from behind you, or flying over the roofs.
 - **The line about your job is easy to read,** with its keys drawn as keys.
-- **MogeLi takes a little less work for your computer.**
-- **Repaired:** a click counts at once while *One moment* is still fading away.
+- **The first minute on Haven stutters much less.** What the raid brings is made before the picture opens.
+- **People walk round cars that stand,** and a car that backs up looks behind itself.
+- **The pictures beside the words are there at once,** with whole hats.
+- **Streets by night:** the ground is dark and wet under white lamps, and front doors at the bridges are free.
+- **The very first landing in MogeLi takes a few seconds longer,** once in each browser: the game prepares the streets first and tells you so. After it there are fewer stops.
+- **Repaired:** a click counts at once while *One moment* is still fading away; no white dotted discs behind somebody who talks; a second game on Earth has the new streets, too.
 
 ## New in v0.25, "A new ship"
 
