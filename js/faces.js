@@ -13,6 +13,7 @@ FACES.api = {
   breath: () => (performance.now() - FACES.t < FACES.piece ? Promise.resolve() : new Promise(ok => FACES.waits.push(() => Promise.resolve().then(() => { const F = FACES, t = performance.now(); const d = Math.min(80, (R.realDt || 0) * 1000); F.piece = F.near ? clamp(12 - (t - F.began), Math.max(6, d * 0.25), Math.max(9, d * 0.25)) : clamp(9 - (t - F.began), Math.max(2.5, d * 0.15), Math.max(5, d * 0.15)); F.t = t; ok(); }) /* once the picture is drawn: what is left of its sixtieth of a second is for the next pieces; where pictures take long, a like share of them */))),
 };
 for (const k in FACE_WHO) if (FACE_WHO[k].voice) FACE_WHO[k].voice = 'assets/look-face-say.js'; // what the mouth does in every line of Earth; the recordings themselves are in voices*.js already
+FACES.body = false; if (FACES.body) FACES.who.bakary = { head: 'bakary', body: 'bakary' }; // the first one with a new body and new clothes (js/look-body.js) under his new head; false: he stays as he was, and nothing of it is fetched
 const facesUnseen = m => { const s = FACES.ball; m.getWorldPosition(s.center); s.center.y += hillAt(s.center.x, s.center.z) + 1.1; s.radius = 1.6; return !FACES.sees.intersectsSphere(s); };
 const facesSpeaks = id => TALK.who === id && TALK.k > 0 || typeof Voice === 'object' && !!Voice.now && Voice.now.who === id;
 
