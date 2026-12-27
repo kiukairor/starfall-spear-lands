@@ -4,7 +4,7 @@
 // So the dear ones are asked for with the streets (ntEarly, js/newtown.js): at the click, on a flight as soon as it goes to Earth, and at the title when the last saved game stands on Earth. The question is put with a surface of its
 // own (a "seed") that nobody ever sees, made by the same function that makes the real one later; three.js finds the finished program by its name. Nothing of the picture changes: whatever is missing here is asked for later, as before.
 // Only what may be asked for so early stands in the list: the text of such a program must not hang on anything the saved game or the plan of the town decides. (The bench writes its height into its own text: it is asked for in buildEarth, js/earthcity.js.)
-const TAH = { on: window.__townAhead !== 0, todo: [], seeds: [], had: new Set(), asked: [], log: [] };
+const TAH = { on: window.__townAhead !== 0, one: window.__tahOne !== 0, todo: [], seeds: [], had: new Set(), asked: [], log: [] };
 const TAH_U = new Proxy({}, { get: (o, k) => (typeof k === 'string' ? o[k] || (o[k] = { value: null }) : undefined) }); // the numbers of the town before there is a town: every name is there, none has a value
 
 // Runs f as if nothing of the town had been made yet, and leaves everything as it was: the makers keep what they made (EL.wall, WS.one), and a seed must not be taken for the real thing.
@@ -42,10 +42,13 @@ const tahHurry = () => (READY.hold || READY.building) && !G.flight; // the cover
 async function tahRun() {
   try { while (TAH.todo.length) {
     if (TAH.key !== tahKey()) { TAH.todo = []; break; }
-    const quick = tahHurry(); if (!quick && (!READY.open || document.hidden || NT.fresh.length || !tahThrough())) { await tahPause(60); continue; } // not behind the cover of the title or of the take-off: that one would wait for them, too
+    const quick = tahHurry(); if (TAH.one) { if (tahFree() && (quick || READY.open && !document.hidden && !NT.fresh.length)) tahAsk(); await tahPause(quick ? 4 : 30); continue; }
+    if (!quick && (!READY.open || document.hidden || NT.fresh.length || !tahThrough())) { await tahPause(60); continue; } // not behind the cover of the title or of the take-off: that one would wait for them, too
     const t = performance.now(); do tahAsk(); while (TAH.todo.length && quick && performance.now() - t < 40); await tahPause(quick ? 0 : 30);
   } } finally { TAH.runs = false; for (const o of TAH.old || []) o.material.dispose(); TAH.old = null; TAH.log.push(['asked', Math.round(performance.now()), TAH.asked.length]); }
 }
+// Is the driver through with everything that was asked for? One question can bring two programs (glass with two sides).
+function tahFree() { const P = R.renderer.info.programs, gl = R.renderer.getContext(); if (!BEGUN.ext) return true; for (let i = Math.max(0, P.length - 3); i < P.length; i++) if (P[i].program && !gl.getProgramParameter(P[i].program, READY_DONE)) return false; return true; }
 const tahPause = ms => new Promise(ok => setTimeout(ok, ms));
 function tahThrough() { const gl = R.renderer.getContext(); if (BEGUN.ext === undefined) BEGUN.ext = gl.getExtension('KHR_parallel_shader_compile'); if (!BEGUN.ext) { TAH.todo = []; return true; } const p = TAH.asked[TAH.asked.length - 1]; return !p || !p.program || gl.getProgramParameter(p.program, READY_DONE); }
 function tahAsk() { // the next one of the list
