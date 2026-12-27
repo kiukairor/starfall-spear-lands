@@ -37,8 +37,13 @@ function insideAhead(id, def, also = []) {
   Q.L = L.concat(T);
 }
 function insideGive() { const Q = POCKET, S = R.scene, C = R.camera; R.scene = Q.F.scene; R.camera = Q.F.camera; try { blGive(Q.L); } finally { R.scene = S; R.camera = C; } }
+// Is a program still in work on the card, whoever asked for it? One alone costs a picture of 0.05 s, three at a time stood in each other's way and held the game for 0.4 s. So what nobody waits for yet is asked for only when the card is free. A driver that does not say so within two seconds is not waited for.
+const CARD_WORK = { done: new WeakSet(), since: 0 };
+function cardBusy() {
+  if (!BEGUN.ext || BEGUN.off) return false; const gl = R.renderer.getContext(), now = performance.now(); for (const P of R.renderer.info.programs) if (P.program && !CARD_WORK.done.has(P)) { if (gl.getProgramParameter(P.program, READY_DONE)) { CARD_WORK.done.add(P); continue; } if (!CARD_WORK.since) CARD_WORK.since = now; if (now - CARD_WORK.since < 2000) return true; CARD_WORK.done.add(P); } CARD_WORK.since = 0; return false;
+}
 function insideAheadStep() {
-  const Q = POCKET, now = performance.now(); if (now < Q.next || !R.renderer || typeof blGive !== 'function' || typeof READY === 'object' && READY.on || TL.on) return; /* behind a cover everything is made anyway; and nothing is during the race, where a stop hurts */ if (Q.town.length && Q.world !== R.world) Q.town = []; if (Q.town.length && !G.flight && POST.rt) { const P = R.renderer.info.programs, n = P.length; blGive(Q.town); Q.next = now + (P.length > n ? 250 : 60); /* the card needs that long for one */ return; }
+  const Q = POCKET, now = performance.now(); if (now < Q.next || !R.renderer || typeof blGive !== 'function' || typeof READY === 'object' && READY.on || TL.on) return; /* behind a cover everything is made anyway; and nothing is during the race, where a stop hurts */ if (Q.town.length && Q.world !== R.world) Q.town = []; if (Q.town.length && !G.flight && POST.rt) { const P = R.renderer.info.programs, n = P.length; if (cardBusy()) return; blGive(Q.town); Q.next = now + (P.length > n ? 250 : 60); return; }
   if (!Q.F) return; if (Q.F.world0 && Q.F.world0 !== R.world) { insideDrop(); return; } Q.F.world0 = R.world; if (!Q.L.length) return; Q.next = now + 40; insideGive();
 }
 function insideProbes(L) { for (const m of L) m.dispose(); L.length = 0; }
