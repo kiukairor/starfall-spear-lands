@@ -207,7 +207,7 @@ const READY_SHORT = 400, READY_STAY = 400, readyKnown = id => { try { return (JS
 const readyStays = t => { const Y = READY; return !!Y.up && t >= Y.up && t < Y.up + READY_STAY; };
 // What the store of this browser has of the streets of 2026: on which levels of graphics they were there once, and which new heads with them (js/faces.js). Beside the saved games, not in them. STREETS_SET: one more when the programs of the
 // streets or of the heads change; then all of it counts as new. add: these heads are through. late: a cover ran out of its time; after the second one nobody is made to wait for it again. null: nothing can be noted here (a private window).
-const STREETS_KEY = 'starfall.streets', STREETS_SET = 1;
+const STREETS_KEY = 'starfall.streets', STREETS_SET = 2;
 function streetsNote(add, late) {
   try { let n = JSON.parse(localStorage.getItem(STREETS_KEY)); if (!n || n.set !== STREETS_SET || !n.seen) n = { set: STREETS_SET, seen: {} }; if (add) n.seen[GFX.quality] = [...new Set([...n.seen[GFX.quality] || [], ...add])]; if (late) n.late = (n.late || 0) + 1; localStorage.setItem(STREETS_KEY, JSON.stringify(n)); return n; } catch (e) { return null; }
 }
