@@ -24,10 +24,10 @@ const STRAND_WORDS = { corner: 'the corner by the station', e_lines: 'the statio
 STRANDED.folk = {
   awa: { does: 'phone', lines: ['R002', 'R003', 'R006'], more: { market: ['R004', 'R005'], kitchen: ['R031'] }, // three places, one after the other
     where: () => (!strandMet().awa || !strandHome('corner') ? 'shelter' : strandHome('e_bus') ? 'kitchen' : 'market'),
-    places: { shelter: () => shelterSpot(557.6, 400.4, 0.7, -0.3), market: () => strandSpot('awa_m', 428.6, 398.4, -0.1), kitchen: () => strandSpot('awa_k', 451.2, 565.8, -1.7) },
+    places: { shelter: () => shelterSpot(557.6, 400.4, 0.7, -0.3), market: () => strandSpot('awa_m', 427, 407.6, -0.1), kitchen: () => strandSpot('awa_k', 451.2, 565.8, -1.7) },
     look: { figure: 'woman', face: 'b', skin: '#4a2f20', hair: 'braids', hairColor: '#14100d', suit: 'puffer', outfit: '#6b6660', second: '#3a4048', pants: '#5a625d', headgear: 'none', shoes: 'sneakers', shoeColor: '#b9b4a6', with: ['tote', 'unbelted'], trim: '#8d8371', temper: 'tired', mark: false } },
   yanis: { does: 'pace', lines: ['R007', 'R008'], passing: 1,
-    where: () => (strandHome('e_bus') ? 'bakery' : 'edge'), places: { edge: () => strandSpot('yanis_e', 434.5, 397.5, 0.05), // on our side of the edge, on the pavement: cars pass on the other side of the kerb
+    where: () => (strandHome('e_bus') ? 'bakery' : 'edge'), places: { edge: () => strandSpot('yanis_e', 414.4, 407.6, 0.05), // on the pavement at the market's edge
       bakery: () => { const b = homeBaker(); return b ? { x: b.x, z: b.z, a: b.a - 1.25 } : strandSpot('bakery', 389, 461, 0.05); } },
     look: { figure: 'man', face: 'e', body: 'slim', skin: '#ab7853', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#3f5568', pants: '#b9b0a0', headgear: 'cap', headgearColor: '#2f3136', shoes: 'sneakers', shoeColor: '#6d3a33', with: ['unbelted'], temper: 'plain' } },
   bakary: { does: 'wait', lines: ['R014', 'R015'], passing: 1, // the relief driver
@@ -68,7 +68,8 @@ for (const id in STRANDED.folk) {
   if (f.street) continue; NPCS.push(f.npc); NPC_BY_ID[id] = f.npc; CHAPTER_TALK[id] = () => (strandNow() ? (id === 'awa' ? awaTalks() : strandTalks(f)) : false);
 }
 CROWD.fixed.push(() => { const L = []; if (strandNow()) for (const id in STRANDED.folk) { const f = STRANDED.folk[id], q = f.pos && f.at(); if (q) L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } return L; });
-function strandModel(f) { const m = makeHeroModel(Object.assign(defaultAvatar(), { mark: false }, f.look)), s = folkMeshOf(m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; f.mesh = s; return m; }
+const strandAv = f => Object.assign(defaultAvatar(), { mark: false }, f.look);
+function strandModel(f) { const m = makeHeroModel(strandAv(f)), s = folkMeshOf(m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; f.mesh = s; return m; }
 
 // ---------- What they say ----------
 function strandTalks(f) {
@@ -135,7 +136,7 @@ function stepWaiters(dt) {
 function viewStranded(dt) {
   if (!HUMANS.ready || !strandNow()) return; const V = R.npcViews, F = STRANDED.folk; let built = false; STRANDED.tick++;
   for (const id in F) { const f = F[id]; if (!f.pos) continue; const d = Math.hypot(f.pos.x - CROWD.hx, f.pos.z - CROWD.hz) + (Math.abs(hillAt(f.pos.x, f.pos.z) - hillAt(CROWD.hx, CROWD.hz)) > 9 ? 40 : 0) /* the court lies on the roofs */, i = V.findIndex(v => v.npc === f.npc);
-    if (i < 0 && d < 50 && !built && HANG.buildT <= 0 && STREET.pic && npcVisible(f.npc)) { built = true; HANG.buildT = 0.4; const m = strandModel(f); m.position.set(f.pos.x, 0, f.pos.z); m.rotation.y = f.pos.a; m.userData.who = id; R.world.add(m); f.m = m; f.legs = f.phone = null; V.push({ npc: f.npc, model: m }); }
+    if (i < 0 && d < 50 && !built && HANG.buildT <= 0 && STREET.pic && npcVisible(f.npc) && folkAhead(heroLook(strandAv(f)))) { built = true; HANG.buildT = 0.4; const m = strandModel(f); m.position.set(f.pos.x, 0, f.pos.z); m.rotation.y = f.pos.a; m.userData.who = id; R.world.add(m); f.m = m; f.legs = f.phone = null; V.push({ npc: f.npc, model: m }); }
     else if (i >= 0 && d > 66) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); f.m = f.mesh = null; } }
 }
 { const was = viewFolk; viewFolk = function () { was(); viewStranded(); }; }

@@ -69,9 +69,11 @@ function todayDress(w, share = townToday(w.bx, w.bz)) {
 }
 const TODAY_GAIT = { calm: [1, 0.02, 0.02, 0.008], spring: [1.12, -0.05, 0.035, 0.026], firm: [1.2, 0.05, 0.015, 0.010], cold: [1.1, 0.16, 0.012, 0.004], old: [0.72, 0.13, 0.045, 0.004] }; // how fast, how far the back bends forward, how the hips roll, how far the body lifts off
 function todayAs(w, i) { const q = TODAY_LOOKS[i]; w.pace = (w.pace0 ??= w.pace) * TODAY_GAIT[q.gait][0]; w.down = Math.min(w.down, 0.35); w.lk = i; w.woman = q.figure === 'woman'; w.tall = q.tall; w.coatHex = q.ways[w.way][0]; }
-// A street that has just been mended does not change under your eyes: whoever cannot be seen comes round the corner as somebody else.
+// While the light runs through a street, whoever walks there is of today as soon as it has passed them, one after the other, as the houses beside them are. Later nobody changes under your eyes: whoever cannot be seen comes round the corner as somebody else.
 function todayTurn(dt) {
-  if ((TODAY.turnT -= dt) > 0) return; TODAY.turnT = 0.25; const L = CROWD.list; for (let i = 0; i < 8 && L.length; i++) { const w = L[(TODAY.i = ((TODAY.i || 0) + 1) % L.length)]; if (w.body || w.ownModel || w.wait !== undefined || (w.hd ?? 99) < 30) continue; const s = townToday(w.bx, w.bz); if ((w.chance < s) !== !!w.now && crowdHidden(w.x, w.z)) todayDress(w, s); }
+  if ((TODAY.turnT -= dt) > 0) return; TODAY.turnT = 0.25; const L = CROWD.list, run = typeof EHOME === 'object' && EHOME.run;
+  if (run) for (const w of L) { if (w.now || w.ownModel || w.cage || w.wait !== undefined || Math.hypot(w.x - run.x, w.z - run.z) > run.r || homePart(w.x, w.z) !== run.n) continue; w.bx = w.x; w.bz = w.z; if (w.body) { w.body.w = null; w.body = null; } todayDress(w, 1); if ((w.hd ?? 99) < 30) break; }
+  for (let i = 0; i < 8 && L.length; i++) { const w = L[(TODAY.i = ((TODAY.i || 0) + 1) % L.length)]; if (w.body || w.ownModel || w.wait !== undefined || (w.hd ?? 99) < 30) continue; const s = townToday(w.bx, w.bz); if ((w.chance < s) !== !!w.now && crowdHidden(w.x, w.z)) todayDress(w, s); }
 }
 
 // ---------- A body ----------
@@ -79,10 +81,13 @@ function todayTurn(dt) {
 const todayMost = most => { const q = todayShare(most), near = CROWD.list.filter(w => w.keep && w.now && w.hd < 45).length; if (near && q[1] <= near) { q[1] = Math.min(most, near + 1); q[0] = Math.min(q[0], Math.max(3, Math.ceil(most * 1.5) - q[1])); } return q; }; // whoever stands in one place and is of today has a body of their own look
 const todayShare = most => { const d = dawnK() > 0.5 ? 1e9 : homeHole(CROWD.hx, CROWD.hz).d, far = d < 0 ? TODAY.in : d < TODAY.reach ? TODAY.edge - 0.15 : 1, near = d < 0 ? 0.6 : 1; return [Math.min(most, Math.ceil(most * (1 - far)) + 1), Math.min(most, Math.ceil(most * near) + 1)]; }; // near a hole there are bodies of both
 // The bodies are made in an order in which every step of skin, both sexes and all tops come early; where it begins differs from landing to landing.
-function todayWanted() { const have = CV2.bodies.filter(b => b.today).map(b => b.lk), q = CROWD.list.filter(w => w.keep && w.now && w.look0 !== undefined && w.hd < 45 && !have.includes(w.look0)).sort((a, b) => a.hd - b.hd)[0]; return q ? q.look0 : -1; }
-function todayOrder(n) { const k = todayWanted(); if (k >= 0) return k; const f = TODAY.from ??= Math.floor(Math.random() * 24); return ([0, 3, 5, 2, 4, 1][(n + f) % 6]) * 4 + (n % 6 + Math.floor(n / 6) + (f >> 2)) % 4; }
+// Before that whoever is wanted: those who wait in one place, and whoever is near and has no body yet, in their own clothes, as long as enough bodies are left for the first.
+function todayWanted(have) { const L = CROWD.list.filter(w => w.now && !have.has(w.look0 ?? w.lk)), wait = L.filter(w => w.keep && w.look0 !== undefined && w.hd < 45), near = CV2.want && CV2.want[1] - have.size > wait.length ? L.filter(crowdBare) : [], q = [...wait, ...near].sort((a, b) => a.hd - b.hd)[0]; return q ? q.look0 ?? q.lk : -1; }
+function todayOrder(n) { const have = new Set(CV2.bodies.filter(b => b.today).map(b => b.lk)), k = todayWanted(have); if (k >= 0) return k; const f = TODAY.from ??= Math.floor(Math.random() * 24), at = n => ([0, 3, 5, 2, 4, 1][(n + f) % 6]) * 4 + (n % 6 + Math.floor(n / 6) + (f >> 2)) % 4; for (let i = n; i < n + 24; i++) if (!have.has(at(i))) return at(i); return at(n); }
+function todayNext(n) { const T = TODAY; if (T.next === undefined || T.nextN !== n || T.nextIn !== R.world) { T.next = todayOrder(n); T.nextN = n; T.nextIn = R.world; } return T.next; } // stays until that body is there: it is being sewn, and people walk
+const todayAv = q => Object.assign(defaultAvatar(), q, { outfit: q.ways[0][0], pants: q.ways[0][1], shoeColor: q.ways[0][2] }), todayReady = n => folkAhead(heroLook(todayAv(TODAY_LOOKS[todayNext(n)])), earthLite() && CROWD.list.some(crowdBare) ? 6 : 3); // the clothes of the next one, sewn a little a picture
 function todayBody(n) {
-  const i = todayOrder(n), q = TODAY_LOOKS[i], av = Object.assign(defaultAvatar(), q, { outfit: q.ways[0][0], pants: q.ways[0][1], shoeColor: q.ways[0][2] }), m = makeHeroModel(av), k = folkMeshOf(m), l = k && LODS.find(o => o.m === k); if (l) l.at = 5;
+  const i = todayNext(n), q = TODAY_LOOKS[i], m = makeHeroModel(todayAv(q)), k = folkMeshOf(m), l = k && LODS.find(o => o.m === k); if (l) l.at = 5;
   const b = { model: m, m, today: true, lk: i, w: null, woman: q.figure === 'woman', q: { look: q }, mesh: k };
   b.wear = w => { todayAs(w, i); const [top, pants, shoe, hat] = q.ways[w.way]; b.k = (m.userData.scale || 1) * m.userData.base.size.height / 1.83 * w.tall; if (k && k.dye) k.dye({ shirt: top, over: top, pants, street: { mark: q.mark, kicks: shoe, accent: w.way === 0 ? null : shadeHex(top, 0.22), second: q.suit === 'hoodie' ? null : pants }, hatColor: hat || shadeHex(top, -0.3), trim: TODAY_BAGS[(w.id + i) % TODAY_BAGS.length] }); };
   stepAside(m, false, 1.8); return b;

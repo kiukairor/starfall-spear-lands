@@ -71,3 +71,37 @@ Everything seen there was drawn for this game with tools of our own in Blender (
 | Pacifico (https://fonts.google.com/specimen/Pacifico) | 2018 The Pacifico Project Authors | SIL Open Font Licence 1.1 |
 | Poppins (https://fonts.google.com/specimen/Poppins) | 2020 The Poppins Project Authors | SIL Open Font Licence 1.1 |
 | Space Mono (https://fonts.google.com/specimen/Space+Mono) | 2016 The Space Mono Project Authors | SIL Open Font Licence 1.1 |
+
+## New bodies and clothes (`js/look-body.js`, `assets/look-body-*.js`)
+
+| What | Source | Licence |
+| --- | --- | --- |
+| Movements (`look-body-moves.js`, `look-body-walks.js`): standing, walking, talking. Only the movements were taken, turned into directions of bones and laid onto the skeletons of this game; no bodies, faces, clothes or pictures | Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox), commit 0943055db6ec570bcef9f2c8b41c9e5467c808f9, taken on 26 December 2026 | MIT, text below |
+| Hands (`look-body-hands.js`): the hands of the film (`hands.js`, see above), with fewer points and new joints | Blender Studio, "Hand - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 | CC0 |
+| Clothes and shoes (`look-body-bakary-*.js`, `look-body-kim-jeans.js`, `look-body-sneaker.js`): own cuts, sewn and dropped by a program of our own (`tools/look1/body`), no scans, no marks | made for this game | same as the game |
+
+Licence of the Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md, read on 26 December 2026):
+
+```
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
