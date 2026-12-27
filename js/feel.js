@@ -359,24 +359,25 @@ const ARC_FRAG = `uniform vec3 color; uniform float k, arc, flip, seed; varying 
     float al = body * band * streak;
     gl_FragColor = vec4(color * al * 0.55 + mix(color, vec3(1.0), 0.6) * edge * body * 1.25, 1.0);
   }`;
+function arcMade() {
+  const arcM = new THREE.Group();
+  const m = new THREE.Mesh(geo('arc-ring', () => new THREE.RingGeometry(0.3, 1, 64, 1)), new THREE.ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: ARC_FRAG,
+    uniforms: { uHill: HILL_UNIFORM, color: { value: new THREE.Color() }, k: { value: 0 }, arc: { value: 2 }, flip: { value: 1 }, seed: { value: 0 } },
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2;
+  const tilt = new THREE.Group();
+  tilt.add(m); arcM.add(tilt);
+  const st = new THREE.Mesh(geo('thrust', () => { const g = new THREE.ConeGeometry(1, 1, 8, 1, true); g.rotateZ(-Math.PI / 2); g.translate(0.5, 0, 0); return g; }),
+    new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  arcM.add(st);
+  arcM.userData = { m, tilt, st };
+  R.arcs.push(arcM);
+  R.scene.add(arcM);
+  return arcM;
+}
 function addArc(p, w, kind) {
   let arcM = R.arcs.find(m => !m.visible);
-  if (!arcM) {
-    if (R.arcs.length > 7) return;
-    arcM = new THREE.Group();
-    const m = new THREE.Mesh(geo('arc-ring', () => new THREE.RingGeometry(0.3, 1, 64, 1)), new THREE.ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: ARC_FRAG,
-      uniforms: { uHill: HILL_UNIFORM, color: { value: new THREE.Color() }, k: { value: 0 }, arc: { value: 2 }, flip: { value: 1 }, seed: { value: 0 } },
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    m.rotation.x = -Math.PI / 2;
-    const tilt = new THREE.Group();
-    tilt.add(m); arcM.add(tilt);
-    const st = new THREE.Mesh(geo('thrust', () => { const g = new THREE.ConeGeometry(1, 1, 8, 1, true); g.rotateZ(-Math.PI / 2); g.translate(0.5, 0, 0); return g; }),
-      new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    arcM.add(st);
-    arcM.userData = { m, tilt, st };
-    R.arcs.push(arcM);
-    R.scene.add(arcM);
-  }
+  if (!arcM) { if (R.arcs.length > 7) return; arcM = arcMade(); }
   const d = arcM.userData, col = w.glow || (w.cls === 'spear' ? '#bfeaff' : '#e8f4ff');
   arcM.visible = true;
   d.t = 0; d.kind = kind;
@@ -422,10 +423,11 @@ function shatter(view, e) {
 }
 
 // Cracked, burnt ground left by heavy blows.
+const scorchLook = () => new THREE.MeshBasicMaterial({ map: scorchTexture(), transparent: true, depthWrite: false, color: '#000000', polygonOffset: true, polygonOffsetFactor: -2 });
 function scorch(x, y, r) {
   let m = R.scorch.length < 14 ? null : R.scorch.shift();
   if (!m) {
-    m = new THREE.Mesh(geo('scorch', () => new THREE.PlaneGeometry(2, 2, 14, 14)), new THREE.MeshBasicMaterial({ map: scorchTexture(), transparent: true, depthWrite: false, color: '#000000', polygonOffset: true, polygonOffsetFactor: -2 }));
+    m = new THREE.Mesh(geo('scorch', () => new THREE.PlaneGeometry(2, 2, 14, 14)), scorchLook());
     m.rotation.x = -Math.PI / 2;
     R.scene.add(m);
   }

@@ -10,8 +10,11 @@
 - **Boats no longer go through the bridges.** They slide along the stone, and the water carries you free when you are stuck.
 - **Zapachou no longer pops up in front of you.** He comes from behind you, or flying over the roofs.
 - **The line about your job is easy to read,** with its keys drawn as keys.
-- **MogeLi takes a little less work for your computer.**
-- **Repaired:** a click counts at once while *One moment* is still fading away.
+- **The first minute on Haven stutters much less.** What the raid brings is made before the picture opens.
+- **People walk round cars that stand,** and a car that backs up looks behind itself.
+- **The pictures beside the words are there at once,** with whole hats.
+- **Streets by night:** the ground is dark and wet under white lamps, and front doors at the bridges are free.
+- **Repaired:** a click counts at once while *One moment* is still fading away; no white dotted discs behind somebody who talks; a second game on Earth has the new streets, too.
 
 ## New in v0.25, "A new ship"
 

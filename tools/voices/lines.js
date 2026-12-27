@@ -18,7 +18,7 @@ function take(who, raw, place) {
   for (const t of list) add(who, t, place);
 }
 for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js'))) {
-  const src = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), at = i => `${f}:${src.slice(0, i).split('\n').length}`;
+  const src = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').replace(/^const FACE_LIST = .*$/m, '') /* the names on the page of faces, nobody says them */, at = i => `${f}:${src.slice(0, i).split('\n').length}`;
   // ['who', 'text'] and the remarks ['what is in your hand', 'who', 'text'], also with pick([...]) or a choice of texts; say('who', 'text') in a film; ['who', late ? 'text' : 'text']
   const re = new RegExp(String.raw`(?:\[(?:'[\w:]+', )?|(\w\())'(${WHO.join('|')})', (?:[\w.!]+ \? (${STR}) : )?(${STR}|${TPL}|pick\()`, 'g'); let q;
   while ((q = re.exec(src))) {
