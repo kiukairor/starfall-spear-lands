@@ -33,7 +33,7 @@ const shipCover = () => typeof READY === 'object' && READY.on && !READY.open;
 // Every copy moves itself while somebody looks at it: gear, canopy, engines, near and far.
 function newBody(look) {
   const L = new LookShip(look === 'broken' ? shipSoot(0.55) : null), at = new THREE.Vector3(); let last = 0; L.look(look).coarse(LIGHT.on); L.down = true; L.whole(shipCover());
-  const tick = (r, s, cam) => { shipAir(s); const now = SC_TIME.value; if (now === last) return; const dt = clamp(now - last, 0, 0.1); last = now; L.power.air = L.inFlight ? 1 : nightAmount(); const all = shipCover(); L.whole(all); L.distance(all && !L.away ? 0 : cam.position.distanceTo(at.setFromMatrixPosition(L.root.matrixWorld)) * (cam.isPerspectiveCamera ? cam.fov / 50 : 1)); L.update(dt); };
+  const tick = (r, s, cam) => { shipAir(s); const now = SC_TIME.value; if (now === last) return; const dt = clamp(now - last, 0, 0.1); last = now; L.power.air = L.inFlight ? 1 : nightAmount(); if (L.glaze && L.root.parent) { const up = clamp((L.root.parent.position.y - 3) / 12, 0, 1); for (const m of [L.mat.porcelain, L.mat.seam]) m.color.lerpColors(L.glaze[0], L.glaze[1], up); } const all = shipCover(); L.whole(all); L.distance(all && !L.away ? 0 : cam.position.distanceTo(at.setFromMatrixPosition(L.root.matrixWorld)) * (cam.isPerspectiveCamera ? cam.fov / 50 : 1)); L.update(dt); };
   L.root.traverse(o => { if (o.isMesh) { o.frustumCulled = true; o.onBeforeRender = tick; } }); if (look !== 'broken') L.root.add(potLid(L, look !== 'plain')); return L;
 }
 // In her side, since before anybody can remember: the lid of a pot. Who mends a starship with a pot lid? On the old hull it is rust; the one of Mira's best pot is glazed, and sits in a ring of gold.
@@ -80,7 +80,7 @@ const SHIP_NOEDGE = { value: new Float32Array(4) };
 function shipFigure(root) {
   const L = shipBody(root.userData.ship); if (L && G.planet.id === 'verdant') for (const k in L.mat) { const m = L.mat[k]; if (!m.isMaterial) continue; const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.defines = Object.assign({}, m.defines, { FIGURE: '' });
     m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.uniforms.uFigEdge = SHIP_NOEDGE; }; m.customProgramCacheKey = () => key + '-figure'; }
-  if (L && G.planet.id === 'verdant') { L.mat.porcelain.color.set('#e2d9c4'); L.mat.seam.color.set('#e2d9c4'); } return root; // the painted light is a dim one: a lighter glaze, or she is grey among the warm leaves
+  if (L && G.planet.id === 'verdant') { L.glaze = [new THREE.Color('#e2d9c4'), new THREE.Color('#86837b')]; L.mat.porcelain.color.copy(L.glaze[0]); L.mat.seam.color.copy(L.glaze[0]); } return root; // the painted light is a dim one: a lighter glaze under the leaves, or she is grey there; a darker one up in the sun, or she has no form
 }
 function engineFit(ship, list) { // the flames and halos of a film or a flight, made to the size of her engines: they come out between the petals, not over them
   const L = shipBody(ship); if (!L) return list; for (const f of L.flames) f.removeFromParent(); L.flames = [];

@@ -19,7 +19,6 @@ Object.assign(SFX, {
 function takeOff(planetId, go) {
   const p = G.player, root = R.ship, ship = root && root.userData.ship;
   if (!ship || !storyFlag('ship')) { go(); return; }
-  buildSculpt('fighter');
   const known = (G.prog.flown || []).includes(planetId), pace = known ? 0.62 : 1;
   const sx = root.position.x, sz = root.position.z, base = hillAt(sx, sz), T = { pos: new THREE.Vector3(sx, base + Math.max(1.2, ship.position.y), sz), yaw: root.rotation.y, pitch: 0, roll: 0, v: 0, vx: 0, x: 0, puffT: 0 };
   // Towards the middle of the land first, so that it rolls away underneath.
