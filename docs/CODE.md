@@ -87,6 +87,7 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/lantern.js`, `js/ghosts.js`, `js/case.js`, `js/ballroom.js`, `js/castle.js`, `js/moonrise.js`, `js/glass.js` | Nocturne: the lantern, those who are left, the case, the ball, the citadel, the first morning, the way there |
 | `js/score11.js` | The music of Verdant and Nocturne, tied to what happens |
 | `js/mood.js` | The light, sky, storm and mist of Haven, Glacius, Kesh and Pyra; the player's brightness |
+| `js/placed.js` | Where every part stands and how it is turned, reckoned as three.js does it but with less work; stands directly behind three.js. `PLACED.off = true` in the console: the old way |
 | `js/light.js` | "Light", the fourth level of graphics, for small old laptops |
 | `js/giveback.js`, `js/nightstage.js` | Pictures of worlds you left go back to the graphics card; what need not be drawn on Nocturne |
 | `js/guide.js` | What do I do now: the short line for every step, the lights on the ground, whoever waves to you |
