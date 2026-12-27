@@ -654,6 +654,7 @@ const BREAKS = new Set(['metal', 'rock', 'ice', 'bone']);
 function freeView(v) {
   v.traverse(o => {
     if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose();
+    if (o.isMesh && o.geometry.userData.own) o.geometry.dispose(); // made for this one alone: a cape (js/cloth.js), the hook, the red wheel
     if (o.isMesh && o.userData.rimmed) (o.userData.baseMat && o.material === FLASH_MAT ? o.userData.baseMat : o.material).dispose();
   });
 }

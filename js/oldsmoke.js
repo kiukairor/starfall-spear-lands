@@ -14,7 +14,7 @@ Object.assign(KESH_SAYS, {
 function steamWheel() {
   const v = new THREE.Group(), g = new THREE.Group(), M = cvMats(), red = track(new THREE.MeshStandardMaterial({ color: '#d02818', emissive: '#ff3a14', emissiveIntensity: 0.5, roughness: 0.45, metalness: 0.3 })), p = cvPut(g);
   p(new THREE.CylinderGeometry(0.09, 0.12, 1.15, 10), M.iron, 0, 0.57, -0.1); const w = new THREE.Group(), q = cvPut(w); q(new THREE.TorusGeometry(0.5, 0.075, 10, 30), red, 0, 0, 0); for (let i = 0; i < 3; i++) q(new THREE.CylinderGeometry(0.045, 0.045, 1, 8), red, 0, 0, 0, 0, 0, i / 3 * Math.PI); q(new THREE.SphereGeometry(0.12, 12, 10), M.bronze, 0, 0, 0.04);
-  w.position.set(0, 1.2, 0.12); g.add(w); v.add(g); Object.assign(v.userData, { kind: 'steam_wheel', height: 1.8, wheel: w, red }); return v;
+  w.position.set(0, 1.2, 0.12); g.add(w); v.add(g); v.traverse(o => { if (o.isMesh) o.geometry.userData.own = 1; }); /* freeView (js/sculpt.js) gives them back */ Object.assign(v.userData, { kind: 'steam_wheel', height: 1.8, wheel: w, red }); return v;
 }
 { const f = makeEnemyModel; makeEnemyModel = function (type) { return type.model.kind === 'steam_wheel' ? steamWheel() : f(type); }; }
 
