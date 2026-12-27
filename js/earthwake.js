@@ -22,7 +22,7 @@ function wakeRules(few) { // few: so many ms of looking for places in one pictur
 function earthWakeFilm() { const E = EWAKE; E.film = !!E.world && E.world === R.world && !READY.off && !(G.prog.earth && G.prog.earth.dawn); }
 // The next step. Not while the card has little to do and there is more to give to it: a long step would let it wait.
 function earthWakeIdle() {
-  const E = EWAKE; if (!E.film || E.world !== R.world || E.steps || G.cine || E.early && !E.early.length || BEGUN.todo.length && BEGUN.L.length < 6) return; if (!E.early) { if (!WALKERS.gl || !CAR3.kinds.city || !CAR3.kinds.van || !HUMANS.ready) return; E.dark = true; E.early = wakeRules(30); }
+  const E = EWAKE; if (!E.film && E.world && E.world === R.world) { crowdIdle(); return; } if (!E.film || E.world !== R.world || E.steps || G.cine || E.early && !E.early.length || BEGUN.todo.length && BEGUN.L.length < 6) return; if (!E.early) { if (!WALKERS.gl || !CAR3.kinds.city || !CAR3.kinds.van || !HUMANS.ready) return; E.dark = true; E.early = wakeRules(30); }
   const p = G.player, x = p.x, y = p.y, t = performance.now(), n = E.early.length; p.x = EARTH_STAND[0] * PX; p.y = EARTH_STAND[1] * PX; /* where the film will put you */ try { if (E.early[0]() !== 'again') E.early.shift(); } finally { p.x = x; p.y = y; } E.times.push([n, Math.round(performance.now() - t)]); /* for tests: steps left, ms */
 }
 // What else is in the world and was not seen in the film: the dragon's harness, a house far away.

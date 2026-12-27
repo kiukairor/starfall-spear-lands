@@ -114,6 +114,13 @@ const crowdSimple = w => !!w.now && GFX.quality === 'light' && !!window.TODAY_SH
 // Whoever is this near and has no body of their own is one of the simple shapes, and here one sees that. Where one lands without a film they are dressed behind the cover, one a picture, all at once (js/earthwake.js); the others in steps, while one plays.
 const CROWD_CLOSE = 15, crowdBare = w => (w.hd ?? 99) < CROWD_CLOSE && !w.body && !w.ownModel && !crowdSimple(w);
 function crowdClose() { const B = CV2.bodies, n = B.length; if (EWAKE.film || G.kart) return; for (let i = 0; i < 9 && (!i || CROWD.first > 0 || CROWD.list.some(w => w.hd === undefined)); i++) stepCrowd(0.001); /* until everybody is there and it is known how near: those who wait in one place come last */ if (!CROWD.list.some(crowdBare)) return; CV2.buildT = CV2.pickT = -1; viewCrowd(0.001, true); if (CV2.bodies.length > n) return 'again'; }
+// Most of that is sewing, and it is done before, in the pictures in which the cover only waits for the card (earthWakeIdle, js/earthwake.js), one set of clothes in each: for those who always stand where one lands (js/stranded.js), and once the crowd is there for whoever is near.
+const crowdSewn = new Set();
+function crowdIdle() {
+  if (G.kart || !STREET.pic || !strandNow()) return; const x = G.player.x / PX, z = G.player.y / PX;
+  const L = CROWD.world === R.world ? CROWD.list.filter(w => w.now && crowdBare(w)).sort((a, b) => a.hd - b.hd).map(w => w.look0 ?? w.lk) : WAITERS.filter(q => Math.hypot(q.x - x, q.z - z) < CROWD_CLOSE && !(q.few && earthLite()) && !strandHome(q.part)).map(q => q.lk);
+  const k = L.find(k => !crowdSewn.has(k)); if (k === undefined) return; crowdSewn.add(k); folkSew(heroLook(todayAv(TODAY_LOOKS[k])));
+}
 function crowdBodies(L, B, most = 12) {
   const far = w => w.hd - (w.keep ? 8 : 0) + (w.hd > 7 && crowdBehind(w, 1) ? 14 : 0), C = L.filter(w => (w.hd ?? 99) < 30 && !w.ownModel && !crowdSimple(w)).sort((a, b) => far(a) - far(b)).slice(0, most), keep = new Set(C);
   for (const b of B) if (b.w && crowdSimple(b.w)) { b.w.fade = 0; b.w.body = null; b.w = null; b.model.visible = false; }
