@@ -81,6 +81,8 @@ function readyLateStep() { // after every picture
     if (slow > 2) { slow++; continue; } if (!q.P.program || gl.getProgramParameter(q.P.program, READY_DONE)) { q.ok = true; if (q.P.program) READY.progs.add(q.P); } else slow++;
   } if (n) gl.flush(); } catch (e) { console.warn('ready, late', e); COMERS.clear(); slow = 0; } finally { r.setRenderTarget(was); r.debug.checkShaderErrors = check; } lateBusy = slow > 0;
 }
+// Olivier is built just after a landing, close by, and his head came up to a third of a second after his coat: what is on him counts as seen, as with the new heads (facesSeen, js/faces.js).
+const readySeen = o => { while (o && !o.userData.who) o = o.parent; return !!o && o.userData.who === 'olivier'; };
 // The gate: every drawing of the game goes through this one function of the renderer.
 function readyGate() {
   if (READY.gate) return; READY.gate = true;
@@ -89,7 +91,7 @@ function readyGate() {
   r.renderBufferDirect = function (cam, scene, geo, m, o, group) {
     const Y = READY; if (!Y.on || !(scene === null || scene === POST.scene || cam === R.camera || EL.mir && scene === EL.mir.sc || scene === R.scene && !(cam.parent && cam.parent.type === 'CubeCamera'))) { real.call(r, cam, scene, geo, m, o, group); return; } // pictures that are painted only once always pass; the mirror in a wet floor (a camera of its own; on Earth a scene of its own, js/earthlook.js) does not
     const k = readyKind(o, scene);
-    let S = Y.seen.get(m); if (!S) Y.seen.set(m, S = new Set()); if (S.has(k)) { S.land = Y.land; if (Y.open || Y.full) real.call(r, cam, scene, geo, m, o, group); return; } // behind the cover nobody misses it
+    let S = Y.seen.get(m); if (!S) Y.seen.set(m, S = new Set()); if (Y.open && !S.has(k) && readySeen(o)) S.add(k); if (S.has(k)) { S.land = Y.land; if (Y.open || Y.full) real.call(r, cam, scene, geo, m, o, group); return; } // behind the cover nobody misses it
     if (Y.open && readyLater(m, k, o, scene, S)) return;
     const last = (Y.open || Y.whole) && scene === POST.scene; // the pass that brings the whole picture to the screen never waits once the cover has gone: it comes last in every picture, and as long as anything else was missing the screen stayed black but for the words (a landing of more than 20 seconds, a change of the lamps just after one)
     if (!last && (Y.spent > READY_MS && (!Y.fresh || Y.fresh >= READY_PACK) || (!Y.pics || Y.first) && !Y.open)) { Y.left++; return; } // nothing yet in the very first picture: it has the panorama of the sky to paint, and the number of lamps is not known yet (the programs of all shadows were made twice)
