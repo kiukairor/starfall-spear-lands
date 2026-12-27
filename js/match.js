@@ -149,9 +149,17 @@ function mtEnd(M, gift) { if (M.phase === 'over') return; M.phase = 'over'; M.ph
 function mtClock(M, dt) {
   M.idle += dt; const b = M.b, still = M.own !== M.me && Math.hypot(b.vx, b.vz) < 0.8 && (Math.abs(b.z) > MATCH.W - 1 || Math.abs(b.x) > MATCH.L - 1); M.jam = still ? M.jam + dt : Math.max(0, M.jam - dt * 2);
   if (M.idle > 7 || M.jam > 3.5) { M.idle = M.jam = 0; b.y = Math.max(b.y, 0.6); mtHit(M, 'referee', -b.x / 1.15, 7.4, -b.z / 1.15); M.ev.push(['throwin']); }
+  mtStay(M, dt);
   if (M.t > MATCH.secs && !M.golden) { if (M.score[0] !== M.score[1]) return mtEnd(M); M.golden = true; M.ev.push(['golden']); }
   if (M.t > MATCH.wide) { M.gw[0] = Math.min(2.4, M.gw[0] + dt * 0.05); M.gw[1] = Math.min(5, M.gw[1] + dt * 0.25); } // the posts get tired, too
   if (M.t > MATCH.last) mtEnd(M, true); // the referee has had enough and points at you
+}
+// The same for you as in the cage of the town (CageRules.stuck, js/earthjobs.js), not on Starbreaker: at a wall your body hides the ball from all of them. After 8 seconds there, or 20 elsewhere without coming 3 m nearer to their goal, the referee throws it back into the middle. Half way there it is said once how one kicks.
+function mtStay(M, dt) {
+  if (M.help === FB_HELP.breaker) return; const b = M.b, me = M.me, mine = M.own === me, T = M.stay || (M.stay = { wall: 0, all: 0, from: 99 }), D = Math.hypot(MATCH.L - me.x, me.z);
+  if (!mine) { T.wall = Math.max(0, T.wall - dt); T.all = Math.max(0, T.all - dt); if (!T.all) T.from = 99; } else { if (T.from === 99) T.from = D; T.all += dt; if (Math.abs(b.x) > MATCH.L - 1 || Math.abs(b.z) > MATCH.W - 1) T.wall += dt; }
+  if (T.from - D > 3 || M.ev.some(e => e[0] === 'kick')) { T.wall = T.all = 0; T.from = mine ? D : 99; return; } if (!mine) return; if ((T.wall > 4 || T.all > 10) && !M.told) { M.told = true; M.ev.push(['hint']); }
+  if (Math.max(T.wall - 8, T.all - 20) > (me.hold < 0 ? 0 : 3)) { T.wall = T.all = 0; T.from = 99; me.hold = -1; b.y = Math.max(b.y, 0.6); mtHit(M, 'referee', -b.x / 1.15, 7.4, -b.z / 1.15); M.lockT = 1; M.ev.push(['throwin']); }
 }
 function mtBall(M, dt) {
   const b = M.b, r = MATCH.r, { L, W, high } = MATCH; b.fire = Math.max(0, b.fire - dt); b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= MATCH.g * dt;
@@ -508,6 +516,7 @@ function mtEvent(M, [name, a, by]) {
     case 'stone': mtKnock(Math.min(0.5, a * 0.05), P); sparks(X, Y, '#ff9a4a', 6, 0.3); break;
     case 'post': mtKnock(Math.min(1.2, a * 0.13), P); mtS(() => voice('triangle', 523, 520, 0.5, 0.08, 0.02, P, 0.002)); if (a > 5) toast(pick(['The ring of bones says no.', 'Clonk.', 'So close!']), '#e8dcc0', 1800); break;
     case 'kickoff': mtHorn(); break;
+    case 'hint': lesson('matchkick', STILL_JOBS.e_match[1](), 6); break;
     case 'again': mtStamp(); break;
     case 'impkick': mtBonk(0.6, P); mtCackle(0.35, 1.2, 2); break;
     case 'wind': mtS(() => voice('sawtooth', 380, 900, 0.34, 0.045, 0, P, 0.04)); break;
