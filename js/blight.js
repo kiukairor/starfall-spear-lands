@@ -226,7 +226,7 @@ function blClimbStart() {
 }
 function blHands(dt) { // what js/game.js does for a free hero, while the fight holds them
   const p = G.player, w = currentWeapon(); p.dashCd -= dt; p.atkCd -= dt; p.invuln -= dt; p.kbx = p.kby = 0; if (p.dashT > 0) p.dashT -= dt; G.shieldT = Math.max(0, G.shieldT - dt); if (G.healT > 0) { G.healT -= dt; p.hp = Math.min(maxHp(), p.hp + (GADGETS.nano_heal.heal / GADGETS.nano_heal.duration) * dt); } watchKits(p); mendHero(p, dt);
-  if (!unarmed() && (held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0) startAttack(p, w); if (p.atkT >= 0) { p.atkT += dt; if (p.atkT > attackDuration(w)) { p.atkT = -1; p.comboAt = G.time; p.fin = false; } }
+  if (!unarmed() && (strikeHeld() || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0) startAttack(p, w); if (p.atkT >= 0) { p.atkT += dt; if (p.atkT > attackDuration(w)) { p.atkT = -1; p.comboAt = G.time; p.fin = false; } }
 }
 const blKeys = () => ({ fwd: (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0), side: (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0) });
 function blClimbHold(dt) {

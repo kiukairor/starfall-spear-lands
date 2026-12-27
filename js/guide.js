@@ -9,7 +9,7 @@ function stepHint(step) {
   const e = K('e');
   switch (step.type) {
     case 'talk': return `Walk up to ${CHARACTERS[step.npc].name}, then press ${e}`;
-    case 'kill': return 'Click, or press SPACE, to strike';
+    case 'kill': return `${strikeWords()} to strike`;
     case 'collect': return `Beat them, then walk over the ${step.item.toLowerCase()} to take it`;
     case 'reach': return trailSay();
     case 'activate': return `Stand next to it, press ${e}, and stay close`;
@@ -75,7 +75,7 @@ function recapStory() {
   const step = currentStep(); playDialogue(step.say ? [storySoFar(), step.say] : [storySoFar()], () => setGoal(false, 0.2));
 }
 function guidePause(on) {
-  if (on) { GUIDE.pausedAt = performance.now(); const pro = G.prologue, step = goalStep(); $('pause-goal').innerHTML = pro ? 'Beat the robots' : (guided() ? keyCaps : esc)(titleText(goalText(step)) + stepProgressText(step)); $('pause-hint').textContent = pro ? 'Click, or press SPACE, to strike' : [calmText(stepHint(step) || ''), tiedShown() ? tiedWords() : ''].filter(Boolean).join(' · ').replace(/([.!?]) · (?=[A-Z][^·]*$)/, '$1 '); refreshHelp(); $('pause-sofar').textContent = fillName(storySoFar()[1]); }
+  if (on) { GUIDE.pausedAt = performance.now(); const pro = G.prologue, step = goalStep(); $('pause-goal').innerHTML = pro ? 'Beat the robots' : (guided() ? keyCaps : esc)(titleText(goalText(step)) + stepProgressText(step)); $('pause-hint').textContent = pro ? `${strikeWords()} to strike` : [calmText(stepHint(step) || ''), tiedShown() ? tiedWords() : ''].filter(Boolean).join(' · ').replace(/([.!?]) · (?=[A-Z][^·]*$)/, '$1 '); refreshHelp(); $('pause-sofar').textContent = fillName(storySoFar()[1]); }
   else if (GUIDE.pausedAt && performance.now() - GUIDE.pausedAt > 20000) setGoal();
 }
 

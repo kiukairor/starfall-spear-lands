@@ -50,7 +50,7 @@ function crackBoss(e) {
   const heavy = dragonLands(e) ? 1.5 : 0;
   e.cracks = 0; e.brokenT = 4 + heavy; e.cast = null; e.windT = 0; e.strikeT = 0; e.chargeT = 0; e.recT = 4 + heavy;
   G.telegraphs = G.telegraphs.filter(t => t.owner !== e);
-  cueNow(e, K(' '));
+  cueNow(e, strikeCue());
   slowMotion(0.9, 0.2); impactFlash(0.5); shockwave(e.x, e.y, 1.4); shakeCamera(22); R.zoomPunch = 1;
   sparks(e.x, e.y, '#ffe2a0', 60, 1.6, 0, 0, 2.2); sfx('impact', 0.8);
   lesson('broken', 'It is broken: every blow does half as much again', 4);
@@ -160,7 +160,7 @@ function updateWard(dt) {
     R.world.add(m); W = R.ward = { m, k: 0, hit: 0 };
   }
   e.openT = Math.max(0, (e.openT || 0) - dt); e.shieldUp = e.openT <= 0 && e.spawnT <= 0 && !(e.brokenT > 0);
-  if (!e.shieldUp && e.wasUp) { sfx('boom', 0.8); shockwave(e.x, e.y, 0.9); sparks(e.x, e.y, '#9fd4ff', 50, 1.4, 0, 0, 1.9); cueNow(e, K(' ')); }
+  if (!e.shieldUp && e.wasUp) { sfx('boom', 0.8); shockwave(e.x, e.y, 0.9); sparks(e.x, e.y, '#9fd4ff', 50, 1.4, 0, 0, 1.9); cueNow(e, strikeCue()); }
   if (e.shieldUp && e.wasUp === false) sfx('warp', 0.35);
   e.wasUp = e.shieldUp;
   W.k += ((e.shieldUp ? 1 : 0) - W.k) * Math.min(1, dt * (e.shieldUp ? 3 : 9)); W.hit = Math.max(0, W.hit - dt * 4);
