@@ -945,8 +945,7 @@ function makeEnemyModel(type) {
 
 const BODY_BULK = { slim: 0.85, normal: 1, strong: 1.22 };
 
-function makeHeroModel(av) {
-  const m = makeHumanoid({
+const heroLook = av => ({ // the words of the page of the hero, as makeHumanoid (and folkAhead, js/folk.js) wants them
     skin: av.skin, shirt: av.outfit, pants: av.pants, hair: av.hair, hairColor: av.hairColor,
     eyes: av.eyes, hat: av.headgear, hatColor: av.headgearColor || shadeHex(av.outfit, -0.3),
     beard: av.beard, cape: av.cape && av.cape !== 'none' ? av.cape : null,
@@ -957,7 +956,9 @@ function makeHeroModel(av) {
     street: { mark: av.mark, kicks: av.shoeColor, accent: av.accent && av.accent !== 'none' ? av.accent : null, second: av.second || (av.suit === 'hoodie' ? null : av.pants) },
     wear: [...streetWear(av), ...(av.with || []), ...({ jacket: av.figure === 'woman' || HUMANS.bases.man && HUMANS.bases.man.folk ? ['jacket', 'belt'] : ['belt'], coat: ['coat'], worker: ['vest', 'belt'], parka: av.figure === 'woman' ? ['jacket', 'ruff'] : ['ruff'] }[av.suit] || [])],
     over: { coat: shadeHex(av.outfit, -0.2), worker: shadeHex(av.outfit, -0.45) }[av.suit] || av.outfit,
-  });
+});
+function makeHeroModel(av) {
+  const m = makeHumanoid(heroLook(av));
   return bodyLater(m, () => makeHeroModel(av)); // the clothes too depend on which bodies there are
 }
 

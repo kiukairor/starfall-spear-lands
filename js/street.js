@@ -36,34 +36,34 @@ function streetNeck(base, p) {
   return Object.assign({}, p, { idx: Uint32Array.from(idx) });
 }
 // Trousers under a top: what lies well above its hem goes, what is near the hem is drawn in so that it cannot come through.
-function streetTuck(base, p, top) {
+function* streetTuckSteps(base, p, top) {
   const N = 36, low = new Float32Array(N).fill(9), rim = new Float32Array(N).fill(9), up = base.up, P = top.pos; let cz = 0, n = 0, y0 = 9; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) * up < 0.22) y0 = Math.min(y0, P[i + 1]);
   for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) * up < 0.24 && (P[i + 1] - y0) * up < 0.09) { cz += P[i + 2]; n++; } cz /= n || 1; const at = (x, z) => Math.floor(((Math.atan2(x, z - cz) / TAU + 1) % 1) * N) % N;
   for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) * up < 0.24 && (P[i + 1] - y0) * up < 0.12) { const j = at(P[i], P[i + 2]), r = Math.hypot(P[i], P[i + 2] - cz); for (const k of [j, (j + 1) % N, (j + N - 1) % N]) { low[k] = Math.min(low[k], P[i + 1]); rim[k] = Math.min(rim[k], r); } }
   const rimAt = []; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) * up < 0.26 && (P[i + 1] - y0) * up < 0.16) rimAt.push(i / 3); const si = p.si.slice(), sw = p.sw.slice(), pos = p.pos.slice(), gone = new Uint8Array(pos.length / 3), idx = []; // and it moves as the hem does: a thigh that comes forward would push through
   const with_ = (i, k) => { let best = -1, m = 9; for (const q of rimAt) { const d = (P[q * 3] - p.pos[i * 3]) ** 2 + (P[q * 3 + 1] - p.pos[i * 3 + 1]) ** 2 + (P[q * 3 + 2] - p.pos[i * 3 + 2]) ** 2; if (d < m) { m = d; best = q; } } if (best < 0) return; const W = new Map(); for (let e = 0; e < 4; e++) { W.set(si[i * 4 + e], (W.get(si[i * 4 + e]) || 0) + sw[i * 4 + e] * (1 - k)); W.set(top.si[best * 4 + e], (W.get(top.si[best * 4 + e]) || 0) + top.sw[best * 4 + e] * k); } const L = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4), s = L.reduce((t, q) => t + q[1], 0) || 1; for (let e = 0; e < 4; e++) { si[i * 4 + e] = L[e] ? L[e][0] : 0; sw[i * 4 + e] = L[e] ? L[e][1] / s : 0; } };
-   for (let i = 0; i < gone.length; i++) { const x = pos[i * 3], z = pos[i * 3 + 2] - cz, j = at(x, z + cz); if (low[j] > 8) continue; const t = (pos[i * 3 + 1] - low[j]) * up, r = Math.hypot(x, z), s = smooth01(clamp((t + 0.012) / 0.026, 0, 1)); gone[i] = t > 0.085 ? 1 : 0; const own = smooth01(clamp((t + 0.10) / 0.10, 0, 1)); if (own > 0 && !gone[i]) with_(i, own); if (s > 0 && r > rim[j] - 0.010 / up) { const k = 1 + ((rim[j] - 0.010 / up) / r - 1) * s; pos[i * 3] = x * k; pos[i * 3 + 2] = cz + z * k; } }
+   for (let i = 0; i < gone.length; i++) { if ((i & 63) === 63) yield; const x = pos[i * 3], z = pos[i * 3 + 2] - cz, j = at(x, z + cz); if (low[j] > 8) continue; const t = (pos[i * 3 + 1] - low[j]) * up, r = Math.hypot(x, z), s = smooth01(clamp((t + 0.012) / 0.026, 0, 1)); gone[i] = t > 0.085 ? 1 : 0; const own = smooth01(clamp((t + 0.10) / 0.10, 0, 1)); if (own > 0 && !gone[i]) with_(i, own); if (s > 0 && r > rim[j] - 0.010 / up) { const k = 1 + ((rim[j] - 0.010 / up) / r - 1) * s; pos[i * 3] = x * k; pos[i * 3 + 2] = cz + z * k; } }
   for (let t = 0; t < p.idx.length; t += 3) if (!(gone[p.idx[t]] && gone[p.idx[t + 1]] && gone[p.idx[t + 2]])) idx.push(p.idx[t], p.idx[t + 1], p.idx[t + 2]);
   return Object.assign({}, p, { pos, si, sw, idx: Uint32Array.from(idx) });
 }
 function streetJoin(a, b) { if (!a || !b) return a || b; const j = folkJoin([a, b]), n = a.pos.length; if (a.morph || b.morph) { const d = new Float32Array(j.pos.length); if (a.morph) d.set(a.morph.body_stout); if (b.morph) d.set(b.morph.body_stout, n); j.morph = { body_stout: d }; } return j; }
 // Caps and woollen hats sit on the skull, not on a helmet: closer to the head and a little deeper, the peak longer and bent.
-function streetHat(base, p, kind) {
-  if (!p || typeof headTable !== 'function') return p; const up = base.up, c = base.headAt, H = headTable(base), R = base.headR * up, back = kind === 'hat_capback' ? -1 : 1, cap = kind !== 'hat_beanie', P = p.pos;
+function* streetHat(base, p, kind) {
+  if (!p || typeof headTable !== 'function') return p; const up = base.up, c = base.headAt, H = headTable(base); yield; const R = base.headR * up, back = kind === 'hat_capback' ? -1 : 1, cap = kind !== 'hat_beanie', P = p.pos;
   for (let i = 0; i < P.length; i += 3) {
     let x = (P[i] - c.x) * up, y = (P[i + 1] - c.y) * up - 0.013, z = (P[i + 2] - c.z) * up; const h = Math.hypot(x, z), l = Math.hypot(x, y, z), skull = H([x, y, z]), flat = H([x, 0.25 * R, z]), out = cap && z * back > 0 && y < 0.72 * R ? h - flat - 0.020 : -1, peak = clamp(out / 0.018, 0, 1), shell = skull + 0.004 + 0.0038 * Math.log(1 + Math.exp((l - skull) * 0.8 / 0.0038)), k = shell / l; // never into the skull, and what lay inside stays inside
     const q = [x * k, y * k, z * k], e = Math.max(0, out), v = [x * 0.97, y - 3.2 * x * x * Math.min(1, e / 0.05) - 1.2 * e * e, z + back * e * 0.20]; x = mix(q[0], v[0], peak); y = mix(q[1], v[1], peak); z = mix(q[2], v[2], peak); P[i] = x / up + c.x; P[i + 1] = y / up + c.y; P[i + 2] = z / up + c.z; }
-  smoothPiece(p); return p;
+  yield* smoothSteps(p); return p;
 }
 // The front corners of a stand-up collar stay under the chin, also when the head is turned.
-function streetCollar(base, p) {
-  if (!p) return p; const up = base.up, c = base.headAt, P = p.pos, y0 = (c.y - 1.55 * base.headR) * up, z0 = (c.z - 0.35 * base.headR) * up; for (let i = 0; i < P.length; i += 3) { const y = P[i + 1] * up, f = smooth01(clamp((P[i + 2] * up - z0) / 0.05, 0, 1)); if (y > y0 - 0.02 && f > 0) P[i + 1] = (y - f * Math.max(0, (y - y0) * 0.62)) / up; } smoothPiece(p); return p;
+function* streetCollar(base, p) {
+  if (!p) return p; const up = base.up, c = base.headAt, P = p.pos, y0 = (c.y - 1.55 * base.headR) * up, z0 = (c.z - 0.35 * base.headR) * up; for (let i = 0; i < P.length; i += 3) { const y = P[i + 1] * up, f = smooth01(clamp((P[i + 2] * up - z0) / 0.05, 0, 1)); if (y > y0 - 0.02 && f > 0) P[i + 1] = (y - f * Math.max(0, (y - y0) * 0.62)) / up; } yield* smoothSteps(p); return p;
 }
 // Under a headscarf the collar lies down.
 function streetFlat(base, p) {
   const up = base.up, c = base.headAt, y1 = (c.y - 1.95 * base.headR) * up, P = p.pos.slice(); for (let i = 0; i < P.length; i += 3) { const y = P[i + 1] * up, f = smooth01(clamp((y - y1) / 0.03, 0, 1)); if (Math.abs(P[i] - c.x) * up > 0.13 || f <= 0) continue; P[i + 1] = (y1 + (y - y1) * mix(1, 0.12, f)) / up; P[i] = mix(P[i], c.x + (P[i] - c.x) * 0.82, f); P[i + 2] = mix(P[i + 2], c.z + (P[i + 2] - c.z) * 0.86 - 0.008 / up, f); } return Object.assign({}, p, { pos: P });
 }
-for (const k in STREET_STUFF) for (const f of ['', '_lo']) WEAR[k + f] = base => /^hat_/.test(k) ? streetHat(base, streetPiece(base, k + f), k) : /^top_(track|puffer)/.test(k) ? streetJoin(streetCollar(base, streetPiece(base, k + f)), streetPiece(base, 'wear_tee' + f)) : streetPiece(base, k + f); // in the open collar one sees a shirt
+for (const k in STREET_STUFF) for (const f of ['', '_lo']) WEAR[k + f] = function* (base) { const p = streetPiece(base, k + f); yield; if (/^hat_/.test(k)) return yield* streetHat(base, p, k); if (!/^top_(track|puffer)/.test(k)) return p; const c = yield* streetCollar(base, p), t = streetPiece(base, 'wear_tee' + f); yield; return streetJoin(c, t); }; // in the open collar one sees a shirt
 Object.assign(FOLK.hides, { top_track: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] }, top_puffer: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] }, top_hoodie: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] }, bottom_track: { hides: ['legs'] }, bottom_loose: { hides: ['legs'] }, shoes_kicks: { hides: ['feet'] }, hat_cap: { hair: 'under_hat' }, hat_capback: { hair: 'under_hat' }, hat_beanie: { hair: 'under_hat' } });
 
 // What an avatar (or anybody in the town) puts on, as makeHumanoid wants it. suit: track, hoodie, puffer or one of the old ones; shoes: sneakers or boots.
