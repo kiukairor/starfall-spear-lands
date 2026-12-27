@@ -241,7 +241,7 @@ function ntPartsOut(q) {
   const geos = new Set(); for (const m of gone) { if (m.parent) m.parent.remove(m); if (m.material) M.add(m.material); const u = m.userData; for (const g of [m.geometry, u.full, ...(u.low || [])]) if (g) geos.add(g); } for (const g of geos) g.dispose(); for (const m of M) m.dispose(); LST.mats = LST.mats.filter(m => !M.has(m));
   NT.posts = NT.posts.filter(p => !geos.has(p.geo)); NT.postM = NT.postM.filter(m => !mine(m)); NT.ones = NT.ones.filter(m => !mine(m)); const u = q.W.u; u.uL.value.dispose(); const i = u.uCube.value === LST.u.uCube.value ? -1 : LST.cubes.findIndex(t => t.texture === u.uCube.value); if (i >= 0) LST.cubes.splice(i, 1)[0].dispose();
 }
-function ntRelight() { const B = NT.blvd; if (B && !NT.west && !NT.laying && NT.ready && B.hour !== (homeDone('e_bus') ? 2 : 1)) NT.west = B.args; } // also for another saved game that is opened here
+function ntRelight() { const B = NT.blvd, W = EHOME.wait; if (B && !NT.west && !NT.laying && NT.ready && B.hour !== (homeDone('e_bus') ? 2 : 1) && !(W && W.id === 'e_bus') /* the market waits until somebody sees it: the boulevard comes with it, not before */) NT.west = B.args; } // also for another saved game that is opened here
 function ntHide() { if (NT.hide) for (const [L, n] of NT.hide) for (let i = n; i < L.length; i++) { L[i].userData.when = 8; L[i].visible = false; } } // nothing of the lower end is seen before all of it is there
 // The boulevard in the west (key 4) comes in the same way. Its file is asked for only when the town is to be seen: no landing waits for it. Whoever begins a game in it gets it before the cover goes.
 const ntNearWest = () => Math.hypot(Math.max(0, Math.abs(G.player.x / PX - 458) - 55), G.player.y / PX - 398) < 40;
