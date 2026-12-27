@@ -10,9 +10,23 @@ function loadShip() {
 // Her white is lit by the sky that stands over her, worked out from its colours: the blurred picture of it lays ribs over a large quiet body.
 const SHIP_SPACE = (() => { const c = h => new THREE.Color(h), v = (q, k = 1) => new THREE.Vector3(q.r, q.g, q.b).multiplyScalar(k), low = v(c('#0b0e14'), 2.6), moon = v(c('#2a3440'), 0.12); return [low, low.clone().addScaledVector(moon, 0.4), low.clone().add(moon), v(c('#fff0dc'), 0.28)]; })(); // what spaceEnv() (js/mood.js) is made of
 const SHIP_NEBULA = new THREE.Vector3(0.16, 0.21, 0.33), SHIP_DARK = new THREE.Vector3();
+// On Pyra the even light comes from the ground as strongly as from the sky, and a white body has no above and below any more. There she takes less of it, least from below, and that in the colour of the ground: dark and warm.
+// Less of the lamps, too: the hero's lantern shone her flat from wherever one stood. The side turned to the nearest lava glows, the one turned away lies in shade.
+// Lava lies below the paths wherever the ground breaks off and no rock stands (buildAbyss, js/world.js), or in a pool.
+const SHIP_FIRE = { world: null, at: new THREE.Vector3(), k: 0 };
+function shipFire() { // from where, seen from her place: the first lava in each of 24 directions, the near ones count most
+  const F = SHIP_FIRE, S = R.ship.position, pools = G.zones.flatMap(q => q.hazards.filter(h => h.kind === 'lava')), hot = (x, z) => landD(x, z) > 0.3 && wallAt(x, z) < 0.4 || pools.some(h => Math.hypot(h.x / PX - x, h.y / PX - z) < h.r / PX); let near = 0; F.world = R.world; F.at.set(0, 0, 0);
+  for (let i = 0; i < 24; i++) for (let d = 3; d < 40; d++) { const a = i / 24 * TAU, c = Math.cos(a), s = Math.sin(a); if (!hot(S.x + c * d, S.z + s * d)) continue; near = near ? Math.min(near, d) : d; F.at.x += c / (d * d); F.at.z += s / (d * d); break; }
+  F.at.normalize(); F.at.y = -0.25; F.at.normalize(); F.k = near ? clamp(7 / near, 0.3, 1) : 0;
+}
+function shipGround(on) {
+  const V = LOOKSHIP_GROUND.value.set(1, 1, 1); LOOKSHIP_FIRE.value.set(0, 0, 0); LOOKSHIP_LAMPS.value = 1; if (!on || G.planet.id !== 'pyra' || !R.ship) return; if (SHIP_FIRE.world !== R.world) shipFire(); if (!SHIP_FIRE.k) return;
+  const lum = c => 0.21 * c.r + 0.72 * c.g + 0.07 * c.b, c = R.hemi.groundColor, g = Math.max(lum(c), 0.001), k = Math.min(1, 0.30 * lum(R.hemi.color) / g), o = 1 - k; V.set(mix(1, c.r / g, o), mix(1, c.g / g, o), mix(1, c.b / g, o)).multiplyScalar(k);
+  LOOKSHIP_LAMPS.value = 0.56; LOOKSHIP_FIREAT.value.copy(SHIP_FIRE.at); LOOKSHIP_FIRE.value.set(1.5, 0.44, 0.14).multiplyScalar(SHIP_FIRE.k);
+}
 function shipAir(s) {
   const E = s.environment, S = LOOKSHIP_SKY.value; let neb = SHIP_DARK; if (E && ENV.target && E === ENV.target.texture) { LOOKSHIP_AIRON.value = 2; for (let i = 0; i < 5; i++) S[i].fromArray(LIGHT_SKY, 9 + i * 3); }
-  else if (E && E === SPACE_ENV) { LOOKSHIP_AIRON.value = 2; SHIP_SPACE.forEach((q, i) => S[i].copy(q)); S[4].copy(SPACE_SUN); neb = SHIP_NEBULA; } else LOOKSHIP_AIRON.value = 0; LOOKSHIP_NEBULA.value.copy(neb);
+  else if (E && E === SPACE_ENV) { LOOKSHIP_AIRON.value = 2; SHIP_SPACE.forEach((q, i) => S[i].copy(q)); S[4].copy(SPACE_SUN); neb = SHIP_NEBULA; } else LOOKSHIP_AIRON.value = 0; LOOKSHIP_NEBULA.value.copy(neb); shipGround(s === R.scene);
 }
 // Behind the cover of a landing (js/ready.js) she is whole, however far away: cabin, pane and flames too. Made only when one came near they stopped the game there, and on Earth they stood in the queue before the things of the race.
 const shipCover = () => typeof READY === 'object' && READY.on && !READY.open;
