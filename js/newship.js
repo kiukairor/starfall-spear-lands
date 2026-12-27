@@ -75,6 +75,13 @@ function makeNewShip(look, broken) { // the same shape as makeShipModel gives: a
   g.add(ship); ship.add(L.root); ship.position.y = 1.2; L.root.position.y = 0.006; g.userData.ship = ship; ship.userData.lumen = L; L.parked();
   if (broken) { L.glow(0, 0, 0, 0); L.canopy(true, true).petals(1, true); ship.rotation.set(0.03, 0, 0.05); ship.position.y = 1.16; } return g;
 }
+// Verdant is painted in patches (js/paint.js), and only a figure is drawn with care. She is one: under the broad brush her quiet white crumpled like paper, and her glaze was dull. Without the edge of light that people have there: it washed her out.
+const SHIP_NOEDGE = { value: new Float32Array(4) };
+function shipFigure(root) {
+  const L = shipBody(root.userData.ship); if (L && G.planet.id === 'verdant') for (const k in L.mat) { const m = L.mat[k]; if (!m.isMaterial) continue; const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.defines = Object.assign({}, m.defines, { FIGURE: '' });
+    m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.uniforms.uFigEdge = SHIP_NOEDGE; }; m.customProgramCacheKey = () => key + '-figure'; }
+  return root;
+}
 function engineFit(ship, list) { // the flames and halos of a film or a flight, made to the size of her engines: they come out between the petals, not over them
   const L = shipBody(ship); if (!L) return list; for (const f of L.flames) f.removeFromParent(); L.flames = [];
   for (const q of list) for (const [o, k, z] of q.jet ? [[q, 0.55, -4.0], [q.jet, 0.56, -3.72]] : [[q, 0.56, -3.72]]) { const g = new THREE.Group(); g.position.set(o.position.x, o.position.y, z); g.scale.set(k, k, 1); ship.add(g); o.position.set(0, 0, 0); g.add(o); } return list;

@@ -972,7 +972,7 @@ function syncOutposts() {
   loadShip(); const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen()) + !!NS.g;
   if (R.shipKey !== shipKey && !(R.ship && (G.aboard || G.cine))) {
     if (R.ship) { R.world.remove(R.ship); freeMade(R.ship); }
-    R.ship = repaired ? makeLumen() : NS.g ? makeNewShip('plain', true) : makeShipModel(false);
+    R.ship = shipFigure(repaired ? makeLumen() : NS.g ? makeNewShip('plain', true) : makeShipModel(false));
     const sp = shipPos();
     R.ship.position.set(sp.x / PX, 0, sp.y / PX);
     R.ship.rotation.y = -0.6;
