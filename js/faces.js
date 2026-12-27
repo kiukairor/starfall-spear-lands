@@ -61,8 +61,8 @@ function facesWarm(q) { // true: everything is there
 // ---------- Behind the cover of a landing ----------
 // A program takes the card a tenth to half a second, and some drivers show no picture meanwhile: so all of them are made while the cover is up (js/ready.js). A small group with every kind of surface a new head has, on nets of
 // one triangle (js/look-face.js: faceWarm), lies under the pavement and is drawn there with everything else that is new. It is kept: the card throws a program away as soon as nobody uses it any more.
-// Not on Light: a landing may not last longer there. The programs are made one at a time while she is still far away (facesWarm).
-const facesNamed = id => GFX.quality === 'light' ? [] : Object.values(FACES.who).filter(w => w.head && (w.world || 'earth') === id).map(w => w.head);
+// Only for whoever stands near the place where one lands; for all others it is done on the way, one at a time while they are still far away (facesWarm). And not on Light: a landing may not last longer there.
+const facesNamed = id => GFX.quality === 'light' ? [] : Object.keys(FACES.who).filter(k => { const w = FACES.who[k]; if (!w.head || (w.world || 'earth') !== id || !facesMeasured(w.head)) return false; const f = typeof EARTH_FOLK === 'object' && EARTH_FOLK[k] && EARTH_FOLK[k].npc || typeof STRANDED === 'object' && STRANDED.folk[k]; let q = null; try { q = f && f.at && f.at(); } catch (e) { /* not placed yet */ } return !!q && Math.hypot(q.x - G.player.x / PX, q.z - G.player.y / PX) < FACES.file; }).map(k => FACES.who[k].head);
 function facesCover(id) {
   const F = FACES, L = facesNamed(id); if (!L.length || !F.use || typeof faceWarm !== 'function' || READY.off) return; const t = performance.now(), key = GFX.quality + L.join(), g = F.kinds && F.kinds.key === key ? F.kinds.g : faceWarm(F.api, L);
   F.kinds = { key, g, n: 0 }; g.position.set(G.player.x / PX, -4, G.player.y / PX); g.traverse(o => { o.frustumCulled = false; }); R.scene.add(g); F.log.push(['cover', Math.round(performance.now() - t)]);
