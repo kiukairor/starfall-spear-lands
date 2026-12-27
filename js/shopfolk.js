@@ -10,7 +10,7 @@ const SHOPFOLK = {
     { at: [12.4, 14.66], a: Math.PI + 0.15, lk: 21, way: 0, hands: '', few: 1, seat: 0.33 }, // sits on the steps of the library; seat: how high, in the metres of the avenue
   ],
 };
-const shopSpot = i => { const q = SHOPFOLK.list[i], [x, z] = ntW(...q.at), s = { x, z, a: q.a - Math.atan2(NT.sin, NT.cos) }; return typeof besideCar === 'function' ? besideCar(s) : s; }; // the places are chosen by hand: 1.2 m and more from a pane, out of the way of cars
+const shopSpot = i => { const q = SHOPFOLK.list[i], [x, z] = ntW(...q.at), s = { x, z, a: q.a - Math.atan2(NT.sin, NT.cos) }; return q.seat === undefined ? besideCar(s) : s; }; // the places are chosen by hand: 1.2 m and more from a pane, out of the way of cars
 // One speaks and the other nods over; now and then they change.
 function shopTalk(w) {
   const o = SHOPFOLK.on[SHOPFOLK.list[w.shop].pair]; if (!o || o.gone || o.off || w.hd > 20) return; const t = G.time / 3.7, k = t % 1, mine = (Math.floor(t) & 1) === (w.shop & 1);
@@ -22,7 +22,8 @@ function shopFree(s) {
   for (const id in EARTH_FOLK) if (!far(EARTH_FOLK[id].npc && EARTH_FOLK[id].npc.at())) return false; for (const id in STRANDED.folk) if (!far(STRANDED.folk[id].pos)) return false; return true;
 }
 function stepShopFolk(dt) {
-  const S = SHOPFOLK; if (S.world !== R.world) { S.world = R.world; S.on = []; S.t = 0; S.chkT = 0; } S.t += dt; if ((S.chkT -= dt) > 0) return; S.chkT = 0.5;
+  const S = SHOPFOLK; if (S.world !== R.world) { S.world = R.world; S.on = []; S.t = 0; S.chkT = 0; S.cars = null; } S.t += dt; if ((S.chkT -= dt) > 0) return; S.chkT = 0.5;
+  if (S.cars !== WHEELS.world && WHEELS.world === R.world) { S.cars = WHEELS.world; for (const w of S.on) if (w && w.seat === undefined) { const s = besideCar({ x: w.x, z: w.z }); w.x = s.x; w.z = s.z; } } // your own car may stand there, and at a landing the cars are laid after the people
   const here = strandNow() && !!EARTH.places && G.running && EHOME.parts.length > 0 && ntIsHome(), lite = earthLite();
   S.list.forEach((q, i) => {
     let w = S.on[i]; if (w && (w.gone || w.off)) w = S.on[i] = null; if (!w && !here) return; const [X, Z] = ntW(...q.at), d = Math.hypot(X - CROWD.hx, Z - CROWD.hz), unseen = d > 60 || crowdHidden(X, Z);
