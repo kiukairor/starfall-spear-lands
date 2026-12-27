@@ -3,7 +3,7 @@
 const SHOPFOLK = {
   world: null, t: 0, chkT: 0, on: [], out: 150, near: 4, // near: so many metres a place of the story stays free
   list: [
-    { at: [13.2, -9.2], a: 1.25, lk: 15, way: 0, hands: '', pair: 1 }, { at: [14.15, -8.85], a: -1.89, lk: 9, way: 1, hands: '', pair: 0 }, // before the bookshop
+    { at: [13.2, -9.2], a: 1.25, lk: 15, way: 0, hands: '', pair: 1 }, { at: [14.15, -8.85], a: -1.89, lk: 9, way: 1, hands: '', pair: 0 }, // before the shop with the porcelain
     { at: [12.0, 8.0], a: 2.7, lk: 10, way: 2, hands: 'phone' }, // the car is charging
     { at: [38, -8.6], a: 0.35, lk: 16, way: 1, hands: 'phone', few: 1 },
     { at: [46, 8.4], a: 2.2, lk: 20, way: 0, hands: 'pocket', few: 1 }, // looks across the avenue
