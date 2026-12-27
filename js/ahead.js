@@ -22,7 +22,7 @@ const aheadHas = (o, m, S) => { const q = R.renderer.properties.get(m); return !
 function aheadList(S, C, { root = S, hidden = true, fog = null, pics = false, only = null, tag = '', hold = false, skip = null } = {}) {
   const now = [], late = [], T = [], pr = R.renderer.properties, put = t => { if (t && t.isTexture && !SOON.had.has(t)) { SOON.had.set(t, ''); if (!t.isRenderTargetTexture && t.version > 0 && t.image && t.image.complete !== false && !pr.get(t).__webglTexture) T.push({ t }); } };
   // Much of a whole world is switched off for good (tools, waves, signs of other chapters). Of that only the dear kinds count, once, and what lies one switch away; in the dragon, the small one, the ship and the five stones everything does.
-  const world = S === R.scene && root === S, rare = (o, m, off) => off > 1 || o.isInstancedMesh || !m.isMeshStandardMaterial;
+  const world = S === R.scene && root === S, wood = new Set(world ? (R.decor || []).flatMap(q => q.ims) : []) /* trees, ferns and lakes: switched off only while they are far away */, rare = (o, m, off) => off > 1 || o.isInstancedMesh && !wood.has(o) || !m.isMeshStandardMaterial;
   const look = (o, seen, off) => { if (skip && skip.has(o)) return; seen = seen && o.visible; if (!seen && !hidden) return; if (!o.visible) off++; if (o === DG.view || o === BD.view || o === R.ship || o === PED.view) off = -99;
     for (const m of o.material ? [].concat(o.material) : []) { if (!m || !m.isMaterial || !m.visible || only && !only(m, o) || world && !seen && off > 0 && rare(o, m, off)) continue; const k = tag + S.uuid + aheadKind(o, m, fog || S.fog); let h = SOON.had.get(m); if (!h) SOON.had.set(m, h = new Set()); if (h.has(k)) continue; h.add(k); if (!(seen && !fog && aheadHas(o, m, S))) (seen ? now : late).push({ o, m, S, C, fog, top: root, hold }); if (pics || seen && !fog) { for (const q in m) put(m[q]); if (m.uniforms) for (const q in m.uniforms) put(m.uniforms[q].value); } }
     if (o.customDepthMaterial && o.castShadow && !only && !fog && !(world && !seen && off > 0)) { const m = o.customDepthMaterial, k = tag + S.uuid + 'cast' + aheadKind(o, m, null); let h = SOON.had.get(m); if (!h) SOON.had.set(m, h = new Set()); if (!h.has(k)) { h.add(k); late.push({ o, m, S, C, cast: [].concat(o.material)[0], top: root, hold }); } }
@@ -183,7 +183,7 @@ function aheadOpening() { // in every picture: true while these minutes are its 
 { const run = window.frame; window.frame = function (ts) { run(ts); const A = SOON; A.clock += clamp((ts || 0) - A.ts, 0, 100); A.ts = ts || 0; let first = false; try { readyCutStep(); first = aheadOpening(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead, first', e); } if (first) return; if (aheadDue()) { try { aheadPlan(); aheadStep(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead', e); } } else if (SOON.where && (G.title || !G.running)) { SOON.where = ''; aheadForget(); aheadLet(); } if (typeof DW === 'object' && DW.live && !R.picture && (G.title || !G.running || !G.planet || G.planet.id !== 'haven' || stepFrom('done') && !G.cine)) dayDrop(); }; }
 
 // ---------- The title ----------
-// While the title stands there several things can be made ready for a game that stands on Earth: 1 the clothes of the people at the landing (js/crowdview.js), 2 the new heads, 3 programs. They stand in one queue, and each picture has room for one piece of one of them:
+// While the title stands there several things can be made ready for a game that stands on Earth: 0 programs, 1 the clothes of the people at the landing (js/crowdview.js), 2 the new heads. They stand in one queue, and each picture has room for one piece of one of them:
 //   titleWork(rank, name, step)   the lower rank comes first. step(ms) does one piece, of ms milliseconds at the most, and answers 'more', or 'wait' when it has nothing to do just now (something is being unpacked, the driver is at work: then the next in the queue has this picture),
 //                                 or nothing at all when everything is done: then it is asked again only at the next title
 //   titleEarth()                  does that game stand on Earth?
@@ -195,8 +195,8 @@ function titleWork(rank, name, step) { TITLEQ.L = TITLEQ.L.filter(q => q.name !=
 const TITLE_LAST = 'starfall.last'; { const was = startGame; startGame = function (prog) { try { localStorage.setItem(TITLE_LAST, prog && prog.captain ? 'captain' : 'own'); } catch (e) { /* no store: then it is the player's own */ } return was.apply(this, arguments); }; }
 const titleLast = () => captainKnown() && localStorage.getItem(TITLE_LAST) === 'captain' && loadSaveFrom(CAPTAIN_KEY) || loadSaveFrom(SAVE_KEY);
 const titleSave = () => (TITLEQ.save === undefined ? (TITLEQ.save = titleLast()) : TITLEQ.save), titleEarth = () => { const s = titleSave(); return !!s && s.planet === 'earth'; };
-const titleKey = s => (s ? [s.planet, s.story && s.story.at, !!(s.earth && s.earth.done && s.earth.done.e_lines), s.buddy && s.buddy.zap].join() : ''); // what the getting ready hangs on
-function titleAim(s) { if (!G.title) return; const Q = TITLEQ, was = titleKey(titleSave()); Q.save = s || undefined; if (titleKey(titleSave()) === was) return; Q.aims++; for (const q of Q.L) q.done = false; }
+const titleKey = s => { const D = s && s.earth && s.earth.done || {}; return s ? [s.planet, s.story && s.story.at, !!D.e_lines, !!D.e_bus, s.buddy && s.buddy.zap].join() : ''; }; // what the getting ready hangs on
+function titleAim(s) { if (!G.title) return; const Q = TITLEQ, was = titleKey(titleSave()); Q.save = s || undefined; if (titleKey(titleSave()) === was) return; Q.aims++; for (const q of Q.L) q.done = false; /* what was there for another world goes at once, not when its turn comes: never two in memory */ const w = titleSave(); if (TITLEP.key && TITLEP.planet !== (w && w.planet)) titleLet(); if (!titleEarth()) ntAhead(); /* js/newtown.js: only takes the streets down */ }
 function titlePiece(ts) { // after every picture
   const Q = TITLEQ; if (!G.title) { Q.on = false; Q.save = undefined; return; } const now = performance.now(); if (!Q.on) { Q.on = true; Q.n++; Q.from = 0; for (const q of Q.L) q.done = false; }
   if (READY.on && !READY.open || READY.building || READY.hold || document.hidden) { Q.from = 0; return; } if (!Q.from) Q.from = now; if (now - Q.from < Q.quiet) return;
@@ -219,6 +219,7 @@ function titleMake(e) { // one of a kind, and a piece of work for each of its pr
 }
 function titleAsk() {
   const T = TITLEP, q = titleSave(); if (!T.on || !SOON.on || READY.off || !q || !R.renderer || !R.renderer.compile) return; if (!POST.rt || !R.scene.environment) return 'wait'; if (q.planet === 'earth') { if (T.key) titleLet(); return tahTitle(); }
+  if (NT.up && !NT.world) { ntAhead(); return 'wait'; } // the streets of the town come down first; one that is just being laid is laid to its end before
   const key = [TITLEQ.n, TITLEQ.aims, GFX.quality, LIGHT.on].join(); if (T.key !== key) { titleLet(); Object.assign(T, { key, planet: q.planet, list: aheadWanted(q), W: titleWorld(q.planet) }); if (aheadReady({ program: null }) && !SOON.par) T.list = []; /* a browser that cannot say when the driver is through: nothing early */ }
   if (!T.begun.every(aheadReady)) return 'wait'; T.begun = [];
   const j = T.jobs.shift(); if (j && j.f) j.f(); else if (j) {
@@ -228,4 +229,4 @@ function titleAsk() {
   else { const i = T.list.findIndex(e => e.ready()); if (i < 0) return T.list.length ? 'wait' : undefined; titleMake(T.list.splice(i, 1)[0]); }
   return T.jobs.length || T.list.length ? 'more' : undefined;
 }
-titleWork(3, 'programs', titleAsk);
+titleWork(0, 'programs', titleAsk); // before all others: a question is one small piece, and while the driver works on it the others have every picture. Behind the clothes, which are at work for a quarter of a minute, not one program was ever asked for
