@@ -808,8 +808,8 @@ function updatePlayer(dt) {
   p.dashCd -= dt;
   if (p.dashT > 0) {
     p.dashT -= dt;
-    p.x += p.dashX * PLAYER.dashSpeed * dt;
-    p.y += p.dashY * PLAYER.dashSpeed * dt;
+    const way = PLAYER.dashSpeed * dt, n = Math.ceil(way / (0.3 * PX)); // in pieces of at most 0.3 m: at 20 pictures a second a roll went through a bench
+    for (let i = 0; i < n; i++) { if (i) resolveCollision(p); p.x += p.dashX * way / n; p.y += p.dashY * way / n; }
   } else {
     const slow = busy ? 0.55 : p.atkT >= 0 ? 0.8 : 1;
     hopMove(p, mx * speed * slow, my * speed * slow, dt); // js/jump.js: on the ground at once, in the air with some weight
