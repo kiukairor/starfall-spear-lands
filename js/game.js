@@ -456,7 +456,7 @@ function startGame(prog) {
   G.breathT = G.grabCd = 0; G.honk = -9; KN.sayT = KN.say.length = 0; KB.said = BD.yelpT = DG.peekT = MT.touchT = 0; FR.foeT = LOOK.handAt = -9; // the clock starts again: whatever waits for a moment on the old clock would wait for minutes (enemies kept their peace after every jump of the captain)
   G.spawnT = 0; G.incomeT = 0; G.saveT = 0; G.thiefCd = 60; G.gadgetCd = {}; G.shieldT = 0; G.healT = 0;
   R.cam.ready = false;
-  R.cam.yaw = G.player.angle; LOOK.tilt = -0.02;
+  LOOK.tilt = -0.02;
   setView(localStorage.getItem(VIEW_KEY) || 'shoulder', false);
   LOOK.want = true; LOOK.askedAt = 0; // the click that started the game may capture the mouse
   R.particles.length = 0;
@@ -464,6 +464,7 @@ function startGame(prog) {
   G.slowT = G.focusT = G.counterT = G.combatT = 0; G.hitStop = 0; G.lastSlow = 0; G.bossDoneT = 0; G.prologue = null; G.hush = false; G.lessons = {};
   if (G.title) closeTitle();
   loadPlanet(prog.planet);
+  R.cam.yaw = G.player.angle; // behind you: before the world was loaded this was the angle of whoever stood in the title picture
   showScreen('hud');
   showScreen('pause-btn');
   startMusic();
