@@ -171,7 +171,7 @@ function readySheet(id, el, night, up) {
 // What stands on the cover: the title of the world, its name below; on the way up the title of the way between them, and where it goes.
 function landWords(id, up) { const el = $('landing'); el.querySelector('span').textContent = worldTitle(up ? 'space' : id); el.querySelector('em').textContent = (up ? 'To ' : '') + PLANET_BY_ID[id].name; el.classList.toggle('up', !!up); coverGround(el, id); landOnce(el, undefined, !up && !!LAYOUTS[id].city); }
 // The first landing in the streets of 2026 takes longer than any after it: the driver of the graphics card makes their programs once and keeps them. That is said in one line, when it takes longer than six seconds: with a full store it does not (the browser shows it by itself, even while the page is at work).
-const streetsKnown = () => { const n = streetsNote(); return !n || Object.keys(n.seen).length > 0; }; // private window: said to nobody rather than every time
+const streetsKnown = () => { const n = streetsNote(); return !n || n.late > 1 || Object.keys(n.seen).length > 0; }; // private window: said to nobody rather than every time
 function landOnce(el, how = 'margin: 1.1em 0 0', on = true) { // el: the cover; the veil of the way to Earth has it, too (js/earthload.js)
   const was = el.querySelector('small'); if (!on || streetsKnown()) { if (was) was.remove(); return; } if (was) return; const l = document.createElement('small'); l.textContent = 'First visit: preparing the streets. Next time it is quicker.';
   l.style.cssText = `font-family: var(--display); font-size: clamp(16px, 1.2vw, 25px); font-weight: 500; line-height: 1.3; text-align: center; color: var(--paper); animation: landing-late 0.8s 6s linear backwards; ${how}`; el.append(l);
@@ -193,10 +193,10 @@ function readyCover(id, night = false, up = false) { document.body.classList.rem
 const READY_SHORT = 400, READY_STAY = 400, readyKnown = id => { try { return (JSON.parse(localStorage.getItem(READY_KEY)) || {})[id] > 0; } catch (e) { return false; } };
 const readyStays = t => { const Y = READY; return !!Y.up && t >= Y.up && t < Y.up + READY_STAY; };
 // What the store of this browser has of the streets of 2026: on which levels of graphics they were there once, and which new heads with them (js/faces.js). Beside the saved games, not in them. STREETS_SET: one more when the programs of the
-// streets or of the heads change; then all of it counts as new. add: these heads are through. null: nothing can be noted here (a private window).
+// streets or of the heads change; then all of it counts as new. add: these heads are through. late: a cover ran out of its time; after the second one nobody is made to wait for it again. null: nothing can be noted here (a private window).
 const STREETS_KEY = 'starfall.streets', STREETS_SET = 1;
-function streetsNote(add) {
-  try { let n = JSON.parse(localStorage.getItem(STREETS_KEY)); if (!n || n.set !== STREETS_SET || !n.seen) n = { set: STREETS_SET, seen: {} }; if (add) n.seen[GFX.quality] = [...new Set([...n.seen[GFX.quality] || [], ...add])]; localStorage.setItem(STREETS_KEY, JSON.stringify(n)); return n; } catch (e) { return null; }
+function streetsNote(add, late) {
+  try { let n = JSON.parse(localStorage.getItem(STREETS_KEY)); if (!n || n.set !== STREETS_SET || !n.seen) n = { set: STREETS_SET, seen: {} }; if (add) n.seen[GFX.quality] = [...new Set([...n.seen[GFX.quality] || [], ...add])]; if (late) n.late = (n.late || 0) + 1; localStorage.setItem(STREETS_KEY, JSON.stringify(n)); return n; } catch (e) { return null; }
 }
 function readyOff() { // the cover goes: slowly, or without a trace if nobody has seen it yet
   const Y = READY, el = $('landing'), unseen = Y.due && performance.now() < Y.due; if (unseen) el.style.transition = 'none'; el.classList.remove('on', 'late'); document.body.classList.remove('held'); if (unseen) { void el.offsetWidth; el.style.transition = ''; } Y.due = Y.up = 0;
@@ -254,7 +254,7 @@ function readySpeak(all = true) { // the cover opens
 { const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; READY.from = performance.now(); const v = load.apply(this, arguments); readyWorld(id); READY.from = 0; if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; earthWake(); readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand; the files of its cars and passers-by are asked for (js/earthwake.js) */ return v; }; }
 function readyWorld(id, { name = id, bar = 0 } = {}) { // name: under which the number of new things is remembered, for the bar; bar: how far it is already
   const Y = READY; Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; if (Y.off || G.title) return;
-  readyClock(id); readyCover(id); Y.hold = true; readyHush(); readyBegin(name, { most: 20, cover: k => readyBar(bar + (1 - bar) * k), done: () => { Y.hold = false; if (LAYOUTS[id].city && !Y.late) streetsNote([]); /* not when its time ran out: then some are still missing */ readyOff(); readySpeak(); } });
+  readyClock(id); readyCover(id); Y.hold = true; readyHush(); readyBegin(name, { most: 20, cover: k => readyBar(bar + (1 - bar) * k), done: () => { Y.hold = false; if (LAYOUTS[id].city) streetsNote(Y.late ? null : [], Y.late); /* when its time ran out some are still missing */ readyOff(); readySpeak(); } });
 }
 
 // A flight between two worlds begins in the white of the cloud the ship went up into. The cloud stays until the stars, the ship and its light are made, one program per picture: that was one stop before, when the last landing was long ago.
