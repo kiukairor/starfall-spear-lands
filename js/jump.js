@@ -71,13 +71,13 @@ function lowUnder(b, dt) { // the feet are up before they reach the thing: it lo
 }
 
 // ---------- One step ----------
-function jumpReset(p) { p.hop = 0; p.hopV = 0; p.air = false; Object.assign(HOP, { buf: 0, land: 9, soft: 0, left: 9, cam: 0, dip: 0, dipV: 0, slam: 0, rest: 0, g: null, free: null, check: 0, on: null, from: null, base: 0, clip: null }); }
+function jumpReset(p) { p.hop = 0; p.hopV = 0; p.air = false; Object.assign(HOP, { buf: 0, land: 9, soft: 0, loud: 0, left: 9, cam: 0, dip: 0, dipV: 0, slam: 0, rest: 0, g: null, free: null, check: 0, on: null, from: null, base: 0, clip: null }); }
 function jumpUp(p) {
   const wade = p.depth || 0; p.hop = (p.hop || 0) - swimSink(p); p.hopV = JUMP.up * (wade > 0.3 ? 0.85 : 1); p.air = true; p.depth = 0; Object.assign(HOP, { buf: 0, t: 0, cut: false, lead: HOP.lead ^ 1, base: Math.max(0, p.hop), left: 9, soft: 0, slam: 0, passed: 0, clip: null, from: HOP.on });
   if (G.sneak) toggleSneak(false); G.prog.hops = (G.prog.hops || 0) + 1; HOP.kind = wade > 0.08 ? 'water' : jumpGround(p); sfx('hopUp', 1); hopDust(p, 0.45);
 }
 function jumpStep(dt) { // up and down. Before the hero's own step (updatePlayer).
-  const p = G.player; HOP.dt = dt; if (HOP.world !== R.world) { const buf = HOP.buf; HOP.world = R.world; jumpReset(p); HOP.buf = buf; } if (CV.fly || G.kart) { if (p.air || p.hop) jumpReset(p); return; }
+  const p = G.player; HOP.dt = dt; if (HOP.world !== R.world) { const buf = HOP.buf; HOP.world = R.world; jumpReset(p); HOP.buf = buf; } if (CV.fly || G.kart) { if (p.air || p.hop || HOP.soft || HOP.rest || HOP.loud || HOP.buf) jumpReset(p); return; } /* none of its clocks may stand still for a whole ride: a soft push out of walls would last as long */
   yardStep(dt); floorStep(dt); hopTell(dt); HOP.t += dt; HOP.land += dt; HOP.left += dt; HOP.soft = Math.max(0, HOP.soft - dt); HOP.rest = Math.max(0, HOP.rest - dt); HOP.loud = Math.max(0, HOP.loud - dt);
   const rolling = p.dashT > 0; if (HOP.buf > 0) { const can = !p.air ? !rolling && HOP.rest <= 0 : HOP.left < JUMP.grace; if (can && jumpRefused() === '') jumpUp(p); else if (!rolling && HOP.rest <= 0) HOP.buf -= dt; }
   if (!p.air) { // standing on something: up and down with it, and off its edge
