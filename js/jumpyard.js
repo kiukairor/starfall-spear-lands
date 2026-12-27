@@ -84,6 +84,15 @@ function yardSay() {
   if (!over) return (G.prog.hops || 0) < 6 ? `Press ${k} to jump over the wall` : ''; return !G.prog.yard && FWALL.stage >= 3 && FWALL.seen < 40 ? `Hold ${k} to jump up on the straw` : '';
 }
 LEADS.h_ruins = Object.assign(LEADS.h_ruins || {}, { now: yardSay });
+// While a ring runs along the ground, and already while a boss lifts its foot for it, the card says what helps. Not for the blink of an eye only: long enough to be read.
+const RING = { until: 0 };
+{ const s = SIGNATURES.stomp, was = s.tell; s.tell = (e, a, T) => { was(e, a, T); RING.until = G.time + T + 2.2; }; }
+function ringSay() {
+  if (!guided() || G.kart || !G.player) return ''; if (RING.until > G.time + 9) RING.until = 0; if (G.hazards.some(h => h.kind === 'wave' && !h.hit && h.t >= 0 && !h.fading)) RING.until = Math.max(RING.until, G.time + 0.8);
+  return RING.until > G.time ? `${K(jumpKey())} jumps over the ring` : '';
+}
+{ const was = leadNow; leadNow = s => ringSay() || was(s); }
+{ const was = stepProgressText; stepProgressText = s => (guided() && !G.prologue && (ringSay() || s.id === 'h_ruins' && yardSay()) ? '' : was(s)); } // (0/4) are the machines: not behind a line that teaches the jump
 
 // ---------- Pyra: "The Floor Is Lava" ----------
 // Beside the way from the ship to the camp lies a pond of lava with six stumps of basalt in it. Nobody has to cross it. Each stone you land on begins to glow and to ring, one step higher

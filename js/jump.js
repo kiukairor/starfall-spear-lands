@@ -58,9 +58,9 @@ function lowBlocked(x, y, r) { if (!walkable(x, y, r)) return true; let hit = fa
 function lowUnder(b, dt) { let up = 0; solidsNear(b.x, b.y, c => { const d = dist(b.x, b.y, c.x, c.y) - c.r; if (d > 24) return; const J = jumpThing(c); if (J && J.top <= 1.45) up = Math.max(up, d < 2 ? Math.max(jumpTopAt(c, b.x, b.y), J.flat || b.speed < 20 ? 0 : J.top * 0.7) : (J.top + 0.12) * sstep(24, 2, d)); }); const h = b.hz || 0; return h + clamp(up - h, -5 * dt, 9 * dt); }
 
 // ---------- One step ----------
-function jumpReset(p) { p.hop = 0; p.hopV = 0; p.air = false; Object.assign(HOP, { buf: 0, land: 9, soft: 0, left: 9, cam: 0, dip: 0, dipV: 0, slam: 0, rest: 0, g: null, free: null, check: 0, on: null, base: 0, clip: null }); }
+function jumpReset(p) { p.hop = 0; p.hopV = 0; p.air = false; Object.assign(HOP, { buf: 0, land: 9, soft: 0, left: 9, cam: 0, dip: 0, dipV: 0, slam: 0, rest: 0, g: null, free: null, check: 0, on: null, from: null, base: 0, clip: null }); }
 function jumpUp(p) {
-  const wade = p.depth || 0; p.hop = (p.hop || 0) - swimSink(p); p.hopV = JUMP.up * (wade > 0.3 ? 0.85 : 1); p.air = true; p.depth = 0; Object.assign(HOP, { buf: 0, t: 0, cut: false, lead: HOP.lead ^ 1, base: Math.max(0, p.hop), left: 9, soft: 0, slam: 0, passed: 0, clip: null });
+  const wade = p.depth || 0; p.hop = (p.hop || 0) - swimSink(p); p.hopV = JUMP.up * (wade > 0.3 ? 0.85 : 1); p.air = true; p.depth = 0; Object.assign(HOP, { buf: 0, t: 0, cut: false, lead: HOP.lead ^ 1, base: Math.max(0, p.hop), left: 9, soft: 0, slam: 0, passed: 0, clip: null, from: HOP.on });
   if (G.sneak) toggleSneak(false); G.prog.hops = (G.prog.hops || 0) + 1; HOP.kind = wade > 0.08 ? 'water' : jumpGround(p); sfx('hopUp', 1); hopDust(p, 0.45);
 }
 function jumpStep(dt) { // up and down. Before the hero's own step (updatePlayer).
@@ -68,7 +68,7 @@ function jumpStep(dt) { // up and down. Before the hero's own step (updatePlayer
   yardStep(dt); floorStep(dt); hopTell(dt); HOP.t += dt; HOP.land += dt; HOP.left += dt; HOP.soft = Math.max(0, HOP.soft - dt); HOP.rest = Math.max(0, HOP.rest - dt); HOP.loud = Math.max(0, HOP.loud - dt);
   const rolling = p.dashT > 0; if (HOP.buf > 0) { const can = !p.air ? !rolling && HOP.rest <= 0 : HOP.left < JUMP.grace; if (can && jumpRefused() === '') jumpUp(p); else if (!rolling && HOP.rest <= 0) HOP.buf -= dt; }
   if (!p.air) { // standing on something: up and down with it, and off its edge
-    if (!(p.hop > 0) && !HOP.on) return; const top = jumpSupport(p); if (top < p.hop - JUMP.step) { p.air = true; p.hopV = 0; HOP.t = 1; HOP.left = 0; HOP.base = p.hop; HOP.soft = 0.4; HOP.slam = 0; } else { p.hop += (top - p.hop) * (1 - Math.exp(-dt * 16)); if (!top && p.hop < 0.02) p.hop = 0; HOP.base = p.hop; return; }
+    if (!(p.hop > 0) && !HOP.on) return; const on = HOP.on, top = jumpSupport(p); if (top < p.hop - JUMP.step) { HOP.from = on; p.air = true; p.hopV = 0; HOP.t = 1; HOP.left = 0; HOP.base = p.hop; HOP.soft = 0.4; HOP.slam = 0; } else { p.hop += (top - p.hop) * (1 - Math.exp(-dt * 16)); if (!top && p.hop < 0.02) p.hop = 0; HOP.base = p.hop; return; }
   }
   let v = p.hopV; if (HOP.slam === 2) { if ((HOP.hang -= dt) > 0) v = 0; else v = -JUMP.slam.down; }
   else { if (!HOP.cut && v > 2 && !held(jumpKey())) { v *= JUMP.cut; HOP.cut = true; } v = Math.max(-JUMP.fall, v - (v > 1.6 ? JUMP.rise : v > -1.2 ? JUMP.top : JUMP.down) * dt); }
@@ -95,10 +95,10 @@ function hopMove(p, vx, vy, dt) {
   if (p.air) { const w = Math.hypot(vx, vy) > 1, k = 1 - Math.exp(-dt * (HOP.slam === 2 ? 9 : w ? JUMP.steer : JUMP.drift)); if (HOP.slam === 2) vx = vy = 0; HOP.vx += (vx - HOP.vx) * k; HOP.vy += (vy - HOP.vy) * k; } else { HOP.vx = vx; HOP.vy = vy; } // in the air you steer, but you do not turn on the spot
   if (p.air && p.hopV < 1 && !HOP.slam) hopHelp(p, dt); p.x += HOP.vx * dt; p.y += HOP.vy * dt;
 }
-// Coming down close beside the top of a stone or a crate you are drawn onto it, as if the foot had looked for it. Less of it on Starbreaker. Thin things (walls, posts) draw nobody.
+// Coming down close beside the top of a stone or a crate you are drawn onto it, as if the foot had looked for it. Less of it on Starbreaker. Thin things (walls, posts) draw nobody, nor does what you have just left.
 function hopHelp(p, dt) {
   const far = (JUMP.help[G.prog.difficulty] ?? 0.75) * PX; let best = null, bd = 1e9; const lx = p.x + HOP.vx * 0.3, ly = p.y + HOP.vy * 0.3;
-  for (const [x, y] of [[p.x, p.y], [lx, ly]]) solidsNear(x, y, c => { if (c.r < 0.3 * PX) return; const J = jumpThing(c); if (!J || J.sharp || J.top > p.hop + JUMP.reach || J.top < 0.2) return; const h = Math.max(0, p.hop - J.top), v = Math.max(0, -p.hopV), t = (Math.sqrt(v * v + 2 * JUMP.down * h) - v) / JUMP.down + 0.03; if (t > 0.5) return; const ex = p.x + HOP.vx * t - c.x, ey = p.y + HOP.vy * t - c.y, d = Math.hypot(ex, ey) - c.r; if (d < far && d < bd) { bd = d; best = { c, ex, ey, t }; } });
+  for (const [x, y] of [[p.x, p.y], [lx, ly]]) solidsNear(x, y, c => { if (c.r < 0.3 * PX || c === HOP.from) return; const J = jumpThing(c); if (!J || J.sharp || J.top > p.hop + JUMP.reach || J.top < 0.2) return; const h = Math.max(0, p.hop - J.top), v = Math.max(0, -p.hopV), t = (Math.sqrt(v * v + 2 * JUMP.down * h) - v) / JUMP.down + 0.03; if (t > 0.5) return; const ex = p.x + HOP.vx * t - c.x, ey = p.y + HOP.vy * t - c.y, d = Math.hypot(ex, ey) - c.r; if (d < far && d < bd) { bd = d; best = { c, ex, ey, t }; } });
   if (!best || bd < -0.25 * best.c.r) return; const { c, ex, ey, t } = best, l = Math.hypot(ex, ey) || 1, w = c.r * 0.55, gx = c.x + ex / l * w, gy = c.y + ey / l * w, k = 1 - Math.exp(-dt * 16); HOP.vx += ((gx - p.x) / t - HOP.vx) * k; HOP.vy += ((gy - p.y) / t - HOP.vy) * k; const s = Math.hypot(HOP.vx, HOP.vy), m = PLAYER.speed * 1.25; if (s > m) { HOP.vx *= m / s; HOP.vy *= m / s; }
 }
 
