@@ -1,4 +1,4 @@
-// LOOK 1, the side release that shows nine faces, one ship and two streets, made as well as we can, beside what the game has today.
+// LOOK 1, the side release that shows seventeen faces, one ship and two streets, made as well as we can, beside what the game has today.
 // look.html loads all the files of the game and then this one. No title, no story, and no save: look.html gives the page a store of its own that is thrown away with it.
 // Everything is drawn by the game's own renderer and its own chain of pictures (js/gfx.js: renderScene), so what is seen here is what the game would show.
 //
@@ -134,8 +134,11 @@ function lookLamps(q) {
   const A = q.api; for (const l of [...A.lamps.children]) { if (l.shadow && l.shadow.map) l.shadow.map.dispose(); A.lamps.remove(l); } A.film = {}; A.haze = null; A.scene.fog = null; if (q.def.light) q.def.light(A); GFX.shadowDue = true;
   if (A.liteSky) { const [t, h, g, s] = A.liteSky, C = c => (Array.isArray(c) ? new THREE.Color(...c) : new THREE.Color(c)); lightSky({ top: { value: C(t) }, horizon: { value: C(h) }, ground: { value: C(g) }, sunColor: { value: s ? C(s.color).multiplyScalar((s.power ?? 4) * (s.size ?? 0.05) * 2) : new THREE.Color(0) }, sunDir: { value: s ? new THREE.Vector3(...s.dir).normalize() : new THREE.Vector3(0, 1, 0) } }); }
 }
+function lookStill(q) { // the picture as it stands now goes onto the cover while the light is made anew: copied in the same go in which it is drawn, later the card has forgotten it
+  const c = R.renderer.domElement, s = lookE('look-still'); s.width = Math.min(1280, c.width); s.height = Math.round(s.width * c.height / c.width); lookDraw(q); s.getContext('2d').drawImage(c, 0, 0, s.width, s.height); lookE('look-cover').classList.add('light');
+}
 async function lookNextLight(q, i) { // key L
-  const was = q.api.lightNo; q.api.lightNo = i; if (q.def.relight) { LKR.busy = 'light'; lookCover(`${q.def.lights[i]} …`, 0.1); try { await lookBreath(); await q.def.relight(q.api); q.warm = false; lookLamps(q); lookSides(q); await lookWarm(q); } catch (e) { console.error('Look 1, light:', e); q.api.lightNo = was; try { await q.def.relight(q.api); } catch (e2) { lookCover('This light could not be made. Another room, and back here'); LKR.busy = ''; return; } } LKR.busy = ''; lookCover(null); } else lookLamps(q); lookLine();
+  const was = q.api.lightNo; q.api.lightNo = i; if (q.def.relight) { LKR.busy = 'light'; try { lookStill(q); } catch (e) { console.warn('Look 1, still', e); } const says = q.def.lights[i]; LKR.says = `The light changes: ${says[0].toLowerCase() + says.slice(1)} …`; lookCover(LKR.says, 0.1); try { await lookBreath(); await q.def.relight(q.api); q.warm = false; lookLamps(q); lookSides(q); await lookWarm(q); } catch (e) { console.error('Look 1, light:', e); q.api.lightNo = was; try { await q.def.relight(q.api); } catch (e2) { LKR.says = ''; lookCover('This light could not be made. Another room, and back here'); LKR.busy = ''; return; } } LKR.says = ''; LKR.busy = ''; lookCover(null); } else lookLamps(q); lookLine();
 }
 async function lookFlip() { // key O
   const q = LKR.now; if (!q || LKR.busy || q.def.work) return; LKR.old = !LKR.old;
@@ -239,8 +242,8 @@ lookRoom({ id: 'street', name: 'The avenue', town: true, work: true, at: { x: 59
 
 // ---------- The page ----------
 function lookCover(text, part) { // text: null takes the cover away, undefined leaves the words. part: how much of the way is really done, 0 to 1; it never goes back
-  const c = lookE('look-cover'), u = lookE('look-part'), L = LKR; if (text === null) { c.classList.remove('on'); L.part = 0; u.style.transform = 'scaleX(0)'; return; }
-  c.classList.add('on'); if (text !== undefined) lookE('look-wait').textContent = text; if (part) L.part = Math.max(L.part || 0, part); u.style.transform = `scaleX(${L.part || 0})`;
+  const c = lookE('look-cover'), u = lookE('look-part'), L = LKR; if (text === null) { c.classList.remove('on'); L.part = 0; u.style.transform = 'scaleX(0)'; setTimeout(() => { if (!c.classList.contains('on')) c.classList.remove('light'); }, 900); return; }
+  c.classList.add('on'); if (!L.says) c.classList.remove('light'); if (text !== undefined) lookE('look-wait').textContent = L.says || text; /* one quiet line, whatever is being made */ if (part) L.part = Math.max(L.part || 0, part); u.style.transform = `scaleX(${L.part || 0})`;
 }
 function lookTag() { const q = LKR.now; if (!q) return; lookE('look-name').textContent = q.def.title ? q.def.title(q.pos) : q.def.name; const was = lookOld(q); lookE('look-mark').textContent = was ? 'OLD' : 'NEW'; document.body.classList.toggle('was', !!was); lookE('look-side').textContent = q.def.work ? 'as it is in the game today; the new one comes in the next version' : LKR.old ? 'as it is in the game today' : 'how it could be'; const f = lookE('look-fps'); if (f) f.textContent = performance.now() < LKR.calm ? '' : `${LKR.sec.fps} pictures a second${SPEED.gpu ? `, card ${SPEED.gpu.toFixed(1)} ms` : ''}`; }
 function lookLine() {
