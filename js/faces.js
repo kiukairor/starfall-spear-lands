@@ -5,7 +5,7 @@
 //   facesStep()                                     once per picture, after everybody has been moved and before the picture is drawn
 //   A part (js/look-face.js: faceMake, js/look-body.js: bodyMake) has: meshes() as a list of now, on(), off(), step(dt, api), level(fine, step), free()
 // Distances in metres from the camera. file: its file is read. load: made. on: exchanged where one can see it, but no nearer than seen (whoever is late keeps the old one until one looks away). hid: exchanged while the person is outside the picture. off: back to the old one, a little earlier while nobody looks (so never to and fro at one place). drop: given back
-const FACES = { who: { awa: { head: 'awa' }, odile: { head: 'odile' }, marius: { head: 'marius' }, tosca: { head: 'tosca' }, sana: { head: 'sana' } }, file: 82, load: 60, on: 18, seen: 9, hid: 24, off: 26, drop: 72, hands: 1.3, most: { light: 1, low: 2, mid: 2, high: 3 }, piece: 6, began: 0, list: new Map(), making: null, t: 0, waits: [], files: {}, use: true, log: [], cam: new THREE.Matrix4(), sees: new THREE.Frustum(), ball: new THREE.Sphere(new THREE.Vector3(), 0.7), p: new THREE.Vector3() };
+const FACES = { who: { awa: { head: 'awa' }, odile: { head: 'odile' }, marius: { head: 'marius' }, tosca: { head: 'tosca' }, sana: { head: 'sana' } }, file: 82, load: 60, on: 18, seen: 9, hid: 24, off: 26, drop: 72, hands: { light: 1, low: 1.2, mid: 1.2, high: 1.15 }, most: { light: 1, low: 2, mid: 2, high: 3 }, piece: 6, began: 0, list: new Map(), making: null, t: 0, waits: [], files: {}, use: true, log: [], cam: new THREE.Matrix4(), sees: new THREE.Frustum(), ball: new THREE.Sphere(new THREE.Vector3(), 0.7), p: new THREE.Vector3() };
 FACES.api = {
   load: src => FACES.files[src] || (FACES.files[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(); s.onerror = () => { delete FACES.files[src]; no(new Error('not there: ' + src)); }; document.head.appendChild(s); })),
   get level() { return GFX.quality; }, get lite() { return GFX.quality === 'light'; },
@@ -20,7 +20,17 @@ const facesSpeaks = id => TALK.who === id && TALK.k > 0 || typeof Voice === 'obj
 // A new face is as dark as the old one was: how much of the light its skin takes is measured for each person in a talk, old beside new on every level, and stands in FACE_WHO as `game` (js/look-face.js). Who has not been
 // measured does not come in. The hands of the old body were a good deal darker than any face, old or new: they come up towards it while the new head is on.
 const facesMeasured = name => { const W = FACE_WHO[name]; if (!W || W.game) return !!W; if (!W.said) { W.said = true; console.warn('faces: ' + name + ' has no measured skin yet (game in FACE_WHO), the old one stays'); } return false; };
-function facesHands(q) { const D = !q.w.body && q.head && q.head.body && q.head.body.dyes; if (D) D.push(T => { if (T[DYE.skin]) T[DYE.skin].multiplyScalar(FACES.hands); }); }
+// The lamp in a talk (js/talkcam.js) measures nose and cheeks, reckoned from the old head. The new one is turned towards you and shaped otherwise: there the same place was the mouth, the shade under the chin and a piece of
+// the street, and the lamp gave far too much. So for a new head the place is reckoned from its own eyes: from under them to the chin, ten centimetres wide.
+{ const was = faceBox; faceBox = function () {
+  const F = FACE_LIGHT, q = F.on && FACES.list.size ? [...FACES.list.values()].find(q => q.on && q.m.userData === F.on) : null, P = q && q.head; if (!P || !P.bones || !P.joints.eyeL) return was(); const J = P.joints, h = J.head, c = R.camera, p = F.p, gl = R.renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+  const e = P.bones.head.matrixWorld, s = Math.hypot(...e.elements.slice(4, 7)); p.set((J.eyeL[0] + J.eyeR[0]) / 2 - h[0], (J.eyeL[1] + J.eyeR[1]) / 2 - h[1] - 0.055, (J.eyeL[2] + J.eyeR[2]) / 2 - h[2] + 0.02).applyMatrix4(e); p.y += hillAt(p.x, p.z);
+  const m = H / (2 * Math.tan(c.fov * Math.PI / 360) * p.distanceTo(c.position)) * s, w = Math.min(160, Math.round(0.10 * m)), t = Math.min(176, Math.round(0.11 * m)); p.project(c); const x = Math.round((p.x * 0.5 + 0.5) * W - w / 2), y = Math.round((p.y * 0.5 + 0.5) * H - t / 2);
+  return w > 3 && t > 3 && x >= 0 && y >= 0 && x + w <= W && y + t <= H ? [x, y, w, t] : null;
+}; }
+// And it is set more exactly than for an old one (that one may have a good deal too much): two talks with the same person look the same, and nobody is lighter than before.
+{ const was = meterFace, F = FACE_LIGHT, { want, over } = F; meterFace = function () { const mine = F.on && FACES.list.size && [...FACES.list.values()].some(q => q.on && q.head && q.m.userData === F.on); F.want = !mine ? want : GFX.quality === 'light' ? 0.18 : 0.195; F.over = mine ? 0.015 : over; was(); }; }
+function facesHands(q) { const D = !q.w.body && q.head && q.head.body && q.head.body.dyes; if (D) D.push(T => { if (T[DYE.skin]) T[DYE.skin].multiplyScalar(FACES.hands[GFX.quality] ?? 1.15); }); }
 async function facesMake(q) {
   const F = FACES, A = F.api, t0 = performance.now(); q.state = 'making'; F.making = q;
   try {
