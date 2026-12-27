@@ -161,12 +161,12 @@ function strandSlate(f, m) { // a tablet at three per cent: a slim slate with ro
     const [g, back, p, light] = STRANDED.slate; f.slate = new THREE.Mesh(g, back); f.screen = new THREE.Mesh(p, light); f.slate.add(f.screen); m.add(f.slate); }
   f.screen.visible = Math.hypot(R.camera.position.x - f.pos.x, R.camera.position.z - f.pos.z) < 7; m.updateMatrixWorld(true); const k = f.k / (m.scale.x || 1), p = u.hands[0].getWorldPosition(stP), q = u.hands[1].getWorldPosition(stQ); f.slate.position.copy(m.worldToLocal(p.add(q).multiplyScalar(0.5))); f.slate.position.y += 0.05 * k; f.slate.position.z += 0.062 * k; f.slate.rotation.set(0.62, 0, 0); f.slate.scale.setScalar(k);
 }
-// Nobody close by is without a face (there are ten bodies of today on Balanced, six on Light). Whoever stands there for you gets their own body back from a passer-by whom nobody sees just now; and whoever comes nearer than 9 m without one gets that of the person farthest away, who is a simple shape from then on.
+// Nobody close by is without a face (there are ten bodies of today on Balanced, six on Light). Whoever stands there for you gets their own body back from a passer-by whom nobody sees just now; and whoever comes nearer than 9 m without one gets that of the person farthest away (from 9.5 m on), who is a simple shape from then on.
 { const was = crowdBodies; crowdBodies = function (L, B, most) {
   const T = B.filter(b => b.today && b.w && b.w.hd !== undefined), bare = L.filter(w => w.now && !w.body && !w.ownModel && (w.hd ?? 99) < 12 && !crowdSimple(w));
   for (const w of bare) if (w.look0 !== undefined) { const b = T.find(b => b.lk === w.look0 && b.w && b.w.look0 === undefined && crowdHidden(b.w.x, b.w.z, 32)); if (b) { b.w.body = null; b.w = null; } }
   was(L, B, most);
-  for (const w of bare) if (!w.body && w.hd < 9 && !crowdBehind(w, 1)) { const F = T.filter(b => b.w && b.w.hd > 12).sort((a, b) => (a.woman === !!w.woman ? 0 : 1) - (b.woman === !!w.woman ? 0 : 1) || b.w.hd - a.w.hd), b = F[0]; if (!b) break; b.w.body = null; b.w = w; w.body = b; b.lampW = null; b.wear(w); b.bib = null; }
+  for (const w of bare) if (!w.body && w.hd < 9 && !crowdBehind(w, 1)) { const F = T.filter(b => b.w && b.w.hd > Math.max(9.5, w.hd + 2.5)).sort((a, b) => (a.woman === !!w.woman ? 0 : 1) - (b.woman === !!w.woman ? 0 : 1) || b.w.hd - a.w.hd), b = F[0]; if (!b) break; b.w.body = null; b.w = w; w.body = b; b.lampW = null; b.wear(w); b.bib = null; }
 }; }
 // Who stands close by has a face in the first picture: these bodies are made while the cover is still closed (js/ready.js); later one in 0.15 s instead of one in half a second.
 { const was = viewCrowd; viewCrowd = function (dt) {
