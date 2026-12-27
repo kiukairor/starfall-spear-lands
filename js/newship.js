@@ -80,7 +80,7 @@ const SHIP_NOEDGE = { value: new Float32Array(4) };
 function shipFigure(root) {
   const L = shipBody(root.userData.ship); if (L && G.planet.id === 'verdant') for (const k in L.mat) { const m = L.mat[k]; if (!m.isMaterial) continue; const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.defines = Object.assign({}, m.defines, { FIGURE: '' });
     m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.uniforms.uFigEdge = SHIP_NOEDGE; }; m.customProgramCacheKey = () => key + '-figure'; }
-  return root;
+  if (L && G.planet.id === 'verdant') { L.mat.porcelain.color.set('#e2d9c4'); L.mat.seam.color.set('#e2d9c4'); } return root; // the painted light is a dim one: a lighter glaze, or she is grey among the warm leaves
 }
 function engineFit(ship, list) { // the flames and halos of a film or a flight, made to the size of her engines: they come out between the petals, not over them
   const L = shipBody(ship); if (!L) return list; for (const f of L.flames) f.removeFromParent(); L.flames = [];
