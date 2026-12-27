@@ -47,7 +47,7 @@ function lowSpots(J, lo, hi, unit = 0.05, most = 5) { // the good places on it f
 }
 const TOWER = { edge: 5.02, wall: 4.62, top: 1.3 }; // the foot of the tower before the station: a ledge 0.4 m wide all round it (rays.js, 2026-12-27)
 function lowsMore(B) {
-  const by = id => B.find(b => b.id === id), L = by('b16'), F = by('f0'), P = JUMP_EARTH.pool; if (L) { L.parts = LETTERS_OF(); L.what = 'tin'; L.jump.spot = lowSpots(L.jump, 0.8, 1.45, 0.05, 2); }
+  const by = id => B.find(b => b.id === id), L = by('b16'), F = by('f0'), P = JUMP_EARTH.pool; if (L) { L.parts = LETTERS_OF(); L.what = 'tin'; L.jump.spot = lowSpots(L.jump, 0.8, 1.45, 0.05, 2); L.jump.catch = true; }
   for (const [id, x] of [['h0', 552], ['h1', 598]]) { const b = by(id); if (b) b.core = [x, 313.1, 7.2, 0.15]; } // the screen behind the counter
   { const q = LST_SOLID2[25], e = TOWER.edge, b = lowBox(575 + q[0], 371 + q[1], 1, 0, [e, e, 1, 1, TOWER.top, '0'], { id: 'b25', what: 'stone', street: true, hard: true, of: q, parts: [q], core: [q[0], q[1], 4.4, 4.4] }); b.jump.shape = (u, v) => { const m = Math.max(Math.abs(u), Math.abs(v)); return m > e + 0.15 ? 0 : m < TOWER.wall ? 9 : TOWER.top; }; b.jump.spot = (u, v) => { const m = Math.max(Math.abs(u), Math.abs(v)), w = 4.95, side = Math.abs(u) > Math.abs(v); return [side ? Math.sign(u) * w : clamp(u, -w, w), side ? clamp(v, -w, w) : Math.sign(v) * w, m - e]; }; B.push(b); }
   // For the camera these were walls up to the roof (EARTH.tops, a point every metre): whoever stood on them looked through their own eyes. As high as they are, only where somebody can stand.
