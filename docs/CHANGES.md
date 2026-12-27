@@ -1,5 +1,19 @@
 # What is new, version by version
 
+## New in v0.27, "Hop to It"
+
+- **Your hero can jump.** Press **Space**, on foot, on every world. Hold it longer and you jump higher. Hop over low walls, crates and rocks, over a wave on the ground or a pool of lava,
+  and onto benches and standing cars: a car rocks, and it hoots. A click in the air comes down hard. On Haven there is a low wall by the road where you can try it; nobody has to.
+  You strike with the **left click** as before, and now also with **O**. If you want to strike with Space as in older versions, one button on the pause page swaps Space and O.
+- **Ten places in MogeLi come home before your eyes.** A place that has been mended waits until you can see it, then the light runs through it. Each has painted shutters, open shops and people of today.
+- **A boulevard in the west.** The road from the station goes on up to the market, with open shops, wet roofs and a tree full of white lights. You can walk it and drive it.
+- **New cars with somebody at the wheel:** a family car, a small electric car and a taxi with a lit sign. Each has a number plate, and a bump leaves dents.
+- **People walk like people.** Everybody has a pace of their own, feet stay where they step, some of the old have a stick, and some people stand before the shops and talk.
+- **Five more people have new faces:** Bakary, Colette, Lurdes, Yanis and Kim. Bakary has new clothes and new hands, too.
+- **Whoever stands near you when you land is dressed when the picture opens,** and nobody stands there without a head for a moment.
+- **Smaller things:** the straps of cloth bags lie on the back, steps lead to the doors, and more walls have paint on them.
+- **The first landing in MogeLi takes a little longer once more,** because the streets are new again.
+
 ## New in v0.26, "MogeLi, 2026"
 
 - **MogeLi is a town of 2026.** New streets, an avenue, open shops, a blue night, and people in the clothes of today. The old town shows only where time is stuck.

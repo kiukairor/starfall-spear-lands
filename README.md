@@ -44,7 +44,8 @@ That is all: no build step, no server. A computer with a mouse and a keyboard is
 If it runs slowly it draws less by itself; the pause menu has *Beautiful*, *Balanced*, *Fast* and, for small old laptops, *Light* if you want to choose.
 Too dark on your screen? *Brightness* is on the title page and in the pause menu.
 
-**This is v0.26, "MogeLi, 2026".** The city on Earth is a town of today from the first second: new streets, open shops, a blue night, and five people with new faces.
+**This is v0.27, "Hop to It".** Your hero can jump: **Space**, on every world, over low walls and onto cars and benches. In MogeLi ten places come home before your eyes, a boulevard opens in the west, and people walk like people.
+New in v0.26: the city on Earth is a town of today from the first second: new streets, open shops, a blue night, and five people with new faces.
 New in v0.25: your ship is built anew in white porcelain and black glass, the screens are modern, every world has a title of its own, football feels right, and the older worlds have better light.
 New in v0.24: the game tells you what to do, one thing at a time. A card says where to go and which key to press, small lights lead the way, and **Y** helps when you are stuck. It is on in every new game except on the hardest level; the pause menu switches it off.
 New in v0.23: the city on Earth has lost its year, and its first streets come home to today while you play: the station, the avenue and the market square, with white lamps, lit shops, people and cars of 2026.
