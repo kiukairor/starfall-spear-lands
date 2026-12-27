@@ -739,3 +739,8 @@ function faceLight(api) {
   if (n === 0) { eye(0, 1.35, 1.1, 1.75, 0.07, [1, 0.85, 0.66], 34); eye(1, -0.75, 0.10, 1, 0.10, [0.75, 0.86, 1], 7); } if (n === 1) { eye(0, 0.35, 0.75, 1, 0.34, [0.93, 0.97, 1], 9); eye(1, -0.9, 0.35, 0.8, 0.14, [0.93, 0.97, 1], 4); } if (n === 2) { eye(0, 0.02, -0.55, 1, 0.10, [0.8, 0.9, 1], 24); eye(1, -0.8, 0.2, 0.9, 0.05, [1, 0.72, 0.45], 7); }
   api.look({ exp: n === 1 ? 0.92 : n === 2 ? 1.1 : 1.0, sat: 1, con: 1.04, edge: 0.32 });
 }
+
+// ---------- The small picture beside the words ----------
+// It shows the face that stands before you: the new one while this person has one, the picture of before if the head is switched off or its file did not come. Taken by tools/look1/face/port.js, kept in assets/portraits.js as face_new_NAME.
+const facePortrait = id => { const w = typeof FACES === 'object' && FACES.use && FACES.who[id], img = w && w.head && window.SF_ASSETS && SF_ASSETS['face_new_' + id]; return img && !(typeof facesLost === 'function' && facesLost(w.head)) ? 'data:image/webp;base64,' + img : null; };
+if (typeof faceOf === 'function') { const was = faceOf; faceOf = (id, slowly) => !slowly && facePortrait(id) || was(id, slowly); }
