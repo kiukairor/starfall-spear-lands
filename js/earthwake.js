@@ -7,7 +7,7 @@
 //   earthWakeDark()   the dark begins      earthWakeStep()   once a picture; true when all is there, or after EWAKE.most ms
 // Whoever leaves the film before that (the captain's key, enter twice) gets the cover of the landing once more, as long as there is something to make, and the rest is made behind it (wakeLeft). It used to be made in the first steps of the game: up to a second in which the picture stood still.
 const EWAKE = { dark: false, world: null, steps: null, t0: 0, P: [], away: null, took: 0, most: 2400, rest: 0, log: [], early: null, made: 0, film: false, times: [] };
-function earthWake() { const E = EWAKE; E.dark = E.film = false; E.steps = E.away = E.early = null; E.P = []; E.made = 0; E.times = []; E.world = G.planet && G.planet.id === 'earth' ? R.world : null; if (E.world) { askCars(); passersLoad(); } }
+function earthWake() { const E = EWAKE; E.dark = E.film = false; E.steps = E.away = E.early = null; E.P = []; E.made = 0; E.times = []; E.world = G.planet && G.planet.id === 'earth' ? R.world : null; if (E.world) { askCars(); passersLoad(); READY.last = [crowdClose]; } }
 // What only the rules do (places for everybody, forms of the cars, the first bodies: a second) is done behind the cover, in the pictures in which the page only waits for the programs of the town: a step in each of them (earthWakeIdle, called by js/ready.js), so it costs little time.
 // The programs of what is made here stay in the dark. A card was measured on 25 December 2026: they take it about three seconds wherever they are begun. In the clouds the film stood still for them in full view, behind the cover the landing became that much longer.
 //   earthWakeFilm()   from the landing: a film will follow, so what is made now stays hidden (the film's end shows it)

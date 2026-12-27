@@ -111,6 +111,9 @@ function crowdShade(b, w) { const on = GFX.quality === 'high' || (w.hd ?? 9) < (
 function crowdBehind(w, m = 5) { const c = R.camera, e = c && c.matrixWorld.elements; return !!e && isFinite(e[8]) && -((w.x - c.position.x) * e[8] + (w.z - c.position.z) * e[10]) < -m; }
 // On Light a body of today is dear (Card, 25 Dec): beyond 14 m whoever wears today is one of the simple shapes of js/todayfar.js, all of them in one or two calls.
 const crowdSimple = w => !!w.now && GFX.quality === 'light' && !!window.TODAY_SHAPES && (w.hd ?? 99) > (w.body ? 16 : 14);
+// Whoever is this near and has no body of their own is one of the simple shapes, and here one sees that. Where one lands without a film they are dressed behind the cover, one a picture, all at once (js/earthwake.js); the others in steps, while one plays.
+const CROWD_CLOSE = 15, crowdBare = w => (w.hd ?? 99) < CROWD_CLOSE && !w.body && !w.ownModel && !crowdSimple(w);
+function crowdClose() { const B = CV2.bodies, n = B.length; if (EWAKE.film || G.kart) return; for (let i = 0; i < 9 && (!i || CROWD.first > 0 || CROWD.list.some(w => w.hd === undefined)); i++) stepCrowd(0.001); /* until everybody is there and it is known how near: those who wait in one place come last */ if (!CROWD.list.some(crowdBare)) return; CV2.buildT = CV2.pickT = -1; viewCrowd(0.001, true); if (CV2.bodies.length > n) return 'again'; }
 function crowdBodies(L, B, most = 12) {
   const far = w => w.hd - (w.keep ? 8 : 0) + (w.hd > 7 && crowdBehind(w, 1) ? 14 : 0), C = L.filter(w => (w.hd ?? 99) < 30 && !w.ownModel && !crowdSimple(w)).sort((a, b) => far(a) - far(b)).slice(0, most), keep = new Set(C);
   for (const b of B) if (b.w && crowdSimple(b.w)) { b.w.fade = 0; b.w.body = null; b.w = null; b.model.visible = false; }
