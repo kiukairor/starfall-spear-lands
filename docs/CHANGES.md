@@ -10,8 +10,9 @@
   Toy World, MogeLi, and I Need Some Space. People still call the places by their old names.
 - **Football that feels right,** on Pyra and on the roof in MogeLi. The ball stays at your feet while you run and turn, every click does something, and a mark shows
   where the ball will go. You wear a bright red bib, your team passes to you, and a goal is worth seeing. A match on Pyra lasts about a minute or two.
+  On the roof one could stand at the fence with the ball without end; on *Stargazer* and *Explorer* a friend now takes it on after some seconds.
 - **Better light on the older worlds.** Nights are no longer so black, colours are fuller, and things stand more firmly on the ground.
-- **Repaired:** after *Continue* or a landing the picture could be black for a moment. The red part of the health bar could run across the whole screen.
+- **Repaired:** a game now always begins with the camera behind you; on some worlds it could look aside. After *Continue* or a landing the picture could be black for a moment. The red part of the health bar could run across the whole screen.
   In the rowing boat the shore could hide the boat, and behind the sail buggy on Kesh other vehicles could stand before the camera; now you see where you go.
   A landing right after a fight could keep the loading cover up for twenty seconds, because a last shockwave never ended behind it.
 
