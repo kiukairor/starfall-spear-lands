@@ -146,14 +146,14 @@ const ntLamps = () => { const L = []; for (let x = 6; x < 74; x += 24) L.push([.
   const T = EARTH.tops, N = EARTH.S + 1; for (let Z = 362; Z < 508; Z++) for (let X = 492; X < 698; X++) if (ntWall(X, Z) < 0.3) T[Z * N + X] = Math.max(T[Z * N + X], ntY(X, Z) + (Z < 376 ? 11 : 15)); else if (ntWalk(X, Z) < -0.5) T[Z * N + X] = 0;
   { const E = G.prog && G.prog.earth; if (E && E.herdAt && E.herdAt.some(q => landD(q[0], q[1]) > -0.5)) delete E.herdAt; } // an old saved game: where the herd stood is a house now, so it goes back to its meadow
   NT.root = new THREE.Group(); NT.root.name = 'new streets'; R.world.add(NT.root); NT.world = R.world; ntCover(); ntStart(); return r; }; }
-{ const was = freeEarth; freeEarth = function () { ntFree(); was(); }; }
+{ const was = freeEarth; freeEarth = function () { ntFree(); was(); if (ES.signs) { ES.signs.dispose(); ES.signs = null; } /* the plates with the names of the streets */ }; }
 // Away from Earth its memory is given back, but not at once: whoever opens another saved game there finds the streets still standing.
 function ntFree() { NT.ready = false; NT.world = null; if (LST.g) LST.g.removeFromParent(); if (NT.gild) NT.gild.removeFromParent(); setTimeout(ntDrop, 1500); }
 async function ntDrop() {
   if (!NT.up || NT.world || NT.coming || NT.dropping) return; NT.dropping = true; try { await NT.up; while (NT.laying) await lookBreath(2); } catch (e) { /* told already */ } NT.dropping = false; if (NT.world || NT.coming) return; ntGone();
 }
-function ntGone() { // back to the card and to the page with all of it
-  const M = LST.mir; NT.up = null; NT.later = null; NT.low = null; NT.hide = null; NT.openAt = 0; NT.come = null; NT.postersM = []; NT.postM = []; NT.posts = []; NT.photos = []; NT.progs = []; NT.fresh = []; NT.early = false; NT.pre.clear(); for (const m of NT.seeds || []) m.dispose(); NT.seeds = null; NTH.lays = []; if (LST.g) lstDrop();
+function ntGone() { // back to the card and to the page with all of it, also the stones: a street that is laid to its end after the start puts them on the card once more
+  const M = LST.mir, st = LST.g && LST.u && LST.u.uSt && LST.u.uSt.value; NT.up = null; NT.later = null; NT.low = null; NT.hide = null; NT.openAt = 0; NT.come = null; NT.postersM = []; NT.postM = []; NT.posts = []; NT.photos = []; NT.progs = []; NT.fresh = []; NT.early = false; NT.pre.clear(); for (const m of NT.seeds || []) m.dispose(); NT.seeds = null; NTH.lays = []; if (LST.g) lstDrop(); if (st && (st !== EL.stone || !EC.root)) { st.dispose(); if (st === EL.stone) EL.stone = EL.stoneNew = null; }
   if (NT.gild) { NT.gild.geometry.dispose(); NT.gild.material.dispose(); NT.gild = null; } if (M) { M.rt.dispose(); if (M.soft) { M.soft.a.dispose(); M.soft.b.dispose(); } LST.mir = null; }
 }
 
