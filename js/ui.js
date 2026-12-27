@@ -150,7 +150,7 @@ function nextDialogueLine() {
   d.t0 = performance.now();
   const portrait = $('dlg-portrait');
   const face = faceOf(who);
-  portrait.textContent = face ? '' : ch.icon;
+  portrait.textContent = face ? '' : ch.icon || (who in EARTH_FOLK ? CHARACTERS.aria.icon : ''); // the people of the town, until their pictures are there
   portrait.style.backgroundImage = face ? `url(${face}), linear-gradient(160deg, ${ch.color}22, #0a0b0e 75%)` : '';
   portrait.classList.toggle('face', !!face);
   portrait.style.borderColor = speakerColor(ch.color);
