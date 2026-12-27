@@ -4,6 +4,7 @@
 
 - **The loading page wears the colours of the world you fly to:** ice blue, moss, sand, wine, ember, dusk, and paper for the toy world.
 - **Kesh: the Lumen lets down a gangway of her own.** Two doors open in her belly, and she holds still while you stand on it. On Pyra the lava now lights her from its side.
+- **Five people of MogeLi have new faces:** Awa, Odile, Marius, Tosca and Sana. Walk up to them and you see it; they blink, look at you, and their lips follow what they say.
 - **Boats no longer go through the bridges.** They slide along the stone, and the water carries you free when you are stuck.
 - **Zapachou no longer pops up in front of you.** He comes from behind you, or flying over the roofs.
 - **The line about your job is easy to read,** with its keys drawn as keys.
