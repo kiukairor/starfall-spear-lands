@@ -41,7 +41,7 @@ function jumpPress() { // the key goes down
 // The top of a solid at a place, metres over the ground; 0 where there is none of it. js/jumptops.js knows the things.
 const topThere = (c, x, y, feet) => jumpTopAt(c, x, y, feet);
 function topNear(c, J, x, y) { // the nearest good place on top of a thing: [how far outside of it (pixels), x, y, height there]
-  const dx = x - c.x, dy = y - c.y; if (!J.rect) { const l = Math.hypot(dx, dy) || 1, w = c.r * 0.55; return [l - c.r, c.x + dx / l * w, c.y + dy / l * w, J.top]; }
+  const dx = x - c.x, dy = y - c.y; if (J.spot) { const [u, v, o] = J.spot((dx * J.cos + dy * J.sin) / PX, (-dx * J.sin + dy * J.cos) / PX), gx = c.x + (u * J.cos - v * J.sin) * PX, gy = c.y + (u * J.sin + v * J.cos) * PX; return [o * PX, gx, gy, jumpTopAt(c, gx, gy)]; } if (!J.rect) { const l = Math.hypot(dx, dy) || 1, w = c.r * 0.55; return [l - c.r, c.x + dx / l * w, c.y + dy / l * w, J.top]; }
   const u = (dx * J.cos + dy * J.sin) / PX, v = (-dx * J.sin + dy * J.cos) / PX, a = clamp(u, -J.hx * 0.85, J.hx * 0.85), b = clamp(v, -J.hz * 0.5, J.hz * 0.5), gx = c.x + (a * J.cos - b * J.sin) * PX, gy = c.y + (a * J.sin + b * J.cos) * PX, o = Math.hypot(Math.max(0, Math.abs(u) - J.hx), Math.max(0, Math.abs(v) - J.hz)); return [o > 0 ? o * PX : -Math.min(J.hx - Math.abs(u), J.hz - Math.abs(v)) * PX, gx, gy, jumpTopAt(c, gx, gy)];
 }
 function solidsNear(x, y, f) { const cx = Math.floor(x / COLLIDE_CELL), cy = Math.floor(y / COLLIDE_CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) f(c); if (typeof lowsFor === 'function') lowsFor(x, y, f); /* Earth: js/jumpearth.js */ }
@@ -65,19 +65,19 @@ function lowAside(x, y, p) { // a place to rest that lies in a low thing: the ne
   const c = lowIn(x, y, 6); if (!c) return null; let best = null, bd = 1e9; for (let k = 1; k < 4; k++) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, X = c.x + Math.cos(a) * (c.r + 10 * k), Y = c.y + Math.sin(a) * (c.r + 10 * k), d = dist(X, Y, x, y) + 0.4 * dist(X, Y, p.x, p.y); if (d < bd && !blockedAt(X, Y, 7)) { bd = d; best = [X, Y]; } } return best || [p.x, p.y];
 }
 function lowUnder(b, dt) { // the feet are up before they reach the thing: it looks a seventh of a second ahead of itself. What it only runs past lifts nobody
-  let up = 0; const vx = (b.vx || 0) * 0.15, vy = (b.vy || 0) * 0.15, l2 = vx * vx + vy * vy, go = b.speed >= 20 && l2 > 0; solidsNear(b.x, b.y, c => { if (c.jump && c.jump.rect) { if (!c.car) up = Math.max(up, jumpTopAt(c, b.x, b.y)); return; }
+  let up = 0; const vx = (b.vx || 0) * 0.15, vy = (b.vy || 0) * 0.15, l2 = vx * vx + vy * vy, go = b.speed >= 20 && l2 > 0; solidsNear(b.x, b.y, c => { if (c.jump && c.jump.rect) { const h = c.car || c.ship ? 0 : jumpTopAt(c, b.x, b.y); if (h < 1.5) up = Math.max(up, h); return; }
     const d = dist(b.x, b.y, c.x, c.y) - c.r, k = go ? clamp(((c.x - b.x) * vx + (c.y - b.y) * vy) / l2, 0, 1) : 0; if (d >= 2 && (!go || dist(b.x + vx * k, b.y + vy * k, c.x, c.y) - c.r > 4)) return; const J = jumpThing(c); if (!J || lowMost(J) > 1.45) return;
     up = Math.max(up, d < 2 ? Math.max(jumpTopAt(c, b.x, b.y), J.flat || !go ? 0 : J.top * 0.7) : J.top + 0.1); }); const h = b.hz || 0; return h + clamp(up - h, -5 * dt, 12 * dt);
 }
 
 // ---------- One step ----------
-function jumpReset(p) { p.hop = 0; p.hopV = 0; p.air = false; Object.assign(HOP, { buf: 0, land: 9, soft: 0, left: 9, cam: 0, dip: 0, dipV: 0, slam: 0, rest: 0, g: null, free: null, check: 0, on: null, from: null, base: 0, clip: null }); }
+function jumpReset(p) { p.hop = 0; p.hopV = 0; p.air = false; Object.assign(HOP, { buf: 0, land: 9, soft: 0, loud: 0, left: 9, cam: 0, dip: 0, dipV: 0, slam: 0, rest: 0, g: null, free: null, check: 0, on: null, from: null, base: 0, clip: null }); }
 function jumpUp(p) {
   const wade = p.depth || 0; p.hop = (p.hop || 0) - swimSink(p); p.hopV = JUMP.up * (wade > 0.3 ? 0.85 : 1); p.air = true; p.depth = 0; Object.assign(HOP, { buf: 0, t: 0, cut: false, lead: HOP.lead ^ 1, base: Math.max(0, p.hop), left: 9, soft: 0, slam: 0, passed: 0, clip: null, from: HOP.on });
   if (G.sneak) toggleSneak(false); G.prog.hops = (G.prog.hops || 0) + 1; HOP.kind = wade > 0.08 ? 'water' : jumpGround(p); sfx('hopUp', 1); hopDust(p, 0.45);
 }
 function jumpStep(dt) { // up and down. Before the hero's own step (updatePlayer).
-  const p = G.player; HOP.dt = dt; if (HOP.world !== R.world) { const buf = HOP.buf; HOP.world = R.world; jumpReset(p); HOP.buf = buf; } if (CV.fly || G.kart) { if (p.air || p.hop) jumpReset(p); return; }
+  const p = G.player; HOP.dt = dt; if (HOP.world !== R.world) { const buf = HOP.buf; HOP.world = R.world; jumpReset(p); HOP.buf = buf; } if (CV.fly || G.kart) { if (p.air || p.hop || HOP.soft || HOP.rest || HOP.loud || HOP.buf) jumpReset(p); return; } /* none of its clocks may stand still for a whole ride: a soft push out of walls would last as long */
   yardStep(dt); floorStep(dt); hopTell(dt); HOP.t += dt; HOP.land += dt; HOP.left += dt; HOP.soft = Math.max(0, HOP.soft - dt); HOP.rest = Math.max(0, HOP.rest - dt); HOP.loud = Math.max(0, HOP.loud - dt);
   const rolling = p.dashT > 0; if (HOP.buf > 0) { const can = !p.air ? !rolling && HOP.rest <= 0 : HOP.left < JUMP.grace; if (can && jumpRefused() === '') jumpUp(p); else if (!rolling && HOP.rest <= 0) HOP.buf -= dt; }
   if (!p.air) { // standing on something: up and down with it, and off its edge
@@ -92,7 +92,7 @@ function jumpStep(dt) { // up and down. Before the hero's own step (updatePlayer
 function jumpLand(p, floor, v, sink) {
   const hard = clamp(-v / 13, 0.2, 1), slam = HOP.slam === 2; if (floor > p.hop) HOP.lag = Math.min(0.5, floor - p.hop); /* the last hand's breadth up onto it is drawn quickly, not at once */ p.air = false; p.hopV = 0; p.hop = Math.max(0, floor); if (!(sink > 0.02)) p.depth = 0; HOP.kind = sink > 0.08 ? 'water' : jumpGround(p);
   Object.assign(HOP, { land: 0, hard: slam ? 1 : hard, soft: 0.45, check: 1.2, base: p.hop, slam: slam ? 3 : 0, loud: 0.3, left: 9 }); if (slam || hard > 0.32) { sfx('hopDown', hard); hopDust(p, hard); } HOP.dipV -= 1.1 * hard;
-  if (slam) slamHit(p);
+  if (HOP.on && HOP.on.jump && HOP.on.jump.catch) HOP.rest = Math.max(HOP.rest, 0.25); /* a narrow place: a moment to find one's feet, also for those who still hold the key */ if (slam) slamHit(p);
 }
 function jumpAfter(dt) { // after the hero's own step: the ground may have risen or fallen under a jump, and nobody stays inside something
   const p = G.player, x = p.x / PX, z = p.y / PX, g = hillAt(x, z) + (p.lift || 0); if (HOP.loud > 0) G.noise = Math.max(G.noise || 0, 8 * PX);
@@ -106,12 +106,12 @@ function jumpAfter(dt) { // after the hero's own step: the ground may have risen
 function hopMove(p, vx, vy, dt) {
   if (HOP.rest > 0) { vx *= 0.2; vy *= 0.2; }
   if (p.air) { const w = Math.hypot(vx, vy) > 1, k = 1 - Math.exp(-dt * (HOP.slam === 2 ? 9 : w ? JUMP.steer : JUMP.drift)); if (HOP.slam === 2) vx = vy = 0; HOP.vx += (vx - HOP.vx) * k; HOP.vy += (vy - HOP.vy) * k; } else { HOP.vx = vx; HOP.vy = vy; } // in the air you steer, but you do not turn on the spot
-  if (p.air && p.hopV < 1 && !HOP.slam) hopHelp(p, dt); p.x += HOP.vx * dt; p.y += HOP.vy * dt;
+  if (p.air && !HOP.slam) hopHelp(p, dt); p.x += HOP.vx * dt; p.y += HOP.vy * dt;
 }
-// Coming down close beside the top of a stone or a crate you are drawn onto it, as if the foot had looked for it. Less of it on Starbreaker. Thin things (walls, posts) draw nobody, nor does what you have just left.
+// Coming down close beside the top of a stone or a crate you are drawn onto it, as if the foot had looked for it. Less of it on Starbreaker. Thin things (walls, posts) draw nobody, nor does what you have just left. What everybody wants to stand on (J.catch: the big letters) helps from the first moment: whoever jumps from close by does not sail over it.
 function hopHelp(p, dt) {
-  const far = (JUMP.help[G.prog.difficulty] ?? 0.75) * PX; let best = null, bd = 1e9; const lx = p.x + HOP.vx * 0.3, ly = p.y + HOP.vy * 0.3;
-  for (const [x, y] of [[p.x, p.y], [lx, ly]]) solidsNear(x, y, c => { if (c.r < 0.3 * PX || c === HOP.from) return; const J = jumpThing(c); if (!J || J.sharp || J.top < 0.2) return; if (!J.rect && J.top > p.hop + JUMP.reach) return; const when = top => { const h = Math.max(0, p.hop - top), v = Math.max(0, -p.hopV); return (Math.sqrt(v * v + 2 * JUMP.down * h) - v) / JUMP.down + 0.03; }; let t = when(J.top), q = topNear(c, J, p.x + HOP.vx * t, p.y + HOP.vy * t); if (J.rect) { t = when(q[3]); q = topNear(c, J, p.x + HOP.vx * t, p.y + HOP.vy * t); } if (t > 0.5 || !(q[3] > 0.2) || q[3] > p.hop + JUMP.reach || J.rect && HOP.vx * (q[1] - p.x) + HOP.vy * (q[2] - p.y) < 0.6 * Math.hypot(HOP.vx, HOP.vy) * Math.hypot(q[1] - p.x, q[2] - p.y) /* who runs along a row of cars does not want onto them */) return; if (q[0] < far && q[0] < bd) { bd = q[0]; best = { c, J, q, t }; } });
+  const far = (JUMP.help[G.prog.difficulty] ?? 0.75) * PX, up = Math.max(0, p.hopV), early = up >= 1, a = Math.max(0, up - 1.6), b = Math.min(up, 1.6), rise = a / JUMP.rise + b / JUMP.top, high = p.hop + a * (up + 1.6) / 2 / JUMP.rise + b * b / 2 / JUMP.top; let best = null, bd = 1e9; if (early && !LOWS.near.some(q => q.jump && q.jump.catch)) return; const lx = p.x + HOP.vx * 0.3, ly = p.y + HOP.vy * 0.3;
+  for (const [x, y] of [[p.x, p.y], [lx, ly]]) solidsNear(x, y, c => { if (c.r < 0.3 * PX || c === HOP.from) return; const J = jumpThing(c); if (!J || J.sharp || J.loose || J.top < 0.2 || early && !J.catch) return; if (!J.rect && J.top > p.hop + JUMP.reach) return; const when = top => { const h = Math.max(0, (J.catch ? high : p.hop) - top), v = Math.max(0, -p.hopV); return (Math.sqrt(v * v + 2 * JUMP.down * h) - v) / JUMP.down + 0.03 + (J.catch ? rise : 0); }; let t = when(J.top), q = topNear(c, J, p.x + HOP.vx * t, p.y + HOP.vy * t); if (J.rect) { t = when(q[3]); q = topNear(c, J, p.x + HOP.vx * t, p.y + HOP.vy * t); } if (J.catch && q[0] > -0.12 * PX) for (const f of [0.8, 0.6, 0.4, 0.2]) { const w = topNear(c, J, p.x + HOP.vx * t * f, p.y + HOP.vy * t * f); w[0] = Math.max(0, w[0]); if (w[0] < q[0] - 2) q = w; } if (t > (J.catch ? 0.75 : 0.5) || !(q[3] > 0.2) || q[3] > (J.catch ? high : p.hop) + JUMP.reach || J.rect && HOP.vx * (q[1] - p.x) + HOP.vy * (q[2] - p.y) < 0.6 * Math.hypot(HOP.vx, HOP.vy) * Math.hypot(q[1] - p.x, q[2] - p.y) /* who runs along a row of cars does not want onto them */) return; if (q[0] < far && q[0] < bd) { bd = q[0]; best = { c, J, q, t }; } });
   if (!best || bd < (best.J.rect ? -0.12 * PX : -0.25 * best.c.r)) return; const { q: [, gx, gy], t } = best, k = 1 - Math.exp(-dt * 16); HOP.vx += ((gx - p.x) / t - HOP.vx) * k; HOP.vy += ((gy - p.y) / t - HOP.vy) * k; const s = Math.hypot(HOP.vx, HOP.vy), m = PLAYER.speed * 1.25; if (s > m) { HOP.vx *= m / s; HOP.vy *= m / s; }
 }
 
