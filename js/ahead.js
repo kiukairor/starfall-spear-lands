@@ -183,7 +183,7 @@ function aheadOpening() { // in every picture: true while these minutes are its 
 { const run = window.frame; window.frame = function (ts) { run(ts); const A = SOON; A.clock += clamp((ts || 0) - A.ts, 0, 100); A.ts = ts || 0; let first = false; try { readyCutStep(); first = aheadOpening(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead, first', e); } if (first) return; if (aheadDue()) { try { aheadPlan(); aheadStep(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead', e); } } else if (SOON.where && (G.title || !G.running)) { SOON.where = ''; aheadForget(); aheadLet(); } if (typeof DW === 'object' && DW.live && !R.picture && (G.title || !G.running || !G.planet || G.planet.id !== 'haven' || stepFrom('done') && !G.cine)) dayDrop(); }; }
 
 // ---------- The title ----------
-// While the title stands there several things can be made ready for a game that stands on Earth: 1 the clothes of the people at the landing (js/crowdview.js), 2 the new heads, 3 programs. They stand in one queue, and each picture has room for one piece of one of them:
+// While the title stands there several things can be made ready for a game that stands on Earth: 0 programs, 1 the clothes of the people at the landing (js/crowdview.js), 2 the new heads. They stand in one queue, and each picture has room for one piece of one of them:
 //   titleWork(rank, name, step)   the lower rank comes first. step(ms) does one piece, of ms milliseconds at the most, and answers 'more', or 'wait' when it has nothing to do just now (something is being unpacked, the driver is at work: then the next in the queue has this picture),
 //                                 or nothing at all when everything is done: then it is asked again only at the next title
 //   titleEarth()                  does that game stand on Earth?
@@ -229,4 +229,4 @@ function titleAsk() {
   else { const i = T.list.findIndex(e => e.ready()); if (i < 0) return T.list.length ? 'wait' : undefined; titleMake(T.list.splice(i, 1)[0]); }
   return T.jobs.length || T.list.length ? 'more' : undefined;
 }
-titleWork(3, 'programs', titleAsk);
+titleWork(0, 'programs', titleAsk); // before all others: a question is one small piece, and while the driver works on it the others have every picture. Behind the clothes, which are at work for a quarter of a minute, not one program was ever asked for
