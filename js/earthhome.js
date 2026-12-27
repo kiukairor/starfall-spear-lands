@@ -192,7 +192,7 @@ function homeInSight(id) {
   for (const [d, x, z] of spots.map(q => [Math.hypot(q[0] - hx, q[1] - hz), ...q]).sort((a, b) => a[0] - b[0])) { if (d > HOME_SIGHT) return null; const y = hillAt(x, z) + 2, o = c.position; homeEye.set(x, y, z).applyMatrix4(c.matrixWorldInverse); if (homeEye.z > -1) continue; homeEye.applyMatrix4(c.projectionMatrix); if (Math.abs(homeEye.x) > 0.8 || Math.abs(homeEye.y) > 0.9) continue;
     const X = x - o.x, Y = y - o.y, Z = z - o.z, l = Math.hypot(X, Y, Z); let free = true; for (let s = 0.8; s < l - 1 && free; s += 0.8) free = camHit(o.x + X * s / l, o.y + Y * s / l, o.z + Z * s / l) !== 2; if (free) return [x, z]; } return null;
 }
-function homeSeen(W, id, dt) { if ((W.look = (W.look || 0) - dt) <= 0) { W.look = 0.1; W.at = homeInSight(id); } W.seen = W.at ? (W.seen || 0) + dt : 0; return W.seen > 0.5 ? W.at : null; } // ten times a second is enough
+function homeSeen(W, id, dt) { if ((W.look = (W.look || 0) - dt) <= 0) { W.look = 0.25; W.at = homeInSight(id); } W.seen = W.at ? (W.seen || 0) + dt : 0; return W.seen > 0.5 ? W.at : null; } // four times a second is enough
 const homeQuiet = () => !G.cine && !G.dialogue && !G.warping && G.running && dawnK() < 0.5;
 function homeWaitStep(dt) {
   const W = EHOME.wait; if (!W || !homeQuiet()) { if (W) W.seen = 0; return; } const E = EARTH_HOME[W.id], d = Math.hypot(G.player.x / PX - E.from[0], G.player.y / PX - E.from[1]); W.t += dt; if (d < HOME_FAR) W.near = true; if (W.near && d > HOME_FAR || earthProg().fin) { homeUnseen(); return; }
