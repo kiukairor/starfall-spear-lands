@@ -83,6 +83,7 @@ Keys are read by their **position**, so they are in the same place on QWERTY, AZ
 
 ## More
 
+- [About the game](docs/ABOUT.md): the story, every world, and the choices behind it
 - [What is new](docs/CHANGES.md), version by version
 - [How the code is laid out](docs/CODE.md)
 - Older versions: `versions/` (v0.1 to v0.8) and the git tags
