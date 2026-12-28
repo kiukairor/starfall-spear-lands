@@ -14,6 +14,8 @@ She is ARIA, the mind of a starship. She is funny, and she knows your name befor
 
 Then there is Admiral Voss, who wants the five Star Keys. You set out to find them first. On the way you meet five worlds that are each stuck in one hour that cannot end. The rest is for you to find out.
 
+The whole story with its ending is on a page of its own: [The whole story](STORY.md). Spoilers.
+
 ## The worlds, in the order you visit them
 
 Every world has a title, usually a pun, and a plain name.
@@ -124,6 +126,7 @@ Nobody has locked a car. Take a small car, a van, a moped, a taxi or a boat, or 
 ## Where to read more
 
 - [README](../README.md): how to get the game, how to play, all the controls
+- [The whole story](STORY.md), with the ending: spoilers
 - [What is new](CHANGES.md), version by version (it gives more away than this page)
 - [How the code is laid out](CODE.md), for people who change the code (it gives away parts of the end)
 - [Credits](../assets/CREDITS.md): everything that comes from others, with its source and licence
