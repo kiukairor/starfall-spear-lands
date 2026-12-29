@@ -49,3 +49,7 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 **The village in Kabylia:** six more Microsoft Rocketbox bodies (Business_Female_02, Female_Adult_08, Female_Adult_09, Gardener_Male_01, Wood_Male_01, Male_Child_01, in new colours), MIT. Dress, scarf, brooch, houses, olive trees and mountains are our own code. **The Earth:** `data/earth.jpg` is NASA's Blue Marble (public domain), taken from the package three-globe. Clouds, air and stars are our own code.
 
 **The hero's summer clothes:** Microsoft Rocketbox Male_Adult_09 with the face of the hero (Male_Adult_18), painted again, MIT.
+
+**The cold planet:** our own code. The iron guests are the body from the school in Japan.
+
+**The last key and London:** Microsoft Rocketbox Business_Male_01, Female_Adult_11, Male_Adult_13 (in new colours), MIT. The kitchen, the room and the newspaper are our own; no real newspaper is shown.

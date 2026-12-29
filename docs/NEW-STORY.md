@@ -216,6 +216,8 @@ On floor 59 the leader is already there, not even tired:
 
 Something falls out of his jacket: the corner of the torn page, with a drawing of the white plane and "4:12". And he says: "Voss doesn't want the plane. Voss wants what is inside it."
 
+**Added on 29 December 2026 (the author's wish: longer fights on the stairs, and a leader who fights as smartly as he talks):** floor 41, where the two drivers stand up again; one of them now fakes his blows. The leader has a head (`mind: 1` in `fight.js`): he pretends, he punishes a strike from too far away, he notices if you always dodge or always guard, says so, and changes his way. At half of his strength he says "Now I'll take you seriously". Voss fights with the same head.
+
 **Scene 5. The roof.** The rain has stopped. A white, beautiful machine stands there. ARIA had said that she never heard of it.
 
 > **You:** Nice plane.
@@ -489,7 +491,43 @@ Through the radio, very far away, a last voice: "Say hello to the stars. We name
 
 ---
 
+## Step 10. The cold planet: "The Empty Grave"
+
+**Built, playable to the end card (29 December 2026). A proposal; the author has not seen it yet.** `glacius.js`, parts in `ice-kit.js`. The planet has no name in the game: "on no map".
+
+**The look:** two low suns, a ring across the sky, walls of blue ice, towers of clay in layers, and a ground as white as a plate. The hero wears the woven blanket from Nna Ouardia over his hoodie.
+
+1. **The air is good.** "It shouldn't be. Somebody has repaired it."
+2. **Footprints**, before he has walked there. His size, his shoes. "I'm not being funny. I'm measuring."
+3. **A second Lumen under the snow**, from the eleventh turn. Empty. Beside it lies the handle of the umbrella from Tokyo. He takes it: **a sword of light**, the colour of the gold.
+4. **Three iron guests**, switched off since the last turn. "Walk quietly." "Your sword is humming." Two fights: one, then two at once.
+5. **An oven for porcelain**, of brick. It bakes ice until it is air. "Who builds an oven like that, on a planet without people?" "Somebody from Limoges."
+6. **The grave.** On the stone: THE GUEST, 4:12. The cover is the lid of a couscous pot. It is empty, but for **key 4**: white clay, not baked yet, with a thumb print in it. His.
+7. **The first of the three minutes** plays by itself. ARIA: "Is it deep enough?" A man: "It's for nobody." "And then I forget it?" "Then you forget it." "I don't want to." The voice of the man is the voice of Tonton; the player is asked, and there is no wrong answer.
+8. **The passage: white earth.** Question two of the quiz comes back. "Kaolin!" "Please don't say it so close to the ..."
+
+## Step 11. Limoges: "The Last Key"
+
+**Built, playable to the end (29 December 2026). A proposal with big decisions in it; the author has not seen it yet.** `last.js`, its story in `last-story.js`. It is Beaubreuil at 4:12: nothing moves, a ball hangs over the hoop, pigeons hang in the air.
+
+1. **The clay key must be baked.** Mamie's oven reaches 220 degrees, porcelain needs 1400. Only ARIA's engine is that hot. While it bakes she confesses: she has started everything again eleven times, each time she had lost him, and each start made a crack. "The clocks don't stop because of Voss. They stop because of me."
+2. **She could let the key break.** She doesn't. "That's the stupid thing about it."
+3. **The hot key falls, and he catches it with the blanket from Nna Ouardia.** Eleven others caught it with bare hands. That is where the scars of Tonton come from. This one small thing is new.
+4. **Voss**, in a very fine coat, asks one question: who killed the traveller? The player answers "Nobody" and proves it with three things: the lid, the scars and the mended headphones, and the hole that ARIA cut into herself.
+5. **Minutes two and three.** "Will you come and tell me?" "I'll send somebody. He'll be younger, and he'll have no manners."
+6. **Tonton** sits on the bench. He takes off his glasses. "You're me." "An old edition."
+7. **Why Voss does it:** his daughter Inès is six. She has been born eleven times, and eleven times she stops at 4:12. ARIA didn't know. "You never asked." "No. That's also a way to lie." So Voss is a father, and not a monster.
+8. **The fight** on the basketball court. He never strikes only once.
+9. **The fifth key** is the gold in ARIA's wings. With it she can start again; without it she is only a ship. She gives it away. "Are you sure?" "No. Take it quickly."
+10. **Five locks in the blue door** of the grandparents: iron, a letter, a spoon, clay, gold. The goodbye. "You thought that I had killed you." "For about three countries." "That's fair."
+11. **4:13.** The ball falls through the net, the pigeons fly, and a phone rings: "Papa? Where are you? You said ten past four!" Voss runs.
+
+**To decide by the author:** Inès and Voss as a father; the blanket as the thing that breaks the circle; ARIA giving the fifth key herself.
+
 ## The ending: London
+
+**Built (29 December 2026):** `london.js`. A kitchen with a view of the backs of brick houses, a cupboard under the stairs, his own room. The last word belongs to the little console on his desk.
+
 
 1. **Limoges.** Voss is beaten. ARIA could start again and keep you for one more turn. She does not.
 2. **The passage.** The quiz door opens again. Behind it is not China this time, but a small dark corridor. It smells of toast.
