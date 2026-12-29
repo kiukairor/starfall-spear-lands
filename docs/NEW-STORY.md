@@ -36,7 +36,9 @@ At the end you go home to London. Your family thinks you had a nice holiday.
 
 **Light:** most places are in daylight. Night is a choice, not the habit.
 
-**Name:** "Spear Lands" belongs to the old idea. "Starfall" alone still works.
+**Name:** decided. The game is now called **Starfall**. "Spear Lands" belonged to the old idea.
+
+**Screen:** the laptop comes first. The phone must work, but it is not the goal.
 
 **How we check realism:** each place gets three real photos as its target. We compare a picture of the game with them before we build more.
 
@@ -232,7 +234,7 @@ A little of each appears during the story, so the player already knows it before
 
 ## Still to decide
 
-- How the age works: chosen by the player at the start (three bodies), or one fixed age.
+- The age: decided. The player chooses 12, 16 or 20 at the start. This needs three bodies.
 - The name of the baby creature's people: Shiyo needs an original look, not Yoshi's.
 - The Cherokee, Kabyle and Senegalese parts should be read by somebody who knows these cultures.
 - The adventure was real. Decided. The cup is the proof.
