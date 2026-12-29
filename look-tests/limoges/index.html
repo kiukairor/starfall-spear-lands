@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Starfall: Limoges, today</title>
+<meta name="claude:search" content="Starfall look test: walk down an old street of Limoges in the browser, just after a summer rain. Half-timbered houses, wet stone, a porcelain shop, a café, a small square with a lime tree, and a school group in front of a museum. An early preview to judge the look and the light.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#fff;--low:rgba(255,255,255,.82);color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0e1012;color:var(--ink);overflow:hidden;font:500 16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}#load{position:fixed;inset:0;display:grid;place-items:center;background:#0e1012;color:var(--low);padding:24px;text-align:center}
+#menu{position:fixed;left:max(5vw,24px);bottom:max(7vh,28px);max-width:440px;transition:opacity .6s;text-shadow:0 1px 14px rgba(0,0,0,.7)}#menu.off{opacity:0;pointer-events:none}#menu::before{content:'';position:absolute;z-index:-1;inset:-110px -160px -90px -120px;background:radial-gradient(closest-side,rgba(8,9,12,.66),rgba(8,9,12,.40) 55%,transparent)}
+h1{font-size:clamp(34px,4.6vw,58px);line-height:1.06;font-weight:700;letter-spacing:-.015em;margin:0 0 10px}#menu p{margin:0 0 20px}button{font:600 16px/1 inherit;font-family:inherit;color:var(--ink);cursor:pointer;border:0;background:none}#go{background:#1d3f8f;padding:16px 30px;border-radius:3px}#go:hover{background:#2850ad}button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#q{position:fixed;right:max(18px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));font-size:13px;font-weight:500;color:var(--low);padding:10px;text-shadow:0 1px 6px #000}
+#tip{position:fixed;left:50%;bottom:max(34px,7vh);transform:translateX(-50%);width:max-content;max-width:88vw;text-align:center;font-size:18px;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 1px 12px #000,0 0 3px #000}#tip.on{opacity:1}
+#stick{position:fixed;width:110px;height:110px;margin:-55px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);opacity:0;pointer-events:none;display:grid;place-items:center;transition:opacity .2s}#nub{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.4)}
+@media(max-height:480px){#menu p{margin-bottom:12px}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="A street of Limoges, 3D scene"></canvas><div id="stick"><div id="nub"></div></div><div id="tip" role="status"></div>
+<div id="menu" class="off"><h1>Limoges, today</h1><p>The rain has just stopped. Your class is waiting at the museum, down the street.</p><button id="go">Walk</button></div>
+<button id="q" title="Change the picture quality">Picture</button><div id="load">Limoges, four o’clock…</div><script type="module" src="main.js"></script></body></html>

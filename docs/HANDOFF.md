@@ -21,6 +21,7 @@ For any agent that continues this work without the first conversation. Last upda
 | `docs/ART-DIRECTION.md` | The look: rules, pictures, code to reuse, checks |
 | `look-tests/duel/` | Playable samurai duel |
 | `look-tests/tokyo/` | Playable race, 2.1 km, 62 seconds, winning and losing end |
+| `look-tests/limoges/` | First look of one street in daylight, with a walk to the museum. **Waiting for the author's yes** |
 | `look-tests/tools/` | Robots and checks for both |
 | The main game (`index.html`, `js/`) | Still v0.28, old look, old story. Nothing changed yet, not even the name |
 
@@ -42,7 +43,9 @@ For any agent that continues this work without the first conversation. Last upda
 
 ## Next, proposed and not yet approved
 
-**Limoges, today** (step 1 of the story), in daylight after rain. First the look of one street, with pictures, then stop and ask.
+**Limoges, today** (step 1 of the story): the street stands in `look-tests/limoges/`. After the author's yes: the museum room, the cup, ARIA's first words, the quiz.
+
+New bodies: Microsoft Rocketbox (MIT, on GitHub) has 115 more, also children. `limoges/folk.js` and `walk.js` make any of them stand, walk and sit without sliding feet.
 
 ## Skills that helped
 
