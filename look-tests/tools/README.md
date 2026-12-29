@@ -12,8 +12,9 @@ Start a server in `look-tests` first: `python3 -m http.server 8124`. Pictures go
 | `PG=tokyo node levels.js 0,1,2,3` | The four picture levels: brightness, black parts, errors (`PG=duel` for the duel) |
 | `node play-tokyo.js desk` or `touch` | Real keys or real taps; reports errors and requests to other sites |
 | `node play-duel.js desk` or `touch` | The same for the duel |
-| `node play-limoges.js walk street` (or `hall`, `station`) | A robot walks and runs to the goal, then goes wildly into everything |
+| `node play-limoges.js walk street` (or `hall`, `station`, `republique`, `beaubreuil`) | A robot walks and runs to the goal, then goes wildly into everything |
 | `node play-limoges.js places`, `desk hall`, `touch station` | Changes places again and again; real keys; real taps |
+| `node home-limoges.js` | Walks to the grandparents' door, goes in, rests, goes out |
 | `PG=limoges AT=hall node levels.js 0,1,2,3` | Picture levels in one place |
 | `PG=duel node look.js '[{"n":"a","js":"run(1.5)"}]' 1280 720` | Any picture you want. With `?test` the page has `window.dbg` (called `D` here) |
 

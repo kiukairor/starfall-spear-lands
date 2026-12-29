@@ -14,7 +14,9 @@ For any agent that continues this work without the first conversation. Last upda
 - One place at a time: pictures first, then the author's yes.
 - **Limoges must be recognisable.** The author asked for: the city hall as it stands after the fire of October 2026 (something terrible happened), the station with its dome and tower, Beaubreuil, place de la République, and what the town is proud of: porcelain, basketball, Limousin cows and beef.
 - The fire was real and recent. Show the loss and the care. Never say who did it, no politics, no real people, and do not blame Voss for it.
-- People must really **run**, not only walk faster. Arms must not make triangles: the elbow points back, the arm is almost straight behind.
+- **Beaubreuil has buses, no trolleys.** Line 10.
+- **The grandparents' house** in Beaubreuil is the hero's home in Limoges, to come in and rest.
+- People must move like real people: arms with a natural gap from the body, a real run, and passers-by who notice you. The author showed two videos of a recent open-world game as the level to aim for.
 
 ## What exists
 
@@ -24,7 +26,7 @@ For any agent that continues this work without the first conversation. Last upda
 | `docs/ART-DIRECTION.md` | The look: rules, pictures, code to reuse, checks |
 | `look-tests/duel/` | Playable samurai duel |
 | `look-tests/tokyo/` | Playable race, 2.1 km, 62 seconds, winning and losing end |
-| `look-tests/limoges/` | Three places in daylight, walking and running: old town (`street.js`, `town.js`; the feeling is approved), city hall after the fire (`hall.js`), station (`station.js`). The last two are **waiting for the author's yes** |
+| `look-tests/limoges/` | Five places and one room, walking and running: old town (`street.js`, `town.js`), city hall after the fire (`hall.js`), station (`station.js`), place de la République at nightfall (`republique.js`), Beaubreuil (`beaubreuil.js`), the grandparents' living room (`home.js`). The feeling of the old town is approved; the last three are **waiting for the author's yes** |
 | `look-tests/tools/` | Robots and checks for both |
 | The main game (`index.html`, `js/`) | Still v0.28, old look, old story. Nothing changed yet, not even the name |
 
@@ -48,12 +50,12 @@ For any agent that continues this work without the first conversation. Last upda
 
 ## Next
 
-Place de la République and a real place in Beaubreuil (today only a bus to it, and its blocks on the hill).
+After the author's yes: the museum room, the cup, ARIA's first words, the quiz.
 
 
 **Limoges, today** (step 1 of the story): the street stands in `look-tests/limoges/`. After the author's yes: the museum room, the cup, ARIA's first words, the quiz.
 
-New bodies: Microsoft Rocketbox (MIT, on GitHub) has 115 more, also children. `limoges/folk.js` and `walk.js` make any of them stand, walk, run and sit without sliding feet. `site.js` holds the tools for open places.
+New bodies: Microsoft Rocketbox (MIT, on GitHub) has 115 more, also children. The same library has more than 400 **recorded movements** for these bodies. 46 are in `limoges/data/moves.json`; `moves.js` plays and mixes them, `walk.js` chooses them and makes people look, jump aside or speak. Do not animate walking by hand again: it was tried twice and looked wrong. `folk.js` can still pose hands by numbers (holding a ball). `site.js` holds the tools for open places.
 
 ## Skills that helped
 
