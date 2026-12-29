@@ -217,6 +217,24 @@ This is her biggest lie, and it is said as a joke. It comes back in Kabylia.
 
 ---
 
+## Before building Senegal and Kabylia: what to avoid
+
+The author's wish (29 December 2026): check this list before and after building both places. It comes from a short video by Histoires Crépues and Disculture, "Non, l'Afrique dans le jeu vidéo ce n'est pas « juste Kirikou »" (youtube.com/shorts/RupPJwnTEuw).
+
+*Not complete:* the video could not be played on the machine where this was written. Only its title and three still pictures were seen; one shows a jeep in a savanna and the words "comme dans les jeux parmi les plus récents". **Ask the author for the points of the video, or watch it, before building.** The list below is our own reading of the subject.
+
+| Avoid | Do instead |
+|---|---|
+| "Africa" as one place: savanna, jeep, baobabs, red dust, animals | Dakar today: the ocean, concrete and glass, traffic, music, phones, young people with work and plans. The word "Africa" is not a place name in our story |
+| Only villages, the past, or legends | Both places are **today**, as modern as Tokyo. Same care, same quality of light and detail |
+| Poverty, war or danger as decoration | People who are busy, funny, and know more than the hero |
+| The hero saves the people | The people help the hero. In Kabylia they repair the ship |
+| The wise old man, the smiling cook, and nobody else | Different ages and jobs. Names and a wish for everybody who speaks |
+| Kabylia as a desert with a market, camels, "Oriental" music, or men with weapons | Green mountains, snow on the Djurdjura, olive trees, stone and concrete houses, satellite dishes, cars. Kabyle is a language of its own |
+| Invented words and letters as ornament | Real Wolof, French, Kabyle and Tifinagh, checked by somebody who reads them |
+
+**Weak points in our own plan, to repair before building:** the guide in Senegal is an old man who does not explain himself; both places are introduced by food; "red earth" is the only note for Senegal in `ART-DIRECTION.md`; and olive oil and a jewel must work on the ship for a reason that Lila, the engineer, can explain, not by magic.
+
 ## Step 8 to 9. From Senegal to Kabylia: the pot
 
 **The passage is a couscous pot** (a passage is always a simple thing). In Dakar, a family invites you to eat. The old guide is at the table. The couscous of Senegal is made of millet, the one of Kabylia of wheat.

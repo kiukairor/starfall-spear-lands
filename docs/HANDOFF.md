@@ -22,6 +22,7 @@ For any agent that continues this work without the first conversation. Last upda
 - **The forgetting joke** must be rare, not in every scene.
 - **Two murders** run along the game (`NEW-STORY.md`, "The two murders"). Decided by the author: ARIA is a suspect in the hero's own murder; before it comes another murder that she helps to solve while leading the hero the wrong way. The details (the clockmaker Mr. Arata, the clues, the answers) are a proposal.
 - **Kabylia finds out that the Lumen can fly to space.** So nobody says "spaceship" before, and the planet comes after Kabylia. The running joke there, "we invented it", is the author's.
+- **Senegal and Kabylia: no clichés.** The author asked to check the list "what to avoid" in `NEW-STORY.md` before building them.
 - **Testing mode** (menu): the author wants to go through the chapters without having to win. Every new fight or test must respect it (`easy()`), and must have a way to win at once.
 - Things that go through bodies or through other things are the first faults the author sees: hands, weapons, walls. Check them from the side, not only from the player's camera.
 - **The grandparents' house** in Beaubreuil is the hero's home in Limoges, to come in and rest.
