@@ -1,5 +1,7 @@
 # About Starfall: Spear Lands
 
+> **This page describes v0.28, the old direction.** Starfall now has a new story and a modern, realistic look: see [the new story](NEW-STORY.md) and [the art direction](ART-DIRECTION.md). Do not use this page as a guide for new work.
+
 ![The black sun above the Citadel](pictures/citadel.jpg)
 
 Starfall is an adventure in 3D that runs in your browser. You walk, talk, fight, sneak, drive and fly, and no two worlds are played the same way.

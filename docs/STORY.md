@@ -1,5 +1,7 @@
 # The whole story
 
+> **This page describes v0.28, the old direction.** Starfall now has a new story and a modern, realistic look: see [the new story](NEW-STORY.md) and [the art direction](ART-DIRECTION.md). Do not use this page as a guide for new work.
+
 **Stop here if you want to play first. This page tells everything: every twist, and the ending too. [About the game](ABOUT.md) describes the worlds and keeps the secrets.**
 
 ## In short

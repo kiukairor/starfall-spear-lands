@@ -1,5 +1,7 @@
 # How the code is laid out
 
+The look has changed since v0.28: [the art direction](ART-DIRECTION.md) says what new places look like. `js/paint.js` belongs to the old look.
+
 Plain JavaScript in one shared scope, loaded by `index.html` in order. No build step.
 
 | File | Purpose |
