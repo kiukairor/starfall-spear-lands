@@ -1,10 +1,10 @@
 # Starfall: the new story
 
-Draft 1. Plan only: nothing here is in the game yet. "You" is the hero, a girl or a boy.
+Draft 2. Plan only: nothing here is in the game yet. "You" is the hero, a girl or a boy.
 
 ## The story in five lines
 
-You are a normal pupil from south-west London, on a two-week summer course in Limoges.
+You are a normal pupil or student from south-west London, aged 12, 16 or 20, on a two-week summer course in Limoges.
 ARIA, the mind of a ship, arrives too early. In eleven other universes she met you as an adult.
 Time is breaking. Five keys can repair it. Voss wants them first.
 You know things you never learned, because eleven other versions of you learned them.
@@ -17,6 +17,28 @@ At the end you go home to London. Your family thinks you had a nice holiday.
 3. **You forget the last conversation.** It is new. It never happened in the other eleven.
 4. **A passage is always a simple thing:** a cup, a key, a plane, a gutter, a drink.
 5. **One clear goal on screen:** "Keys: 0 of 5".
+
+## The mood: modern and real
+
+**The rule:** a person of today, in places that look real. Old things appear only when the story goes to an old time.
+
+| Place | Look |
+|---|---|
+| Limoges, Tokyo, New York, London | Today. Real streets, shops, phones, cars, daylight and night |
+| China, samurai Japan, Georgia 1829 | Real history, like a film. Not fantasy |
+| La Réunion, Senegal, Kabylie | Today, real nature and strong sun |
+| The other planet | A believable planet: strange sky, rock, dust, a space suit |
+| The toy world | **Fully toy**: plastic, wood, bright colours |
+
+**What goes:** the farmer, the spear as the symbol of the game, the castle, the lantern keeper, the queen and the guardians, the watercolour look and the engraving look.
+
+**What stays:** the engine, the fights, the driving, the Lumen, the voices, today's Limoges, the toy world.
+
+**Light:** most places are in daylight. Night is a choice, not the habit.
+
+**Name:** "Spear Lands" belongs to the old idea. "Starfall" alone still works.
+
+**How we check realism:** each place gets three real photos as its target. We compare a picture of the game with them before we build more.
 
 ## The full route
 
@@ -49,7 +71,7 @@ At the end you go home to London. Your family thinks you had a nice holiday.
 > **You:** Who is this?
 > **ARIA:** You were always going to be the one. I was just not expecting you this early.
 > **You:** The one what?
-> **ARIA:** Finish school first. No, wait. There is no time. Time is the problem.
+> **ARIA:** Finish your studies first. No, wait. There is no time. Time is the problem.
 
 **Scene 3. First skill.** A machine of Voss breaks a window. You take a metal pole and win the fight in a few seconds.
 
@@ -120,7 +142,7 @@ After each win you remember a little more of an adult life that is not yours.
 **Scene 4. Boss: the Iron Guest.** A masked samurai wants the key. Under the mask is a machine of Voss. This one does not stop when you fall.
 
 > **Master Tomoe:** You fight like somebody with forty years of practice.
-> **You:** I am fourteen.
+> **You:** I never had a lesson before today.
 > **Master Tomoe:** Then who did I teach?
 
 **Scene 5. Key 1.** It opens an old wooden gate. Behind it: neon, rain, engines. Modern Tokyo.
@@ -137,7 +159,7 @@ A car passes very close.
 
 **Scene 1. Kaz.** A street racer. The master's gate is now the door of Kaz's garage, and a gold-lined cup stands on the shelf.
 
-> **Kaz:** My family kept it for almost four hundred years. They said a kid with no manners would come for it.
+> **Kaz:** My family kept it for almost four hundred years. They said somebody with no manners would come for it.
 
 **Scene 2. The race.** Night, wet road, long slides. Voss's drivers push you. You need not come first: you must reach the tower before the time ends.
 
@@ -197,7 +219,8 @@ A car passes very close.
 
 ## Still to decide
 
-- The hero's exact age (this draft says fourteen).
+- How the age works: chosen by the player at the start (three bodies), or one fixed age.
 - The name of the baby creature's people: Shiyo needs an original look, not Yoshi's.
 - The Cherokee, Kabyle and Senegalese parts should be read by somebody who knows these cultures.
+- The adventure was real. Decided. The cup is the proof.
 - Old saved games: the story changes too much. A new game is the honest choice.
