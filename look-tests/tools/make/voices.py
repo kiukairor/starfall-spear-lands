@@ -27,7 +27,7 @@ def key(who, s):  # the same small sum as in story.js
 def lines():
     global BY; BY = {}
     L, S = [], r"'((?:[^'\\]|\\.)*)'"; un = lambda t: t.replace("\\'", "'")
-    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'home.js', 'main.js'):
+    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'home.js', 'main.js'):
         s = open(os.path.join(G, f), encoding='utf8').read(); n0 = len(L)
         for who, t in re.findall(r"\['(" + '|'.join(k for k in CAST if len(k) > 2) + r")', " + S, s): L.append((who, un(t)))
         L += [(w, un(t)) for w, t in re.findall(r"(?:say\(|, )'(You|ARIA|Kaz)', " + S, s)] + [('ARIA', un(x)) for m in re.findall(r"'ARIA', touch \? " + S + ' : ' + S, s) for x in m] if 'tokyo' in f else []

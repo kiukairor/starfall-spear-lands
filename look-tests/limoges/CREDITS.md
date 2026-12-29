@@ -24,6 +24,8 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 
 **Japan, about 1650:** the courtyard, pines, maples and stones come from the samurai duel (`look-tests/duel/CREDITS.md`: Poly Haven, CC0). One more Microsoft Rocketbox body (MIT). The city behind the gate is a picture of our own Tokyo test. Workshop, clothes, weapons and gate are made here in code.
 
+**The Pocket Hoshi and the game "Shiyo"** are invented and made here: console, figures, levels, letters and sounds. No real console or game was copied.
+
 **China, about 1650:** four more Microsoft Rocketbox bodies (MIT) and thirteen more recorded movements (`data/moves2.json`). Their clothes, hats, armour and masks, the ovens, houses, river and ship are made here in code. The town follows what is known about Jingdezhen; it is not a copy of one real street.
 
 **The museum** and all its porcelain are invented and drawn by this game.

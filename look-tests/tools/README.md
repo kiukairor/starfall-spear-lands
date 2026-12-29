@@ -24,6 +24,8 @@ Start a server in `look-tests` first: `python3 -m http.server 8124`. Pictures go
 | `node tokyo-limoges.js case` / `case aria` / `race` | Plays Tokyo: the garage, all clues, the case file; with `aria` you always believe her; `race` goes into the race and out again |
 | `node tower-limoges.js` / `fight` / `roof` | Climbs the tower to the flight; with `fight` the robot really fights |
 | `node camera-limoges.js republique` | Only walking keys: the camera must come behind the hero by itself; V shows the place from above |
+| `node --experimental-default-type=module pocket-test.mjs` | A robot plays the little console game: every level must be possible |
+| `node tower-limoges.js ship` | The cabin of the Lumen, the console, the gold |
 | `node pad-limoges.js` | A pretended controller and a trackpad: camera, walking, fights, pause |
 | `python3 make/voices.py MODEL` | Records new or changed lines |
 | `python3 make/hear.py WHISPER` | A speech recogniser listens to every line and shows which ones it did not understand |

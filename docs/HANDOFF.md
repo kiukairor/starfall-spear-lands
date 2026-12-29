@@ -71,11 +71,18 @@ For any agent that continues this work without the first conversation. Last upda
 - **Voices:** `tools/make/voices.py` reads every spoken line out of the chapters, records what is new or changed, and packs one file for each chapter. After changing a line, run it again. The cast is at its top. **The author chose the voices of the hero (number 8) and ARIA (number 4) by ear, out of fourteen: keep them, and give them to nobody else.** **Write lines as people speak** ("don't", "it's"): the author hears long forms as robotic. Only Master Tomoe, the door and the iron men speak formally. Mouths follow the loudness of the voice.
 - **Pause** (P or Esc) and the case file (C) were added on the same day; the pause first appeared on the preview page, not in the repository. Before updating the preview, compare its files with the repository, or somebody's work is lost.
 - **Stairs above stairs** (`tower.js`): the hero stays at height zero and the building moves down around them, so fights, camera and mirror floor need no change. `W.put(person, x, z, level)` places somebody; `W.ownMap` is a hand-made map of walls instead of the one that `solid.js` reads.
+- **The little console:** `pocket.js` is the whole game without a page (rules, picture, letters), `pocket-map.js` its levels, `console.js` the thing itself and the panel in one's hands. The toy world in New York is to be built from the same `pocket-map.js`: one square, one wooden block. Everybody finds the console on floor 24; `play()` in `begin()` opens it and answers what was seen (`hello`, `done`, `locked`).
 - **The race** (`tokyo/route.js`): the way is a list of straight pieces and arcs; the town builds itself along it. After a change, check that the way does not come near itself. `W.cull` hides blocks beyond 650 m.
 - **Weapons never enter the body** that holds them (`clear()` in `fighter.js`). `weapons-limoges.js` measures it in every frame of a fight.
 - **Fights** outside the duel: `fighter.js` (body, weapons) and `fight.js` (rules). Each opponent has a style: slow and too heavy to stop (`heavy`), two at once (`duo`), one who punishes repeating (`copy`). Lose and you try that fight again.
 - The courtyard `yard.js` is a copy of the approved `duel/world.js`. The master wears clothes from `dress.js` here, not the moving cloth of the duel.
 - `.bin` files are not served on public artifact pages. Models are stored as `.json` with base64.
+
+## For later (the author's wishes, not built yet)
+
+- **The fights on the stairs of the tower are too short.** The leader of the drivers talks smart but fights badly: he should be as clever as he sounds (feints, uses the room, learns your moves).
+- **The umbrella opens:** a move that opens it in the opponent's face and knocks them down; perhaps also as a shield. The author loves this one.
+- **ARIA really helps sometimes** in the investigations (see "The two murders" in `NEW-STORY.md`).
 
 ## Next
 

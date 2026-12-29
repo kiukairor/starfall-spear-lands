@@ -275,7 +275,9 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 > **You:** How did we get here?
 > **ARIA:** You read the paper. Everybody in New York does.
 
-## The little game console (the author's idea; the details are a proposal, waiting for a yes)
+## The little game console (the author's idea)
+
+*The author, 29 December 2026: everybody finds it; build it now; it can be played in the ship; and in New York it opens the way to the **real** toy world. The other details are a proposal.*
 
 The author: the hero finds an old handheld game next to a computer in the Tokyo tower, takes it into the ship, can play on it, and it leads to the toy world in New York.
 
