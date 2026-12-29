@@ -35,3 +35,5 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 **About the fire:** the scene shows what was lost and that people care. It does not say or suggest who did it, and names nobody.
 
 **Georgia, 1829:** five more Microsoft Rocketbox bodies (Female_Adult_11, Male_Adult_02, 05, 07, 20) and five of its animals (cow, horse, two hens, a cock), MIT. The Cherokee letters are Noto Sans Cherokee (`data/cherokee.woff2`), SIL Open Font License 1.1, Copyright 2022 The Noto Project Authors. Houses, fences, corn, trees, water, the iron press, the canoe and all clothes are our own code. The text columns in the newspaper are signs without meaning; only the title is real.
+
+**New York, 1989:** three more Microsoft Rocketbox bodies (Male_Adult_14, Female_Adult_14, Business_Male_01), MIT. Cars, houses, shops, papers and the letter are our own code; no real brand, shop or magazine is shown.

@@ -284,6 +284,19 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 > **You:** How did we get here?
 > **ARIA:** You read the paper. Everybody in New York does.
 
+## Step 6. New York, 1989: "Four Twelve"
+
+> **Built (29 December 2026): the street (`newyork.js`, parts in `city-kit.js`).** The toy world is next.
+
+**The idea.** All clocks in the city stopped at 4:12, an hour ago. So the traffic lights are stuck on red, the whole avenue is one jam that honks, nobody's shift ends, the coffee stays hot, and the sun waits at the end of the street.
+
+1. **The page comes down.** Hero: "How did we get here?" ARIA: "You read the paper. Everybody in New York does."
+2. **Rosa** sells newspapers. She has a letter for "the kid with headphones and no money", from a little man who said sorry to her umbrella.
+3. **The letter** has five Japanese lines. ARIA reads three, and says it is about the weather. The player can see it: count the lines.
+4. **Walt** sells coffee. He went to Osaka for one baseball game and stayed eleven years (a pennant hangs on his cart; that is the clue). He reads the two missing lines: *"At four twelve, she brought the traveller to me. I couldn't mend him. I'm sorry."*
+5. "Why did you leave them out?" ARIA: "Because I'm in them." "Who's the traveller?" No answer.
+6. **The console beeps.** Its screen is the street from above. Warmer, colder, to a drain in front of a toy shop. ARIA: "I'd really go the other way." "That's how I know." The drain opens, and he slides in.
+
 ## The little game console (the author's idea)
 
 *The author, 29 December 2026: everybody finds it; build it now; it can be played in the ship; and in New York it opens the way to the **real** toy world. The other details are a proposal.*
