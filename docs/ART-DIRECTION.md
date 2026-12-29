@@ -123,3 +123,12 @@ Then New York and Georgia were built again with `wear.js` (creek, printing room,
 - [ ] Look at it in motion, not only in a still.
 - [ ] Do all quality levels keep the mood?
 - [ ] Is every source and licence in the credits?
+
+## What the hero wears (decided by the author, 29 December 2026)
+
+| Where | Clothes |
+|---|---|
+| Cold or mild places, and the city | The grey hoodie, headphones over the hood |
+| **Warm places:** La Réunion, Dakar | **A black shirt with the number 10 on the back, and a hat.** The headphones hang around his neck |
+
+In the code: a place with `warm: 1` gives him these clothes (body `data/hot.json`, hat and headphones in `folk.js`). Kabylia is in winter, so he wears the hoodie there. His face and voice stay the same everywhere.

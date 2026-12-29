@@ -45,3 +45,7 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 **La Réunion:** two more Microsoft Rocketbox bodies (Female_Party_02, Male_Adult_03 in new colours), MIT. The island, the lava, the house, the plants and the maloya rhythm are our own code. The drawing on the torn page (`data/traveller.jpg`) is made from our own hero; the handwriting is Homemade Apple (Font Diner), Apache License 2.0.
 
 **Tokyo, the night city and the lobby:** our own code. **Ngor, Dakar:** seven more Microsoft Rocketbox bodies (Medical_Female_01, Business_Female_01, Male_Adult_04, Male_Adult_12, Male_Child_02, Sports_Male_01, Sports_Male_04, most in new colours), MIT. The houses, boats, boards, murals, the wave and the music are our own code; no real person, shop or contest is shown.
+
+**The village in Kabylia:** six more Microsoft Rocketbox bodies (Business_Female_02, Female_Adult_08, Female_Adult_09, Gardener_Male_01, Wood_Male_01, Male_Child_01, in new colours), MIT. Dress, scarf, brooch, houses, olive trees and mountains are our own code. **The Earth:** `data/earth.jpg` is NASA's Blue Marble (public domain), taken from the package three-globe. Clouds, air and stars are our own code.
+
+**The hero's summer clothes:** Microsoft Rocketbox Male_Adult_09 with the face of the hero (Male_Adult_18), painted again, MIT.

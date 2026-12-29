@@ -424,6 +424,26 @@ You lift the lid to take more. White steam, everywhere. When it clears, the tabl
 
 ## Step 9. Grande Kabylie: "We Invented It"
 
+**Built, playable to the end card (29 December 2026). The author has not seen it yet.** Three places: the village (`village.js`, its story in `village-story.js`), the take-off (`liftoff.js`), the cabin above the Earth (`orbit.js`).
+
+| Who | What they want |
+|---|---|
+| **Nna Ouardia**, the grandmother | Lunch without nonsense. She lends her mother's silver brooch and wants it back |
+| **Lila**, 24, an engineer on holiday | To repair something that really flies. At work she designs door handles |
+| **Dda Meziane**, 74, forty years with the telephone company | To say "Ready for take-off" once in his life. And that *his* village invented couscous |
+| **Arezki**, who makes olive oil | That nothing is spilled |
+| **Yanis**, 11, goalkeeper | 48 to 0 |
+
+**What you do:** lunch, then three things in the order you like. *Oil:* pour it to the red line, it is slow. *The filter* (the top of a couscous pot, with holes of one millimetre): score one goal against Yanis. *The silver:* ask for it. Then everybody stands around the ship.
+
+**Why it works, and not by magic:** olive oil is thick and does not foam, the pot is a filter, and silver carries current better than any other metal.
+
+**The door that ARIA does not have** opens with 1, 1, 2, 3, 5, 8, 13. Fibonacci learned his numbers as a boy in Béjaïa.
+
+**New in the story, to decide by the author:** Lila finds her own signature on a weld inside the ship, but she has never seen it. "We've all seen it. We only don't know when." So the village has repaired the Lumen before, in an earlier turn. The address in the three minutes says "The guest", and that is what ARIA calls the hero in her notes.
+
+**To check with somebody from there:** the dress and the scarf, the names, the brooch, the word tajmaat, and whether the joke is always on the right side.
+
 **Goal:** repair the Lumen.
 
 **The running joke.** Whatever you name, they invented it: couscous, olive oil, the best football players, mathematics, candles, sitting in the shade. Each person says it calmly, as a fact. It must come back at least six times, always from somebody else, and always about something new.
