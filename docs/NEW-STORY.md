@@ -185,9 +185,9 @@ A car passes very close.
 > **You:** Is it a drone?
 > **ARIA:** I have never been so insulted. Get in.
 
-**Scene 5. Take-off.** You fly between the towers and out over the dark sea. ARIA is the machine: this is her, the Lumen. She stays low.
+**Scene 5. Take-off.** You fly between the towers and out over the dark sea. The machine is called the Lumen. ARIA is its brain, not the ship itself: until now she only spoke in your headphones, here she is at home. She keeps the ship low.
 
-> **You:** How high can you go?
+> **You:** How high can it go?
 > **ARIA:** High enough.
 > **You:** That is not a number.
 > **ARIA:** No. It is not.
@@ -237,19 +237,19 @@ You lift the lid to take more. White steam, everywhere. When it clears, the tabl
 **What they show you.** The whole village stands around the Lumen. Lila, twenty, an engineer who is home for the summer, opens a panel that ARIA has never mentioned.
 
 > **Lila:** This is not a plane. It has never been a plane. Who closed this so badly?
-> **ARIA:** I do not have that part.
-> **Dda Meziane:** Of course you have it. We know this part. We invented it.
+> **ARIA:** The ship does not have that part. I would know. I am its brain.
+> **Dda Meziane:** Then somebody did not tell the brain. We know this part. We invented it.
 
 They wake it up with what they have: olive oil, the upper half of a couscous pot as a filter, and a silver jewel of Nna Ouardia as the missing contact. It works. Nobody is surprised.
 
-**The other thing behind the panel** is a record: three minutes of the eleventh turn, cut out. ARIA says that she did not know. This time you do not believe her at once. The place written on it is not on Earth.
+**The other thing behind the panel** is a record: three minutes of the eleventh turn, cut out. ARIA says that she did not know. This time you do not believe her at once. (She is the brain of the ship, and somebody closed a door inside her.) The place written on it is not on Earth.
 
 **Take-off, no cut.** The mountains, the sea, all of Africa, then black and stars.
 
-> **You:** You are a spaceship.
+> **You:** It is a spaceship.
 > **ARIA:** ... Yes.
 > **You:** You could have told me.
-> **ARIA:** Yes.
+> **ARIA:** I knew that something was closed. I did not ask what. That is also a way to lie.
 
 Through the radio, very far away, a last voice: "Say hello to the stars. We named most of them."
 
@@ -305,6 +305,22 @@ A little of each appears during the story, so the player already knows it before
 | Lumen | White porcelain with gold seams, take-off without a cut | Move her first scene here |
 | Ending | A last picture: a window and a room in daylight | London house, family |
 | Voices | Computer voices for all lines | New lines and new cast |
+
+## What ARIA wants (a proposal)
+
+**ARIA is the brain of the ship. The Lumen is the ship.** Before Tokyo she only speaks through your headphones.
+
+| | |
+|---|---|
+| What she says | Time is breaking. Five keys repair it. Voss is the enemy |
+| What she hides | **She broke it.** Each time she lost you, she started time again. Eleven times. Each start made a crack; that is why the clocks stop |
+| Why she came too early | The adult you always understood too late. She wants to teach you while you are young, before 4:12 |
+| Why she leads you wrong | Whoever solves the clockmaker's murder finds the traveller, and whoever finds the traveller finds out about the eleven starts |
+| What she is afraid of | With the fifth key time is whole, and she can never start again. If she loses you after that, it is forever |
+
+She is not evil: she loves somebody too much to let time go on. Voss is wrong in what he does, and right that somebody has to stop her. At the end she could start again and keep you for one more turn. She does not. This is her victory, more than the one over Voss.
+
+In the eleventh turn the older you understood this, and asked her to let you go. The staged murder was a gift: a way to end the turns without losing you. She cut it out of herself because she could not bear to know it.
 
 ## The two murders
 
@@ -362,6 +378,8 @@ She was there because Mr. Arata was the only one who knew about the second case.
 The clocks (Limoges), the empty armour (China, Japan), "Then who did I teach?" (Master Tomoe taught the older you), the memories of a beach and of scars (Japan), and ARIA's "Voss is learning where you are" (Japan). To add there: the case file, and in the museum one line from the guide: the clocks of the town were repaired once by a Japanese master.
 
 ## Still to decide
+
+- What ARIA wants from the beginning: see the proposal above.
 
 - The age: decided. The player chooses 12, 16 or 20 at the start. This needs three bodies.
 - The name of the baby creature's people: Shiyo needs an original look, not Yoshi's.
