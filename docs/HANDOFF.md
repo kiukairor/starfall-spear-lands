@@ -35,6 +35,8 @@ For any agent that continues this work without the first conversation. Last upda
 
 ## Known problems
 
+- On the author's phone the picture dropped to very low quality. The phone now aims at 30 pictures a second and keeps a sharper picture; not yet confirmed on the real phone.
+
 - China was built **without photos**: no photo site answered that day. Compare it with real pictures of the old ovens of Jingdezhen before you polish it.
 - China draws much (about 1.6 million triangles with shadows and mirror). Never measured on a real graphics card.
 - Nobody has a voice yet. Mouths already move while a line is shown (`speak`, `mouth()` in `walk.js`), so voices can be added without new animation.
@@ -54,6 +56,8 @@ For any agent that continues this work without the first conversation. Last upda
 - Look at real photos before building a real place. The first city hall was guessed and wrong; one photo of the front fixed it.
 - Open squares need much less light from the sky than a narrow street (`done(at, .6)` in `site.js`), or everything looks flat.
 - When time stands still for a story moment, set `W.still` (people and rain stop), `W.hold` (the player waits) and `W.shot` (a film camera). `begin()` in a place runs its story; every wait ends by itself when the player leaves.
+- **Nobody walks through things.** `solid.js` reads the real shapes of a place (between knee and chest) and draws a map seen from above; the hero, the people, the fighters and the camera use it. A new place needs nothing for this, except: put things that move or that one may walk through in `W.soft`. Run `walls-limoges.js <place>` after every change of a place.
+- **Steps** are made in `steps.js`: heel, roll, toe, for each floor (`floor`), with the echo of the place (`echo`). The author found the first version unnatural.
 - **People of another time** are the same modern bodies in new clothes: `dress.js` cuts jackets, skirts, armour, hats and masks from the body itself, so they move with it. `tools/make/dress.html` shows them in a row (copy it into `limoges/` to open it).
 - **Hands that carry something while walking:** `person.carry` returns where each hand goes (`reach()` in `folk.js`). Look at the grip from above and from the side; fingers went through the cup three times before it was right.
 - **Fights** outside the duel: `fighter.js` (body) and `fight.js` (rules, several opponents, one attacks at a time).

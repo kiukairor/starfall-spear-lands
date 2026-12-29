@@ -2,7 +2,7 @@
 import * as T from './lib/three.module.min.js';
 import { makeTown, SUN, at, where } from './town.js'; import { V, clamp, mix, smooth } from './kit.js';
 const face = (p, q) => Math.atan2(q.x - p.x, q.z - p.z);
-export default { name: 'Old town', line: 'The rain has just stopped. Your class is waiting at the museum, down the street.', goal: 'The museum. The story starts behind this door.',
+export default { name: 'Old town', line: 'The rain has just stopped. Your class is waiting at the museum, down the street.', floor: 'stone', echo: 0.45, goal: 'The museum. The story starts behind this door.',
   async make(renderer, scene, Q) { const W = await makeTown(renderer, scene, Q); W.SUN = SUN; return W; },
   start: { ...(p => ({ x: p.x, z: p.z, yaw: p.h + .10 }))(at(1.2, -.35)) },
   title(t) { const p = at(-2.3 + Math.sin(t * .06) * .35, -1.25 + Math.sin(t * .09) * .14), q = at(16, .55); return { p: V(p.x, 1.28 + .03 * Math.sin(t * .13), p.z), q: V(q.x, 2.35, q.z), f: 41, ap: .16 }; },

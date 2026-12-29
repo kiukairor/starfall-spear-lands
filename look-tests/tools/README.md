@@ -14,6 +14,7 @@ Start a server in `look-tests` first: `python3 -m http.server 8124`. Pictures go
 | `node play-duel.js desk` or `touch` | The same for the duel |
 | `node play-limoges.js walk street` (or `hall`, `station`, `republique`, `beaubreuil`) | A robot walks and runs to the goal, then goes wildly into everything |
 | `node play-limoges.js places`, `desk hall`, `touch station` | Changes places again and again; real keys; real taps |
+| `node walls-limoges.js street hall ...` | Runs into everything one can reach and looks with rays if anything was crossed; also draws the map of the place. `OFF=1` switches the walls off, to see that the test works |
 | `node museum-limoges.js play` | Plays the first story: cup, voice, door, five questions, fall |
 | `node museum-limoges.js leave` | Leaves in the middle of the story, again and again |
 | `node china-limoges.js play` / `river` / `fail` / `fail fight` | Plays China: hides from the guards, carries the cup, fights, sails; or drops it, gets caught, loses, leaves |

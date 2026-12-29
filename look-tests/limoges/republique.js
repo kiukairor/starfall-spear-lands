@@ -2,7 +2,7 @@
 import * as T from './lib/three.module.min.js';
 import { makeSite, C } from './site.js'; import { V, clamp, mix, noise, Build } from './kit.js'; import { things } from './things.js';
 const SUN = V(.30, .075, -.95).normalize(), face = (p, q) => Math.atan2(q.x - p.x, q.z - p.z);
-export default { name: 'Place de la République', line: 'The evening starts. The ground is made of porcelain, and it gives back the light of the day.', goal: 'Porcelain in the ground. After dark it shines by itself. Only in Limoges.', bell: false, expo: 1.42,
+export default { name: 'Place de la République', line: 'The evening starts. The ground is made of porcelain, and it gives back the light of the day.', floor: 'stone', echo: 0.3, goal: 'Porcelain in the ground. After dark it shines by itself. Only in Limoges.', bell: false, expo: 1.42,
   air: { cool: [.075, .10, .19], warm: [.50, .24, .12], dens: .0058 },
   start: { x: 1.2, z: 32, yaw: 3.18 }, pitch: -.03, goalAt: W => W.goal, goalR: 5,
   title(t) { return { p: V(6.6 + Math.sin(t * .05) * .8, 1.25, 38), q: V(-3.2, 5.6, -30), f: 50, ap: .03, focus: 12 }; },

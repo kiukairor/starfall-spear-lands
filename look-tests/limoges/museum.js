@@ -3,7 +3,7 @@ import * as T from './lib/three.module.min.js';
 import { makeSite } from './site.js'; import { V, clamp, mix, smooth, noise, pic, canvas } from './kit.js'; import { makeCup } from './cup.js';
 const SUN = V(-.78, .52, .34).normalize(), X0 = -5, X1 = 5, Z0 = -14, Z1 = 8, H = 5.2, CZ = -5; // CZ: the broken cup
 const TOP = 1.06, face = (p, q) => Math.atan2(q.x - p.x, q.z - p.z);
-export default { name: 'A Cup of Trouble', line: 'The start of the story. A rainy afternoon, a summer course, a visit to a porcelain museum. You are a little bored.', goal: '', expo: 1.44, near: 2.1, bell: false, air: { cool: [.16, .20, .27], warm: [.42, .34, .24], dens: .006 },
+export default { name: 'A Cup of Trouble', line: 'The start of the story. A rainy afternoon, a summer course, a visit to a porcelain museum. You are a little bored.', floor: 'marble', echo: 0.9, goal: '', expo: 1.44, near: 2.1, bell: false, air: { cool: [.16, .20, .27], warm: [.42, .34, .24], dens: .006 },
   start: { x: 1.3, z: 5.4, yaw: 3.0 }, pitch: .03, goalAt: () => null, goalR: 1,
   title(t) { return { p: V(.22 + Math.sin(t * .06) * .16, 1.36, -2.15), q: V(-.22, 1.40, -8), f: 46, ap: .04, focus: 2.9 }; },
   free(p, W) { p.x = clamp(p.x, X0 + .38, X1 - .38); p.z = clamp(p.z, Z0 + .5, Z1 - .5); for (const [x0, x1, z0, z1] of W.beds) if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) { const d = [p.x - x0, x1 - p.x, p.z - z0, z1 - p.z], i = d.indexOf(Math.min(...d)); if (i === 0) p.x = x0; else if (i === 1) p.x = x1; else if (i === 2) p.z = z0; else p.z = z1; } for (const [a, b, r] of W.solid) { const d = Math.hypot(p.x - a, p.z - b), q = r + .24; if (d < q && d > 1e-4) { p.x = a + (p.x - a) / d * q; p.z = b + (p.z - b) / d * q; } } },

@@ -2,7 +2,7 @@
 import * as T from './lib/three.module.min.js';
 import { makeSite, C } from './site.js'; import { V, clamp, mix, noise, pic, canvas } from './kit.js'; import { things } from './things.js';
 const SUN = V(-.80, .30, .52).normalize(), X0 = -3.6, X1 = 3.6, Z0 = -2.9, Z1 = 2.9, H = 2.62;
-export default { name: 'Home', line: '', hello: 'Papi: There you are. You look tired. The sofa is ready, Mamie is at the market.', goal: '', expo: 1.45, near: 1.75, bell: false, air: { cool: [.30, .24, .18], warm: [.6, .45, .3], dens: .002 },
+export default { name: 'Home', line: '', hello: 'Papi: There you are. You look tired. The sofa is ready, Mamie is at the market.', floor: 'wood', echo: 0.25, goal: '', expo: 1.45, near: 1.75, bell: false, air: { cool: [.30, .24, .18], warm: [.6, .45, .3], dens: .002 },
   start: { x: 2.3, z: 1.9, yaw: -2.5 }, pitch: .06, goalAt: () => null, goalR: 1,
   title() { return { p: V(3.1, 1.5, 2.4), q: V(-1.4, .95, -1.4), f: 58, ap: .02, focus: 4 }; },
   free(p, W) { p.x = clamp(p.x, X0 + .32, X1 - .32); p.z = clamp(p.z, Z0 + .32, Z1 - .32); for (const [x0, x1, z0, z1] of W.beds) if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) { const d = [p.x - x0, x1 - p.x, p.z - z0, z1 - p.z], i = d.indexOf(Math.min(...d)); if (i === 0) p.x = x0; else if (i === 1) p.x = x1; else if (i === 2) p.z = z0; else p.z = z1; } for (const [a, b, r] of W.solid) { const d = Math.hypot(p.x - a, p.z - b), R = r + .22; if (d < R && d > 1e-4) { p.x = a + (p.x - a) / d * R; p.z = b + (p.z - b) / d * R; } } },
