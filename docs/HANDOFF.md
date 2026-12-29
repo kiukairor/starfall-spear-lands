@@ -29,7 +29,7 @@ For any agent that continues this work without the first conversation. Last upda
 | `docs/ART-DIRECTION.md` | The look: rules, pictures, code to reuse, checks |
 | `look-tests/duel/` | Playable samurai duel |
 | `look-tests/tokyo/` | Playable race, 2.1 km, 62 seconds, winning and losing end |
-| `look-tests/limoges/` | **Step 1 of the story is playable: scenes 1, 2 and 4** (`museum.js`, words and quiz in `story.js`): the cup, the clocks at 4:12, ARIA, the door with five questions, the fall. Scene 3 (the machine of Voss) is missing. **Step 2 is playable** (`china.js`): the kiln town, Mei, carrying the cup past people and guards, the fight at the river, the ship. The museum falls straight into it. Then five places and one room, walking and running: old town (`street.js`, `town.js`), city hall after the fire (`hall.js`), station (`station.js`), place de la République at nightfall (`republique.js`), Beaubreuil (`beaubreuil.js`), the grandparents' living room (`home.js`). The author approved the feeling of the old town and said "you are on the good track" for République and Beaubreuil, then sent photos; both were corrected from them. The museum is approved. China is **waiting for the author's yes** |
+| `look-tests/limoges/` | **Step 1 of the story is playable: scenes 1, 2 and 4** (`museum.js`, words and quiz in `story.js`): the cup, the clocks at 4:12, ARIA, the door with five questions, the fall. Scene 3 (the machine of Voss) is missing. **Step 3 is playable** (`nagasaki.js`: the cup breaks and is mended; `school.js`: training, Goro, the Twins, Ren, the Iron Guest, the first key, the gate). One chapter leads into the next without a menu. **Step 2 is playable** (`china.js`): the kiln town, Mei, carrying the cup past people and guards, the fight at the river, the ship. The museum falls straight into it. Then five places and one room, walking and running: old town (`street.js`, `town.js`), city hall after the fire (`hall.js`), station (`station.js`), place de la République at nightfall (`republique.js`), Beaubreuil (`beaubreuil.js`), the grandparents' living room (`home.js`). The author approved the feeling of the old town and said "you are on the good track" for République and Beaubreuil, then sent photos; both were corrected from them. The museum is approved. China: "the rest is fine for now, keep going". Japan is **waiting for the author's yes** |
 | `look-tests/tools/` | Robots and checks for both |
 | The main game (`index.html`, `js/`) | Still v0.28, old look, old story. Nothing changed yet, not even the name |
 
@@ -60,12 +60,13 @@ For any agent that continues this work without the first conversation. Last upda
 - **Steps** are made in `steps.js`: heel, roll, toe, for each floor (`floor`), with the echo of the place (`echo`). The author found the first version unnatural.
 - **People of another time** are the same modern bodies in new clothes: `dress.js` cuts jackets, skirts, armour, hats and masks from the body itself, so they move with it. `tools/make/dress.html` shows them in a row (copy it into `limoges/` to open it).
 - **Hands that carry something while walking:** `person.carry` returns where each hand goes (`reach()` in `folk.js`). Look at the grip from above and from the side; fingers went through the cup three times before it was right.
-- **Fights** outside the duel: `fighter.js` (body) and `fight.js` (rules, several opponents, one attacks at a time).
+- **Fights** outside the duel: `fighter.js` (body, weapons) and `fight.js` (rules). Each opponent has a style: slow and too heavy to stop (`heavy`), two at once (`duo`), one who punishes repeating (`copy`). Lose and you try that fight again.
+- The courtyard `yard.js` is a copy of the approved `duel/world.js`. The master wears clothes from `dress.js` here, not the moving cloth of the duel.
 - `.bin` files are not served on public artifact pages. Models are stored as `.json` with base64.
 
 ## Next
 
-Step 3, samurai Japan: Nagasaki and the uncle who mends with gold, the school, the fights. The approved duel in `look-tests/duel/` is its heart. Still open from step 1: scene 3, the machine of Voss and the fight with a metal pole.
+Step 4, Tokyo: Kaz and the garage behind the gate (with the mended cup on the shelf), then the approved race in `look-tests/tokyo/`, the roof, the white plane that is the Lumen. Still open from step 1: scene 3, the machine of Voss and the fight with a metal pole.
 
 New bodies: Microsoft Rocketbox (MIT, on GitHub) has 115 more, also children. The same library has more than 400 **recorded movements** for these bodies. 46 are in `limoges/data/moves.json`; `moves.js` plays and mixes them, `walk.js` chooses them and makes people look, jump aside or speak. Do not animate walking by hand again: it was tried twice and looked wrong. `folk.js` can still pose hands by numbers (holding a ball). `site.js` holds the tools for open places.
 

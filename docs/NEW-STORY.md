@@ -126,6 +126,11 @@ The floor turns white. You fall into the cup.
 
 ## Step 3. Samurai Japan: "Know Your Moves"
 
+**Built and playable** (`look-tests/limoges/nagasaki.js`, `school.js`). What it added to this plan:
+- **You break the cup yourself:** you bow politely with the cup in your hands. The uncle lets you mend it with gold (hold a key, the gold runs along the cracks).
+- **The loop of the cup is closed.** You put your cup from the museum next to the new one: every line is the same. Then there is only one. "It was always this cup. And it was always you who broke it." From here the hero carries no cup; it waits four hundred years, first on Kaz's shelf in Tokyo, then in the museum.
+- The gate shows modern Tokyo, and a car comes. The race is step 4.
+
 **Goal:** win the fights and earn the first key.
 
 **Scene 1. Nagasaki.** The cup breaks when you land. Mei's uncle repairs it with gold.

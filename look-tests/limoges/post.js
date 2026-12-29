@@ -24,14 +24,14 @@ export class Post {
       void main(){ vec2 d=(sun-v)/42.; vec2 u=v+d*ign(gl_FragCoord.xy); vec3 s=vec3(0.); float w=1.;
         for(int i=0;i<42;i++){ vec2 c=clamp(u,.001,.999); float k=step(.99999,texture2D(tDepth,c).x); vec3 q=min(texture2D(tC,c).rgb,vec3(5.)); float near_=smoothstep(.75,.0,distance(c,sun)); s+=q*k*w*near_; w*=.968; u+=d; }
         gl_FragColor=vec4(s/42.*on,1.); }`, { tC: U(null), tDepth: this.shared.tDepth, sun: U(new T.Vector2()), on: U(1) });
-    this.comp = M(`varying vec2 v; uniform sampler2D tC,tAO,tR; uniform vec2 px; uniform mat4 camW; uniform vec3 sunDir,cool,warm; uniform float useAO,dens; ${DEPTH}
+    this.comp = M(`varying vec2 v; uniform sampler2D tC,tAO,tR; uniform vec2 px; uniform mat4 camW; uniform vec3 sunDir,cool,warm; uniform vec3 rays; uniform float useAO,dens; ${DEPTH}
       void main(){ vec3 c=texture2D(tC,v).rgb; if(!(c.r+c.g+c.b<4000.)) c=vec3(.2,.15,.12); c=max(c,0.); float d=texture2D(tDepth,v).x; vec3 P=vpos(v); float z=-P.z;
         if(useAO>.5&&z<90.){ float a=0.,w=0.; for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){ vec2 u=v+(vec2(x,y)-.5)*px*2.; float k=exp(-abs(lin(texture2D(tDepth,u).x)-z)*6./(1.+z*.15))+1e-4; a+=texture2D(tAO,u).r*k; w+=k; } a/=w; c*=mix(vec3(1.),mix(vec3(.10,.09,.09),vec3(1.),a),.90); }
         vec3 W=(camW*vec4(P,1.)).xyz, C=camW[3].xyz, D=W-C; float L=length(D); D/=L; float s=max(dot(D,sunDir),0.);
         vec3 fc=mix(cool,warm,pow(s,3.5))+warm*1.1*pow(s,28.);
         if(d<.99999){ float b=.30, k=abs(D.y)<1e-3?L:(1.-exp(-b*D.y*L))/(b*D.y); float f=1.-exp(-dens*(k*exp(-b*max(C.y,0.))+L*.16)); c=mix(c,fc,clamp(f,0.,.97)); }
         else { float h=exp(-max(D.y,0.)*13.); c=mix(c,fc,h*.45); }
-        c+=texture2D(tR,v).rgb*vec3(1.,.84,.62)*.20; gl_FragColor=vec4(c,1.); }`, { ...this.shared, tC: U(null), tAO: U(null), tR: U(null), px: U(new T.Vector2()), camW: U(new T.Matrix4()), sunDir: U(new T.Vector3()), cool: U(new T.Color(.50, .56, .64)), warm: U(new T.Color(1.25, .95, .62)), useAO: U(1), dens: U(.0046) });
+        c+=texture2D(tR,v).rgb*rays; gl_FragColor=vec4(c,1.); }`, { ...this.shared, tC: U(null), tAO: U(null), tR: U(null), px: U(new T.Vector2()), camW: U(new T.Matrix4()), sunDir: U(new T.Vector3()), cool: U(new T.Color(.50, .56, .64)), warm: U(new T.Color(1.25, .95, .62)), useAO: U(1), dens: U(.0046), rays: U(new T.Color(.20, .168, .124)) });
     this.dof = M(`varying vec2 v; uniform sampler2D tC; uniform float focus,ap,maxR; uniform vec2 asp; ${DEPTH} ${NOISE}
       float coc(float z){ return clamp(ap*abs(z-focus)/z,0.,1.)*maxR; }
       void main(){ float cz=lin(texture2D(tDepth,v).x), cs=coc(cz); vec3 col=texture2D(tC,v).rgb; float tot=1., r=maxR*.06, a=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)*6.28;

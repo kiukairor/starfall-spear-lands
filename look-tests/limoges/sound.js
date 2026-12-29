@@ -27,4 +27,9 @@ export class Sound {
   rattle(k) { if (this.c) { const f = 3100 + Math.random() * 500; this.tone(f, f * .995, .012 + .03 * k, .09); } }
   crash() { if (!this.c) return; for (let i = 0; i < 9; i++) { const f = 2100 + Math.random() * 3600; this.tone(f, f * .97, .05, .25, 0, i * .03); } }
   gasp() { if (this.c) this.noiseHit(1500, .7, .10, .30); }
+  // wood on wood, gold that runs, a heavy gate, a city behind it
+  knock(k = 1) { if (!this.c) return; const f = 620 + Math.random() * 160; this.tone(f, f * .96, .22 * k, .07); this.tone(f * 2.37, f * 2.3, .09 * k, .05); this.noiseHit(1700, 1.4, .13 * k, .03); }
+  gold() { if (this.c) { const f = 1500 + Math.random() * 1400; this.tone(f, f * 1.01, .010, .30); } }
+  gate() { if (!this.c) return; this.tone(74, 52, .16, 1.8); this.noiseHit(240, .8, .22, 1.6, 'lowpass'); for (let i = 0; i < 7; i++) this.tone(310 + Math.random() * 90, 260 + Math.random() * 80, .022, .22, 0, i * .19); }
+  city() { if (!this.c) return; this.tone(392, 392, .05, 1.0, -.4, .9); this.tone(494, 494, .05, 1.0, -.4, .9); this.noiseHit(700, .5, .12, 4.5, 'lowpass'); }
 }
