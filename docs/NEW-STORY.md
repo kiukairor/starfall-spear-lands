@@ -240,6 +240,15 @@ This is her biggest lie, and it is said as a joke. It comes back in Kabylia.
 
 ## Step 5. Georgia, 1829: "Things That Shine"
 
+> **Built (29 December 2026), playable from the ship to the end card.** `creek.js` (the river, the diggers, the corn, the capital), `press.js` (the watch, printing the page, the night, key 2), `rapids.js` (the canoe, the page that changes). Shared parts are in `georgia-kit.js`. What changed while building:
+> - Sarah's uncle has a name, **Mr. Waters**. He and Sarah call the hero "Complicated", because he never says his name.
+> - The hero fights with the **paddle** from the wall. He keeps it for the canoe.
+> - Inside the watch stands **N.Y. 9.11.89**. ARIA reads it correctly: this time she really helps. Her false idea in the same scene: "It's a copy."
+> - The notice "Lost: one friend" was written by two people: Mr. Arata, and somebody of the hero's height **with scars on both hands**. The page also says: "Tell her that I am not angry." This is planted for London. Nobody explains it here.
+> - Key 2 is the **87th letter**. The Cherokee writing has 86 signs; this one fits in no word.
+> - The paper in New York is dated 9 November 1989. Headline: "All clocks stop at 4:12."
+> - Built without photos (the picture archive was not reachable). Compare New Echota, the press and the clothes with real pictures before calling it finished. A Cherokee reader should look at the text and the people.
+
 **Goal:** get the second key, and get out before the gold diggers break the printing press.
 
 **What is true here.** In 1829 the north of Georgia is the land of the **Cherokee Nation**. They have a capital (New Echota), a court, farms, and since 1828 a weekly newspaper, the *Cherokee Phoenix*, printed in Cherokee and English with the 86 signs that Sequoyah made. That year gold is found on their land, and thousands of strangers come to take it without asking. The Cherokee call it the Great Intrusion. Our people are invented; the place, the paper and the facts are not.

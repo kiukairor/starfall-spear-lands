@@ -86,9 +86,11 @@ For any agent that continues this work without the first conversation. Last upda
 
 ## Next
 
-Step 4, Tokyo, **is built to the end**: `garage.js`, `clocks.js` (the first case), `kase.js` (the case file, kept in the browser), and the approved race, which opens as a page inside the story (`race()` in `main.js`; the race sends a message when it is won). Then `tower.js` (lobby, stairs, three fights), `drivers.js`, `roof.js`, `lumen.js`. She does not go to space here. **Next: step 5, Georgia, 1829.** Read about the Cherokee and the gold rush first, and look at real pictures. Still open from step 1: scene 3, the machine of Voss and the fight with a metal pole.
+Step 4, Tokyo, **is built to the end**: `garage.js`, `clocks.js` (the first case), `kase.js` (the case file, kept in the browser), and the approved race, which opens as a page inside the story (`race()` in `main.js`; the race sends a message when it is won). Then `tower.js` (lobby, stairs, three fights), `drivers.js`, `roof.js`, `lumen.js`. She does not go to space here. Step 5, Georgia, 1829, **is built to the end** too: `creek.js`, `press.js`, `rapids.js`, shared parts in `georgia-kit.js` (golden trees, running water, log houses, corn, animals, clothes). `tools/walk-limoges.js <place>` plays a chapter alone and takes pictures of chosen lines. **Next: step 6, New York, 1989.** The little console must open the door to the toy world there. Still open from step 1: scene 3, the machine of Voss and the fight with a metal pole.
 
-New bodies: Microsoft Rocketbox (MIT, on GitHub) has 115 more, also children. The same library has more than 400 **recorded movements** for these bodies. 46 are in `limoges/data/moves.json`; `moves.js` plays and mixes them, `walk.js` chooses them and makes people look, jump aside or speak. Do not animate walking by hand again: it was tried twice and looked wrong. `folk.js` can still pose hands by numbers (holding a ball). `site.js` holds the tools for open places.
+A place with hills gives `W.height(x, z)`; a place where one does not walk (a boat) gives `W.ownMap` and `W.sit`.
+
+New bodies: Microsoft Rocketbox (MIT, on GitHub) has 110 more, also children. The same library has more than 400 **recorded movements** for these bodies. 46 are in `limoges/data/moves.json`; `moves.js` plays and mixes them, `walk.js` chooses them and makes people look, jump aside or speak. Do not animate walking by hand again: it was tried twice and looked wrong. `folk.js` can still pose hands by numbers (holding a ball). `site.js` holds the tools for open places.
 
 ## Skills that helped
 
