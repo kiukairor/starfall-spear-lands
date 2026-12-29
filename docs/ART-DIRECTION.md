@@ -73,6 +73,29 @@ Files are in `look-tests/`. The order matters: most of the mood comes from the f
 - **One place at a time.** Finish it, show pictures, wait for a yes, then start the next one. Do not repaint the whole game at once.
 - The laptop comes first. The phone must work, at a lower quality level.
 
+## Twelve things instead of "realistic"
+
+From two short videos the author chose (youtube.com/watch?v=FGpDUv2Lark and youtube.com/watch?v=RsUVvO-knGo). Both show one scene that becomes real in twelve steps. **The shapes never change. The surfaces and the light do.** Check every place against this list:
+
+| Step | What to look for in a picture | In our engine |
+|---|---|---|
+| 1. Procedural texture | **Dirt with a reason:** mud at the bottom of walls and doors, broken plaster, rust, cracks in the road, tyre marks | By hand in each place. This is what is missing first |
+| 2. Normal map | Stones, planks and cloth one can feel | `skins.js`, photo textures |
+| 3. Roughness | Dusty paint is dull, chrome and wet ground shine, **in the same picture** | `skins.js`; often one value for a whole wall |
+| 4. One low, warm sun | Long shadows, one side of the street dark | `sun`, `sunC` in `site.js` |
+| 5. Soft shadows | Things stand on the ground | yes |
+| 6. Ambient occlusion | Dark gaps, dark under cars | `post.js` |
+| 7. Light through thin things | Leaves, paper, flags, awnings glow against the sun | leaves only; also needed for cloth and paper |
+| 8. Reflections | Puddles as mirrors, broken by cracks and dirt | `floor.js` |
+| 9. Fog with sun in it | The end of the street disappears in light | `air` of each place |
+| 10. Bloom | Lamps and signs glow, white walls do not | `post.js` |
+| 11. Motion blur | Only when something is fast (horse, car, canoe) | not built |
+| 12. Film colours | One mood for the whole picture | `post.js` |
+
+Water also needs light patterns on its bed (caustics): not built. Fine bright edges against the sun (rim light) help people stand out.
+
+**Life in a street**, from two videos of a new open-world game (StP06NrDXP8, Cl4lkmS_iz4): many people in **groups** who do things (talk, carry, wait, sit); things that belong to them on the ground; footprints; wires, poles, bins and signs in every view. Each person reacts in a different way: one is angry, one is afraid, one films with a phone.
+
 ## Check before you call a place done
 
 - [ ] Put a picture next to the four above. Does it look like the same film?

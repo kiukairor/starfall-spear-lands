@@ -358,7 +358,20 @@ The author: the hero finds an old handheld game next to a computer in the Tokyo 
 
 The author's wish (29 December 2026): check this list before and after building both places. It comes from a short video by Histoires Crépues and Disculture, "Non, l'Afrique dans le jeu vidéo ce n'est pas « juste Kirikou »" (youtube.com/shorts/RupPJwnTEuw).
 
-*Not complete:* the video could not be played on the machine where this was written. Only its title and three still pictures were seen; one shows a jeep in a savanna and the words "comme dans les jeux parmi les plus récents". **Ask the author for the points of the video, or watch it, before building.** The list below is our own reading of the subject.
+*Complete since 29 December 2026:* the video was read with notes and 29 still pictures. **What it says, in short:** people who are not white do make games, and Africa in games is more than Kirikou.
+
+| The video laughs at | So in our game |
+|---|---|
+| People with few clothes, round huts with straw roofs, "the bush" (games of the 80s and 90s) | No huts, no bush. Streets, flats, offices, clothes of today |
+| A continent always at war; a gun in a sandy village | No weapons and no war in Senegal or Kabylia |
+| The jeep in the savanna, in recent games | No savanna and no safari |
+| One culture, one style for a whole continent | Dakar is Dakar, Kabylia is Kabylia. Never mix signs, music or cloth of the two |
+| African heroes drawn like manga, with origins mixed at random; zebra print | Real clothes of real people. No animal print |
+| A magic friendship with animals | No animal helpers there |
+
+**What it praises:** games made by African studios (Relooted, Aurion, and very probably Tales of Kenzera: ZAU) for their own look, heroes and heroines with style, and stories that say something. Our two places need that too: **a heroine or hero with style and a wish**, not only a guide.
+
+The list below is our own reading of the subject; it still holds.
 
 | Avoid | Do instead |
 |---|---|
