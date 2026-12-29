@@ -79,7 +79,7 @@ From two short videos the author chose (youtube.com/watch?v=FGpDUv2Lark and yout
 
 | Step | What to look for in a picture | In our engine |
 |---|---|---|
-| 1. Procedural texture | **Dirt with a reason:** mud at the bottom of walls and doors, broken plaster, rust, cracks in the road, tyre marks | By hand in each place. This is what is missing first |
+| 1. Procedural texture | **Dirt with a reason:** mud at the bottom of walls and doors, broken plaster, rust, cracks in the road, tyre marks | `wear.js`: pavement, brick with soot, chipped paint, cars with mud and rust, tent cloth. Use it in every new place |
 | 2. Normal map | Stones, planks and cloth one can feel | `skins.js`, photo textures |
 | 3. Roughness | Dusty paint is dull, chrome and wet ground shine, **in the same picture** | `skins.js`; often one value for a whole wall |
 | 4. One low, warm sun | Long shadows, one side of the street dark | `sun`, `sunC` in `site.js` |
@@ -95,6 +95,23 @@ From two short videos the author chose (youtube.com/watch?v=FGpDUv2Lark and yout
 Water also needs light patterns on its bed (caustics): not built. Fine bright edges against the sun (rim light) help people stand out.
 
 **Life in a street**, from two videos of a new open-world game (StP06NrDXP8, Cl4lkmS_iz4): many people in **groups** who do things (talk, carry, wait, sit); things that belong to them on the ground; footprints; wires, poles, bins and signs in every view. Each person reacts in a different way: one is angry, one is afraid, one films with a phone.
+
+## Marks from an independent look (29 December 2026)
+
+A second pair of eyes took its own pictures of 22 levels and gave marks (10 = a big-budget game of today). Before the work of that day:
+
+| Mark | Levels |
+|---|---|
+| 7 | the old street in Limoges |
+| 6.5 | the school in Japan |
+| 6 | station, New York, museum, creek |
+| 5.5 | China, town hall, rapids, Place de la République, ship |
+| 5 | the ride, Nagasaki, clocks |
+| 4.5 | La Réunion, garage, Beaubreuil, printing room |
+| 4 | home, theatre, roof |
+| 3 | the tower in Tokyo |
+
+Then New York and Georgia were built again with `wear.js` (creek, printing room, ride, rapids). They have no new mark yet. **Weakest now: the tower, the roof, home, the theatre.** What the best levels do: photo textures with relief, a real ground, one warm light against cool shade, and people and things within three metres of the path.
 
 ## Check before you call a place done
 
