@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Starfall: the samurai duel</title>
+<meta name="claude:search" content="Starfall look test: a playable samurai duel in the browser. A pupil in a hoodie, sneakers and headphones faces a master in a dojo courtyard at sunset after the rain. Guard at the last moment, strike, and win in slow motion while red maple leaves fly.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--ink:#f4ead9;--low:rgba(244,234,217,.72);--red:#d8431f;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0d0a0a;color:var(--ink);overflow:hidden;font:500 16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#0d0a0a;color:var(--low);padding:24px;text-align:center}
+#menu{position:fixed;left:max(6vw,24px);bottom:max(7vh,28px);max-width:430px;transition:opacity .6s;text-shadow:0 1px 14px rgba(10,5,4,.75)}#menu.off{opacity:0;pointer-events:none}#menu::before{content:'';position:absolute;z-index:-1;inset:-90px -150px -90px -120px;background:radial-gradient(closest-side,rgba(12,6,5,.78),rgba(12,6,5,.5) 55%,transparent)}#menu.end::before{inset:-190px -190px -80px -120px}
+h1{font:400 clamp(34px,5.4vw,68px)/1.04 "Hiragino Mincho ProN","Yu Mincho",Georgia,serif;margin:0 0 14px;text-wrap:balance}
+#menu p{margin:0 0 20px;color:var(--ink)}#menu.end h1,#menu.end p,#menu.end dl{display:none}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0 0 24px;font-size:15px}dt{color:var(--low)}dd{margin:0}
+button{font:600 16px/1 inherit;font-family:inherit;color:var(--ink);cursor:pointer;border:0;background:none}#go{background:var(--red);padding:16px 30px;border-radius:3px;color:#fff}#go:hover{background:#ea5530}button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#q{position:fixed;right:max(18px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));font-size:13px;font-weight:500;color:var(--low);padding:10px;text-shadow:0 1px 6px #000}
+#msg{position:fixed;left:max(6vw,24px);bottom:calc(max(7vh,28px) + 84px);opacity:0;transition:opacity 1.2s;pointer-events:none;text-shadow:0 1px 18px rgba(10,5,4,.85)}#msg.on{opacity:1}#big{font:400 clamp(40px,7vw,88px)/1.05 "Hiragino Mincho ProN","Yu Mincho",Georgia,serif}#small{color:var(--ink);margin-top:8px}
+#hud{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;padding:0 max(5vw,24px);transition:opacity .5s;pointer-events:none}#hud.off{opacity:0}
+.m{display:flex;gap:9px}.m i{width:6px;height:30px;background:var(--ink);transform:skewX(-14deg);box-shadow:0 0 10px rgba(0,0,0,.6);transition:opacity .4s}.m i.x{opacity:.2}#mR i{background:var(--red)}
+#tip{position:fixed;left:50%;bottom:max(76px,11vh);transform:translateX(-50%);width:max-content;max-width:88vw;text-align:center;font-size:18px;opacity:0;transition:opacity .35s;pointer-events:none;text-shadow:0 1px 12px #000,0 0 3px #000}#tip.on{opacity:1}
+#pad{display:none}.touch.play #pad{display:block}#pad button{position:fixed;width:78px;height:78px;border-radius:50%;background:rgba(20,12,10,.42);border:1.5px solid rgba(244,234,217,.5);font-size:14px;touch-action:none}#bs{right:22px;bottom:92px}#bg{right:112px;bottom:64px}#bd{right:30px;bottom:182px}.touch #hud{bottom:auto;top:max(18px,env(safe-area-inset-top))}.touch #q{top:auto;bottom:6px;left:50%;right:auto;transform:translateX(-50%)}.touch #tip{bottom:auto;top:15vh}.touch .keys{display:none}
+@media(max-height:480px){dl{display:none}#menu p{margin-bottom:12px}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="Samurai duel, 3D scene"></canvas>
+<div id="hud" class="off"><div class="m" id="mL" aria-label="Your lives"></div><div class="m" id="mR" aria-label="Master's lives"></div></div>
+<div id="tip" role="status"></div><div id="msg" role="status"><div id="big"></div><div id="small"></div></div>
+<div id="pad"><button id="bs">Strike</button><button id="bg">Guard</button><button id="bd">Dodge</button></div>
+<div id="menu" class="off"><h1>The samurai duel</h1><p>Three touches win. Be patient: he opens up after his own blow.</p>
+<dl class="keys"><dt>Move</dt><dd>W A S D (Z Q S D) or arrows</dd><dt>Strike</dt><dd>Left click, or J</dd><dt>Guard</dt><dd>Right click, or Shift</dd><dt>Dodge</dt><dd>Space</dd></dl><button id="go">Start</button></div>
+<button id="q" title="Change the picture quality">Picture</button><div id="load">The rain has just stopped…</div>
+<script type="module" src="main.js"></script></body></html>
