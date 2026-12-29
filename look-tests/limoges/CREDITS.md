@@ -18,6 +18,8 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 
 **The city hall and the station** are real buildings, modelled again in code and simplified. Photos on Wikimedia Commons and the French Wikipedia articles were looked at for their shape and for the damage; no photo is used in the game. The scaffolding, the crane, the banner and the messages on the fence are our own idea of the place, not a copy.
 
-**Place de la République and Beaubreuil** are free pictures of the real places, made from descriptions (Wikipedia, the town's own pages). Shops, neighbours, the mural and the house are invented.
+**The museum** and all its porcelain are invented and drawn by this game.
+
+**Place de la République and Beaubreuil** are free pictures of the real places, made from descriptions and photos that were only looked at, never copied. Shops, neighbours, the mural and the house are invented.
 
 **About the fire:** the scene shows what was lost and that people care. It does not say or suggest who did it, and names nobody.

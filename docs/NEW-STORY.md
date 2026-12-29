@@ -67,7 +67,7 @@ At the end you go home to London. Your family thinks you had a nice holiday.
 
 **Home in Limoges.** Your grandparents, Papi and Mamie, live in a small house with a blue door in Beaubreuil, between the blocks. That is why you spend the summer here. Your parents are in London. You can come in at any time and rest on the sofa. You wake up in the morning, but the clock on the wall still says 4:12.
 
-**Scene 1. The course.** Rain on a summer afternoon. Your group visits a porcelain museum (invented, no real name). You are bored. You touch a broken cup with a gold line. All the clocks stop at 4:12.
+**Scene 1. The course.** Rain on a summer afternoon. Your group visits a porcelain museum (invented, no real name). You are bored. You touch a broken cup with a gold line. All the clocks stop at 4:12, and so do the rain and all the people. Only you can move. That is why nobody sees what comes next.
 
 **Scene 2. The voice.** It comes from your headphones. They are not connected.
 
