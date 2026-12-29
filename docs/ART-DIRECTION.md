@@ -1,0 +1,85 @@
+# Art direction: the new mood
+
+This is the look of Starfall from now on. Two playable scenes prove it, and the author approved both. When a rule here and an older page disagree, this page wins. The story is in `NEW-STORY.md`.
+
+| | |
+|---|---|
+| ![](pictures/look-samurai-1.jpg) | ![](pictures/look-samurai-2.jpg) |
+| ![](pictures/look-tokyo-1.jpg) | ![](pictures/look-tokyo-2.jpg) |
+
+- `look-tests/duel/` : samurai Japan at dusk
+- `look-tests/tokyo/` : modern Tokyo at night, in the rain
+
+**Play both before you change anything.** Run `python3 -m http.server` in `look-tests`, then open `/duel/` and `/tokyo/`.
+
+## The mood in one line
+
+A film of today: real places, real materials, low warm light against cool dark air, and a normal teenager who does not belong there.
+
+## Rules
+
+1. **Real first.** Each place looks like a photo of that place. Old things appear only when the story goes to an old time. Collect three real photos before you build.
+2. **One idea of light for each scene.** One warm source leads (paper doors, shop windows, low sun). The rest is cool and dark. No flat light that fills everything.
+3. **The ground tells the story.** Wet stone or asphalt that mirrors the light, with puddles, cracks and joints. A clean flat floor breaks the picture.
+4. **Real surfaces.** Photo textures with relief. Wear, seams, folds. No plain colours, no plastic shine.
+5. **Dark, but readable.** The hero and the danger always stand out against something lighter. Never lose the player in black.
+6. **Air.** Mist, drizzle or dust that glows near lamps. Far things fade.
+7. **Few strong colours.** One or two accents in each scene: red maple and gold paper; neon and gold seams.
+8. **Things move a little.** Leaves, cloth, rain, steam, people walking by.
+9. **The hero is always from today.** Beige hoodie, dark trousers, headphones. In old places this contrast is the point.
+10. **Hands and feet touch things.** Fingers close around a handle, feet stay on the ground. If it looks awkward, fix it before you add more.
+11. **A film camera.** Low, close, slow. Soft background in quiet moments, wide and shaking a little at speed.
+12. **A quiet screen.** White text, one plain font, small. No frames, no parchment, no ornaments.
+
+## What goes
+
+The watercolour look, the engraving look, the fantasy-village look, the spear as a symbol, rounded toy shapes, bright even daylight without shadow, decorated menus. The one exception is the toy world, which is fully toy on purpose.
+
+## Mood for each place
+
+| Place | Light | Ground and air | Accent |
+|---|---|---|---|
+| Limoges, today | Soft morning sun after rain | Pale stone, wet slate | Porcelain white, cobalt |
+| China, about 1650 | Kiln fire in a dark workshop | Clay dust, smoke | Fire orange, blue glaze |
+| Samurai Japan | Low sun, paper doors | Wet stone, leaves | Red maple, gold |
+| Modern Tokyo | Neon and shop windows at night | Wet asphalt, drizzle | Gold seams, red lights |
+| Glacius | Two suns, long shadows | Rock, ice, dust | The blue sword of light |
+| Georgia, 1829 | Hazy forest sun | Mud, river, wood smoke | Dull gold |
+| New York | Hard sun between towers | Steam, dry asphalt | Taxi yellow |
+| Toy world | Bright studio light | Plastic, wood | All colours |
+| La Réunion, Senegal, Kabylie | Strong sun, real nature | Lava rock; red earth; mountain stone | Sea; cloth; silver and coral |
+| London | Grey evening, warm windows | Wet pavement | Bus red |
+
+Only samurai Japan and Tokyo are built and approved. The other rows are a first proposal.
+
+## How it is made
+
+Files are in `look-tests/`. The order matters: most of the mood comes from the first three.
+
+| What | Where |
+|---|---|
+| Draw in high range (half float), grade once at the end: film curve, a little more contrast, cool shadows, dark corners, fine grain | `post.js`, last pass (`fin`) |
+| Wet ground: a real mirror picture, blurred and broken by the relief, stronger in puddles | `duel/world.js`, `tokyo/skins.js` (`road`) |
+| Light: one low warm sun against a weak cool light (duel); a map of all lamps seen from above, read by every surface (Tokyo) | `duel/world.js`, `tokyo/city.js`, `tokyo/glsl.js` |
+| Contact shadows, glow, soft background | `post.js` |
+| Light shafts (duel), glowing drizzle and speed blur (Tokyo) | `post.js` |
+| Bodies, cloth that moves, hands on the sword | `duel/body.js`, `duel/moves.js` |
+| Four quality levels that drop by themselves when it is slow | `LV` in `main.js` |
+
+## Bringing it into the main game
+
+- The main game uses a **changed three.js r149** as a global script. The tests use **r180** as modules. Do not copy light values across: r180 counts light and colour differently. Match by eye, with pictures side by side. Do not swap the engine version as a side effect.
+- The passes in `post.js` and the shader code in `glsl.js` are plain GLSL and are the easiest parts to move. `js/gfx.js` and `js/look.js` are where they belong.
+- **One place at a time.** Finish it, show pictures, wait for a yes, then start the next one. Do not repaint the whole game at once.
+- The laptop comes first. The phone must work, at a lower quality level.
+
+## Check before you call a place done
+
+- [ ] Put a picture next to the four above. Does it look like the same film?
+- [ ] Put it next to three real photos. What gives it away?
+- [ ] Can you say in one word where the light comes from?
+- [ ] Is the hero easy to see within one second?
+- [ ] Look closely at hands, feet, faces and cloth.
+- [ ] Look at it in motion, not only in a still.
+- [ ] Do all quality levels keep the mood?
+- [ ] Is every source and licence in the credits?
