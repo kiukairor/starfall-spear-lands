@@ -310,6 +310,20 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 - The heart of Mr. Arata stopped by itself. ARIA had said so. "That part was true."
 - **The third question has no answers to choose:** a small white plane in the window. "You were there." "Yes." She does not know who the traveller is, and she is afraid of it. Case two begins here.
 - **The shell** from the toy box: he hears the sea, and birds. Next: La Réunion.
+
+### Step 7, built: La Réunion, "The Floor Is Lava" (`reunion.js`)
+
+1. **Black sand.** The shell was right. A volcano smokes behind the palms, and somebody plays maloya far away: a flat rattle (kayamb) and a big drum. The music is made by code and grows louder as one comes nearer.
+2. **The road is cut by lava.** Real thing: on the coast road signs give the year of each flow; ours says 2026. The player crosses: grey rock holds, black crust glows, shakes and sinks. A fall puts him back on the last grey rock. Quick feet (skill) gives a little more time.
+3. **Lina**, who stays because her grandfather stays, and **Gramoun Elie** on the porch of his blue Creole house. "Show me your hands, boy." "No scars. Then it's too early."
+4. **A man sat on that chair, years ago**, with the hero's laugh. He left a glass for a boy who would come over the lava.
+5. **Five red flowers** from the garden. Not the big pretty hibiscus: the small dark cups of roselle. The water in the pot turns red.
+6. **The back of the torn page**, sent from Tokyo by Mr. Arata: a pencil drawing of the hero, older, with a beard and scars on both hands. "The traveller died at 4:12. She asked me to stop the clocks." The page shows his **face**, not his name. ARIA: "I don't remember it. Where that should be, there's a hole. Three minutes long." **Case two is open.**
+7. **The lava stops at the gate**, as it stopped at the church door in 1977. "It's only shy."
+8. **He drinks the bissap.** The picture turns red. Next: Senegal.
+
+*To check with somebody from the island:* the words "Oté" and "Gramoun", the house, and whether Elie would say "bissap" (a Wolof word; here it points to Senegal on purpose).
+
 - Levels 2 and 3 of the little game (the carpet, under the bed) are not built in three dimensions yet.
 
 ## The little game gives real skills (the author's idea, 29 December 2026)
@@ -522,7 +536,7 @@ She was there because Mr. Arata was the only one who knew about the second case.
 
 **The dead one is you:** the adult you of the eleventh universe.
 
-- **La Réunion.** On the back of the torn page, in the hand of Mr. Arata: "The traveller died at 4:12. She asked me to stop the clocks." The traveller has your name.
+- **La Réunion.** On the back of the torn page, in the hand of Mr. Arata: "The traveller died at 4:12. She asked me to stop the clocks." The traveller has your face (built: `reunion.js`).
 - **Senegal.** The old guide has scars on both hands, laughs before your jokes are finished, and never tells you a name. (In Japan you remembered scars, and a beach.)
 - **Kabylia.** Three minutes are missing in ARIA, cut out by somebody who knew her very well.
 - **The planet.** There is a grave with your name on it. It is empty. In it lies the lid of a couscous pot.

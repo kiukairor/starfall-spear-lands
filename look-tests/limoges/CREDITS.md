@@ -41,3 +41,5 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 **The toy world and the theatre:** our own code. Shiyo is our own figure.
 
 **The horse Semicolon and the riders' horses:** Microsoft Rocketbox, Horse_Brown_Saddle_01 (MIT); the gallop is our own code. **New York:** the cars, the Empire State Building and the Statue of Liberty are modelled here in code.
+
+**La Réunion:** two more Microsoft Rocketbox bodies (Female_Party_02, Male_Adult_03 in new colours), MIT. The island, the lava, the house, the plants and the maloya rhythm are our own code. The drawing on the torn page (`data/traveller.jpg`) is made from our own hero; the handwriting is Homemade Apple (Font Diner), Apache License 2.0.
