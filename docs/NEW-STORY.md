@@ -254,6 +254,20 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 > **You:** How is this the same place?
 > **ARIA:** It isn't. But water always goes somewhere.
 
+## The little game console (the author's idea; the details are a proposal, waiting for a yes)
+
+The author: the hero finds an old handheld game next to a computer in the Tokyo tower, takes it into the ship, can play on it, and it leads to the toy world in New York.
+
+**Our own console and game, not a real brand.** The repository is public, and the names and figures of real games belong to other people. The feeling may be the same: grey plastic, four shades of green, jump, run, a drain to slide into.
+
+1. **Tokyo, floor 24.** The tower belongs to **Hoshi**, a maker of toys and games; that is why there are computers. Beside one of them something blinks: a "Pocket Hoshi" of 1989. Its glass is mended with a **golden line**. Mr. Arata repaired it. You put it in your pocket. ("That's stealing." "It's borrowing." "That's what stealing people say.")
+2. **In the Lumen**, between two chapters, you can play it: a small jumping game with a small creature, **Shiyo**. Real, short, good. There are two saved games. The second is called **4:12** and is locked. ARIA does not like this toy: "I would not play that one." Now and then Shiyo stops, turns to the player, and writes: HELLO? IS SOMEBODY THERE?
+3. **New York.** The console wakes up in your pocket. Its screen shows the street where you stand, in green pixels. The nearer you come to one certain gutter, the louder it beeps. On the screen a drain opens; in the street, the gutter opens too. You slide in.
+4. **The toy world is the game that you played in the ship**, now in three dimensions, in wood and plastic. The same hills, the same secrets: who played in the ship knows the short ways. Shiyo is real and was waiting.
+5. **The case.** Mr. Arata hid the last evening in the saved game 4:12, because ARIA cannot read a machine that old. In the toy world you open it, and the toys play the evening again. This solves case one and shows that ARIA was there.
+
+**Why Japan and New York:** the game was made in Tokyo; the door is in New York, because Mr. Arata went there in 1989 to hide it, as far from the tower as he could.
+
 ## Before building Senegal and Kabylia: what to avoid
 
 The author's wish (29 December 2026): check this list before and after building both places. It comes from a short video by Histoires Crépues and Disculture, "Non, l'Afrique dans le jeu vidéo ce n'est pas « juste Kirikou »" (youtube.com/shorts/RupPJwnTEuw).
