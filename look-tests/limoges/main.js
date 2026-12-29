@@ -37,7 +37,7 @@ let padRun = false, tipT = 0; const tip = (s, t, who) => { const m = /^(Potter|P
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // ---- one thing to do at a time, shown when you are near
 let actHeld = 0; $('act').onpointerdown = () => { actHeld = 1; }; for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('act').addEventListener(n, () => { actHeld = 0; }); let snap = 0, act = null, dark = 0, darkTo = 0, inDark = null; function showAct() { const b = $('act'); b.textContent = act ? (touch ? act.label : act.label + '  ·  E') : ''; b.className = act ? (W.button ? 'on hold' : 'on') : ''; }
-function doAct() { if (!act || W.button || st !== 'walk' || dark > .01) return; const a = act; act = null; showAct(); if (a.to) { darkTo = 1; inDark = () => { go(a.to, true); post.set.fade = 0; dark = 0; darkTo = 0; }; } else if (a.do) a.do(); else if (a.run) { darkTo = 1; inDark = () => { a.run(W, { tip, me, look, post }); W.bake(); setTimeout(() => { darkTo = 0; }, 900); }; } }
+function doAct() { if (W?.button && st === 'walk') { W.button.do?.(); return; } if (!act || st !== 'walk' || dark > .01) return; const a = act; act = null; showAct(); if (a.to) { darkTo = 1; inDark = () => { go(a.to, true); post.set.fade = 0; dark = 0; darkTo = 0; }; } else if (a.do) a.do(); else if (a.run) { darkTo = 1; inDark = () => { a.run(W, { tip, me, look, post }); W.bake(); setTimeout(() => { darkTo = 0; }, 900); }; } }
 // ---- keep out of walls, tables and people
 function free(p, ox = p.x, oz = p.z) { here.free(p, W); for (const f of folk) { const d = Math.hypot(p.x - f.x, p.z - f.z); if (f.root.visible && d < .55 && d > 1e-4) { p.x = f.x + (p.x - f.x) / d * .55; p.z = f.z + (p.z - f.z) / d * .55; } } W.map.step(p, ox, oz); }
 function tick(dt) {
