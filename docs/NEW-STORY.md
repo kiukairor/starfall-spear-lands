@@ -385,6 +385,31 @@ The list below is our own reading of the subject; it still holds.
 
 **Weak points in our own plan, to repair before building:** the guide in Senegal is an old man who does not explain himself; both places are introduced by food; "red earth" is the only note for Senegal in `ART-DIRECTION.md`; and olive oil and a jewel must work on the ship for a reason that Lila, the engineer, can explain, not by magic.
 
+## Step 8, Senegal: "He Laughs First"
+
+**Built, playable to the end card.** *A proposal: the author said "keep going" (29 December 2026) and has not seen it yet. Three places: the beach of Ngor in Dakar (`dakar.js`), the wave (`wave.js`), the roof (`terrace.js`).*
+
+**Ngor today** is a fishing quarter of Dakar with concrete houses, painted boats, phones, and one of the most famous waves of the world. Young women there learn to surf and win contests.
+
+| Who | What they want |
+|---|---|
+| **Awa**, 19, surfer. She shapes her own boards and studies ship engines | To win today's team final. Her partner has a fever, so she needs anybody who can stand up |
+| **Modou**, 12, her brother. Films everything | One million views |
+| **Ibou**, plays the music and speaks at the contest | That everybody is as loud as he is |
+| **Madame Sarr**, their mother, runs a boat company | That everybody eats |
+| **"Tonton"**, the guide. White beard, sunglasses, long sleeves in the heat | He does not say it |
+
+1. **The glass is still red**, but it stands on a plastic table on a beach, and somebody laughs before you have said anything. He laughs before every joke. His old headphones hang on the chair; a line of gold holds them together. Nobody speaks about them.
+2. **ARIA cannot see him.** "Who are you talking to?" "The man next to me." "There is nobody next to you. There is only you. I see you twice."
+3. **Awa needs a partner.** "Have you ever surfed?" "I have been in a canoe." A short lesson on dry sand.
+4. **The wave** (a game of its own): stay between the white water behind you and the flat water in front of you. High on the wave gives height, low gives speed. At the end the wave closes over you like a tunnel.
+5. **The prize is a big wooden spoon.** Who wins serves the food for everybody. The spoon is **key 3**. ARIA: "I have looked for it in eleven universes. I was looking for something more expensive."
+6. **The evening on the roof.** Couscous of millet. Madame Sarr: "Best couscous in the world. This is not an opinion, it was a contest. 2019." (True.) The guide: "Careful. Do not say that where you are going."
+7. **You see his hands** when he takes the bowl: scars, like in the drawing. You ask for his name. "Lift the lid. It gets cold."
+8. **The lid**, white steam, and other mountains.
+
+*A sentence that matters:* "Nit, nitay garabam": a person is the medicine of a person. **To check with somebody who speaks Wolof**, with "Jërëjëf" on a boat. **To decide by the author:** key 3 is a spoon; Tonton hears ARIA; Awa's last words ("It's always the pump") prepare the repair of the ship in Kabylia. *Idea:* the voice of Tonton could be the voice of the hero, only older. Not done, because that voice belongs to the hero alone.
+
 ## Step 8 to 9. From Senegal to Kabylia: the pot
 
 **The passage is a couscous pot** (a passage is always a simple thing). In Dakar, a family invites you to eat. The old guide is at the table. The couscous of Senegal is made of millet, the one of Kabylia of wheat.

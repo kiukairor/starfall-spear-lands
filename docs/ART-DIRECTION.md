@@ -111,7 +111,7 @@ A second pair of eyes took its own pictures of 22 levels and gave marks (10 = a 
 | 4 | home, theatre, roof |
 | 3 | the tower in Tokyo |
 
-Then New York and Georgia were built again with `wear.js` (creek, printing room, ride, rapids). They have no new mark yet. **Weakest now: the tower, the roof, home, the theatre.** What the best levels do: photo textures with relief, a real ground, one warm light against cool shade, and people and things within three metres of the path.
+Then New York and Georgia were built again with `wear.js` (creek, printing room, ride, rapids). They have no new mark yet. The tower and the roof were built again on the same day. **Weakest now: home and the theatre**, then La Réunion, the garage and Beaubreuil. What the best levels do: photo textures with relief, a real ground, one warm light against cool shade, and people and things within three metres of the path.
 
 ## Check before you call a place done
 

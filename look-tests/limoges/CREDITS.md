@@ -43,3 +43,5 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 **The horse Semicolon and the riders' horses:** Microsoft Rocketbox, Horse_Brown_Saddle_01 (MIT); the gallop is our own code. **New York:** the cars, the Empire State Building and the Statue of Liberty are modelled here in code.
 
 **La Réunion:** two more Microsoft Rocketbox bodies (Female_Party_02, Male_Adult_03 in new colours), MIT. The island, the lava, the house, the plants and the maloya rhythm are our own code. The drawing on the torn page (`data/traveller.jpg`) is made from our own hero; the handwriting is Homemade Apple (Font Diner), Apache License 2.0.
+
+**Tokyo, the night city and the lobby:** our own code. **Ngor, Dakar:** seven more Microsoft Rocketbox bodies (Medical_Female_01, Business_Female_01, Male_Adult_04, Male_Adult_12, Male_Child_02, Sports_Male_01, Sports_Male_04, most in new colours), MIT. The houses, boats, boards, murals, the wave and the music are our own code; no real person, shop or contest is shown.
