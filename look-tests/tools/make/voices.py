@@ -18,7 +18,7 @@ CAST = {
  'Uncle': ('8*0.4+9*0.6', .90, .3, 'en', ''), 'Tomoe': ('9', .88, -.4, 'en', ''), 'Goro': ('9*0.7+7*0.3', .94, -1.8, 'en', ''), 'Aki': ('0', 1.05, 0, 'en', ''), 'Yuki': ('0*0.6+1*0.4', 1.08, .5, 'en', ''), 'Ren': ('7*0.5+5*0.5', 1.02, 0, 'en', ''),
  'F': ('0', 1.08, 0, 'fr', ''), 'M': ('7*0.5+9*0.5', 1.06, 0, 'fr', ''), 'CF': ('0*0.5+2*0.5', 1.06, 0, 'en', ''), 'CM': ('6*0.5+7*0.5', 1.06, -.5, 'en', '') }
 # how it is said, where the words alone are not enough: speed, and a sound before it
-HOW = {'He’s cold.': (.86, ''), 'Kaz. I’m so sorry.': (.88, ''), 'Grandfather?': (.95, ''), 'Why can’t I hear the clocks?': (.92, ''), '... I’m so sorry.': (.88, '<breath> '), 'You don’t sound glad.': (.95, ''), 'ARIA. It wasn’t him.': (.92, ''), 'Two cups. Both are empty. And both are still a little warm.': (.98, '')}
+HOW = {'No. It’s not.': (.80, ''), 'No. Good. I’m glad.': (.86, ''), 'Two hundred clocks?': (.88, ''), 'He’s cold.': (.86, ''), 'Kaz. I’m so sorry.': (.88, ''), 'Grandfather?': (.95, ''), 'Why can’t I hear the clocks?': (.92, ''), '... I’m so sorry.': (.88, '<breath> '), 'You don’t sound glad.': (.95, ''), 'ARIA. It wasn’t him.': (.92, ''), 'Two cups. Both are empty. And both are still a little warm.': (.98, '')}
 SAID = {'Please do not say it so close to the d...': 'Please do not say it so close to the door'}  # what is spoken, where it is not what is written
 def key(who, s):  # the same small sum as in story.js
     h = 2166136261
