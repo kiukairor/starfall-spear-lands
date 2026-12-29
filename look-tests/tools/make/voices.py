@@ -1,30 +1,31 @@
 #!/usr/bin/env python3
-"""Records every spoken line of the story with Kokoro-82M (Apache 2.0), through sherpa-onnx, on this machine.
-   python3 voices.py MODEL_FOLDER [only this name]      MODEL_FOLDER: kokoro-multi-lang-v1_0 from the sherpa-onnx releases
-Lines are read out of the chapters, so there is no second list. Only new or changed lines are recorded. Result: limoges/data/voice-<chapter>.json (mp3 as text, by id) and voice-index.json"""
+"""Records every spoken line of the story with Supertonic 3 (model: OpenRAIL-M), through sherpa-onnx, on this machine.
+   python3 voices.py MODEL_FOLDER [only this name]      MODEL_FOLDER: sherpa-onnx-supertonic-3-tts-int8-2026-05-11 from the sherpa-onnx releases (tts-models)
+Lines are read out of the chapters, so there is no second list. Only new or changed lines are recorded. Result: limoges/data/voice-<chapter>.json (mp3 as text, by id) and voice-index.json
+Then listen, or at least let a recogniser listen: python3 hear.py WHISPER_FOLDER"""
 import base64, re, sys, os, json, subprocess, hashlib, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); G = os.path.join(HERE, '..', '..', 'limoges'); DATA = os.path.join(G, 'data'); OUT = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'starfall-voices'); M = sys.argv[1]; ONLY = sys.argv[2] if len(sys.argv) > 2 else None
-TMP = os.environ.get('TMPDIR', '/tmp'); NAMES = 'af_alloy af_aoede af_bella af_heart af_jessica af_kore af_nicole af_nova af_river af_sarah af_sky am_adam am_echo am_eric am_fenrir am_liam am_michael am_onyx am_puck am_santa bf_alice bf_emma bf_isabella bf_lily bm_daniel bm_fable bm_george bm_lewis ef_dora em_alex ff_siwis'.split()
-# voice (or a mix), speed, pitch in semitones, reading (us, gb, fr), sound: '' | iron | door
+TMP = os.environ.get('TMPDIR', '/tmp')
+# The model has ten voices: 0 to 4 are women, 5 to 9 are men. A mix of two is a new person.
+# voice (or a mix), speed, pitch in semitones (small steps only, big ones sound false), language, sound: '' | iron | door
 CAST = {
- 'ARIA': ('af_heart', .95, 0, 'us', ''), 'You': ('bm_fable*0.45+am_puck*0.55', 1.0, 1.4, 'gb', ''), 'Guide': ('bf_emma', .96, 0, 'gb', ''), 'Door': ('af_nicole', .92, -1, 'us', 'door'),
- 'Mei': ('af_kore*0.55+bf_lily*0.45', .98, .8, 'gb', ''), 'Guard': ('am_onyx', .80, -3, 'us', 'iron'), 'Captain': ('am_onyx', .80, -2.5, 'us', 'iron'), 'Iron Guest': ('am_onyx*0.6+am_fenrir*0.4', .78, -3, 'us', 'iron'),
- 'Potter': ('am_adam', .88, -1, 'us', ''), 'Painter': ('bf_alice', .90, -.5, 'gb', ''), 'Old man': ('am_santa', .86, -.5, 'us', ''), 'Papi': ('bm_george', .88, -.5, 'gb', ''),
- 'Uncle': ('bm_george*0.45+am_santa*0.55', .84, -.6, 'gb', ''), 'Tomoe': ('bm_lewis*0.65+am_michael*0.35', .82, -1.2, 'gb', ''), 'Goro': ('am_echo*0.5+am_fenrir*0.5', .86, -3, 'us', ''), 'Aki': ('af_sarah', 1.0, 0, 'us', ''), 'Yuki': ('af_sarah', 1.02, .9, 'us', ''), 'Ren': ('am_liam', .98, .3, 'us', ''),
- 'F': ('ff_siwis', 1.05, 0, 'fr', ''), 'M': ('ff_siwis*0.45+am_michael*0.55', 1.0, -1.5, 'fr', ''), 'CF': ('bf_alice', 1.05, 0, 'gb', ''), 'CM': ('am_adam', 1.02, -.5, 'us', '') }
+ 'ARIA': ('2', 1.02, 0, 'en', ''), 'You': ('5*0.5+8*0.5', 1.06, 0, 'en', ''), 'Kaz': ('7', 1.04, .4, 'en', ''), 'Guide': ('3', 1.0, 0, 'en', ''), 'Door': ('4', .88, -.6, 'en', 'door'),
+ 'Mei': ('1*0.6+0*0.4', 1.04, 0, 'en', ''), 'Guard': ('9', .86, -2, 'en', 'iron'), 'Captain': ('9', .86, -1.5, 'en', 'iron'), 'Iron Guest': ('9*0.6+6*0.4', .82, -2, 'en', 'iron'),
+ 'Potter': ('6*0.6+8*0.4', .95, -.5, 'en', ''), 'Painter': ('3*0.5+4*0.5', .94, -.5, 'en', ''), 'Old man': ('9*0.5+6*0.5', .88, 0, 'en', ''), 'Papi': ('6', .92, 0, 'en', ''),
+ 'Uncle': ('8*0.4+9*0.6', .90, .3, 'en', ''), 'Tomoe': ('9', .88, -.4, 'en', ''), 'Goro': ('9*0.7+7*0.3', .94, -1.8, 'en', ''), 'Aki': ('0', 1.05, 0, 'en', ''), 'Yuki': ('0*0.6+1*0.4', 1.08, .5, 'en', ''), 'Ren': ('7*0.5+5*0.5', 1.02, 0, 'en', ''),
+ 'F': ('0', 1.08, 0, 'fr', ''), 'M': ('8', 1.06, 0, 'fr', ''), 'CF': ('4', 1.06, 0, 'en', ''), 'CM': ('8', 1.06, -.5, 'en', '') }
+# how it is said, where the words alone are not enough: speed, and a sound before it
+HOW = {'He’s cold.': (.86, ''), 'Kaz. I’m so sorry.': (.88, ''), 'Grandfather?': (.95, ''), 'Why can’t I hear the clocks?': (.92, ''), '... I’m so sorry.': (.88, '<breath> '), 'You don’t sound glad.': (.95, ''), 'ARIA. It wasn’t him.': (.92, ''), 'Two cups. Both are empty. And both are still a little warm.': (.98, '')}
 SAID = {'Please do not say it so close to the d...': 'Please do not say it so close to the door'}  # what is spoken, where it is not what is written
-# the French voice has no dictionary in this model. These are all its words, by hand: written, sound by sound
-FR = {'Doucement !': 'dˈusmɑ̃ !', 'Hé ! Attention !': 'ˈe ! atɑ̃sjˈɔ̃ !', 'Oh là, ça court !': 'olˈa , sa kˈuʁ !', 'On ne court pas comme ça !': 'ɔ̃ nə kuʁ pˈa kɔm sˈa !', 'Pardon !': 'paʁdˈɔ̃ !', 'Ça va ?': 'sa vˈa ?', 'Hé, regarde devant toi !': 'ˈe , ʁəɡaʁd dəvɑ̃ twˈa !'}
 def key(who, s):  # the same small sum as in story.js
     h = 2166136261
     for c in who + '|' + s: h = ((h ^ ord(c)) * 16777619) & 0xffffffff
     return format(h, '08x')
-fxv = lambda c: c[4] != 'iron'  # iron voices were made again, clearer
 def lines():
     global BY; BY = {}
     L, S = [], r"'((?:[^'\\]|\\.)*)'"; un = lambda t: t.replace("\\'", "'")
-    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'home.js', 'main.js'):
+    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', 'home.js', 'main.js'):
         s = open(os.path.join(G, f), encoding='utf8').read(); n0 = len(L)
         for who, t in re.findall(r"\['(" + '|'.join(k for k in CAST if len(k) > 2) + r")', " + S, s): L.append((who, un(t)))
         for who, t in re.findall(r"'(Potter|Painter|Old man|Papi): ((?:[^'\\]|\\.)*)'", s): L.append((who, un(t)))
@@ -43,34 +44,33 @@ def main():
         p = os.path.join(DATA, f'voice-{c}.json')
         for k, b in (json.load(open(p)) if os.path.exists(p) else {}).items(): os.path.exists(f'{OUT}/{k}.mp3') or open(f'{OUT}/{k}.mp3', 'wb').write(base64.b64decode(b))
     dur = old.get('dur', {}); mixes = {}
-    V = np.fromfile(os.path.join(M, 'voices.bin'), dtype=np.float32); V = V.reshape(-1, 510 * 256).copy(); slot = 31
+    b = open(os.path.join(M, 'voice.bin'), 'rb').read(); h = np.frombuffer(b[:48], np.int64).copy(); n, k1 = int(h[0]), int(h[1] * h[2]); V = np.frombuffer(b[48:], np.float32); A, B = V[:n * k1].reshape(n, -1), V[n * k1:].reshape(n, -1); A2, B2 = list(A), list(B)
     for v, *_ in CAST.values():
         if v in mixes: continue
-        if '*' not in v: mixes[v] = NAMES.index(v); continue
-        V[slot] = sum(float(p.split('*')[1]) * V[NAMES.index(p.split('*')[0])] for p in v.split('+')); mixes[v] = slot; slot += 1
-    vb = os.path.join(M, 'voices-mix.bin'); V.tofile(vb); eng = {}; fr = {}
-    for t, p in FR.items(): fr[t] = ' '.join(w if w in '!,?' else fr.setdefault('=' + w, 'q' + ''.join(chr(97 + int(c)) for c in str(len(fr)))) for w in p.split())
-    with open(f'{M}/lexicon-fr-hand.txt', 'w', encoding='utf8') as f: f.writelines(v + ' ' + ' '.join(k[1:]) + '\n' for k, v in fr.items() if k[0] == '=')
-    def tts(lang):
-        if lang not in eng: eng[lang] = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(model=f'{M}/model.onnx', voices=vb, tokens=f'{M}/tokens.txt', data_dir=f'{M}/espeak-ng-data', dict_dir=f'{M}/dict', lexicon=f'{M}/lexicon-fr-hand.txt' if lang == 'fr' else f'{M}/lexicon-{lang}-en.txt'), num_threads=4, provider='cpu')))
-        return eng[lang]
+        if '*' not in v: mixes[v] = int(v); continue
+        P = [p.split('*') for p in v.split('+')]; mixes[v] = len(A2); A2.append(sum(float(w) * A[int(i)] for i, w in P)); B2.append(sum(float(w) * B[int(i)] for i, w in P))
+    h[0] = h[3] = len(A2); vb = os.path.join(M, 'voice-mix.bin'); open(vb, 'wb').write(h.tobytes() + np.array(A2, np.float32).tobytes() + np.array(B2, np.float32).tobytes()); f = lambda x: os.path.join(M, x)
+    eng = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(supertonic=sherpa_onnx.OfflineTtsSupertonicModelConfig(duration_predictor=f('duration_predictor.int8.onnx'), text_encoder=f('text_encoder.int8.onnx'), vector_estimator=f('vector_estimator.int8.onnx'), vocoder=f('vocoder.int8.onnx'), tts_json=f('tts.json'), unicode_indexer=f('unicode_indexer.bin'), voice_style=vb), num_threads=4))); R = eng.sample_rate
+    def tts(text, sid, speed, lang):
+        g = sherpa_onnx.GenerationConfig(); g.sid = sid; g.speed = speed; g.num_steps = 16; g.extra = {'lang': lang}; return np.array(eng.generate(text, g).samples, np.float32)
     jobs = []
     for who, t in want:
-        c = CAST[who]; k = key(who, t); sig = hashlib.md5(json.dumps([c, SAID.get(t, t), 3 if fxv(c) else 4]).encode()).hexdigest()[:8]
+        c = CAST[who]; k = key(who, t); sig = hashlib.md5(json.dumps([c, SAID.get(t, t), HOW.get(t), 5]).encode()).hexdigest()[:8]
         if ONLY and who != ONLY or made.get(k) == sig and os.path.exists(f'{OUT}/{k}.mp3'): continue
         v, speed, pitch, lang, fx = c; f = 2 ** (pitch / 12); parts = []; w = f'{TMP}/vo-{k}-{sig}.wav'
         if os.path.exists(w): jobs.append((k, w, f, fx, sig, who, t)); continue
-        for i, p in enumerate(re.split(r'\s*\.\.\.\s*', fr[t] if lang == 'fr' else SAID.get(t, t))):
-            if i: parts.append(np.zeros(int(24000 * (.42 if parts else .15)), np.float32))
-            if re.search(r'\w', p): a = tts(lang).generate(p.strip(), sid=mixes[v], speed=speed / f); x = np.array(a.samples, np.float32); loud = np.where(np.abs(x) > .012)[0]; parts.append(x[max(0, loud[0] - 500):loud[-1] + 1900])
+        slow, first = HOW.get(t, (1, ''))
+        for i, p in enumerate(re.split(r'\s*\.\.\.\s*', SAID.get(t, t).replace('’', "'"))):
+            if i: parts.append(np.zeros(int(R * (.42 if parts else .15)), np.float32))
+            if re.search(r'\w', p): x = tts(first + p.strip(), mixes[v], speed * slow / f, lang); first = ''; loud = np.where(np.abs(x) > .012)[0]; parts.append(x[max(0, loud[0] - 900):loud[-1] + 3600])
         x = np.concatenate(parts); 
-        if t in SAID: x = x[:len(x) - int(24000 * .30)]; x[-300:] *= np.linspace(1, 0, 300)
-        sf.write(w, x, 24000); jobs.append((k, w, f, fx, sig, who, t))
+        if t in SAID: x = x[:len(x) - int(R * .30)]; x[-300:] *= np.linspace(1, 0, 300)
+        sf.write(w, x, R); jobs.append((k, w, f, fx, sig, who, t))
     def enc(j):
-        k, w, f, fx, sig, who, t = j; af = [f'asetrate={int(24000 * f)}', 'aresample=24000', 'highpass=f=70']
-        if fx == 'iron': af += ['flanger=delay=3:depth=1:regen=30:speed=.18', 'aecho=.9:.8:19|31:.28|.18', 'highpass=f=120', 'lowpass=f=4200']
+        k, w, f, fx, sig, who, t = j; af = [f'asetrate={int(44100 * f)}', 'aresample=44100', 'highpass=f=70']
+        if fx == 'iron': af += ['flanger=delay=3:depth=1:regen=30:speed=.18', 'aecho=.9:.8:19|31:.28|.18', 'highpass=f=120', 'lowpass=f=5200']
         if fx == 'door': af += ['aecho=.8:.75:90|170|290:.34|.22|.13', 'lowpass=f=6500']
-        af += ['loudnorm=I=-17:TP=-1.5:LRA=7', 'aresample=24000']; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-af', ','.join(af), '-ac', '1', '-b:a', '56k', f'{OUT}/{k}.mp3'], check=True); d = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'{OUT}/{k}.mp3'])); os.remove(w); return k, round(d, 2), sig
+        af += ['loudnorm=I=-17:TP=-1.5:LRA=7', 'aresample=44100']; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-af', ','.join(af), '-ac', '1', '-b:a', '72k', f'{OUT}/{k}.mp3'], check=True); d = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'{OUT}/{k}.mp3'])); os.remove(w); return k, round(d, 2), sig
     with ThreadPoolExecutor(4) as ex:
         for k, d, sig in ex.map(enc, jobs): dur[k] = d; made[k] = sig
     ks = {key(w, t) for w, t in want}

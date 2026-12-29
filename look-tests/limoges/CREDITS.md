@@ -18,7 +18,9 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 
 **The city hall and the station** are real buildings, modelled again in code and simplified. Photos on Wikimedia Commons and the French Wikipedia articles were looked at for their shape and for the damage; no photo is used in the game. The scaffolding, the crane, the banner and the messages on the fence are our own idea of the place, not a copy.
 
-**Voices:** made with Kokoro-82M (Apache 2.0) through sherpa-onnx. No real person was copied.
+**Voices:** made with Supertonic 3 by Supertone (model licence: OpenRAIL-M, which forbids harmful use) through sherpa-onnx (Apache 2.0). Only the ten voices that come with the model, and mixes of them. No real person was copied.
+
+**Tokyo:** Kaz's car is the one from our race (`look-tests/tokyo/CREDITS.md`). The garage, the workshop and its two hundred clocks are made here in code. The three people are Microsoft Rocketbox bodies (MIT) in clothes of our own.
 
 **Japan, about 1650:** the courtyard, pines, maples and stones come from the samurai duel (`look-tests/duel/CREDITS.md`: Poly Haven, CC0). One more Microsoft Rocketbox body (MIT). The city behind the gate is a picture of our own Tokyo test. Workshop, clothes, weapons and gate are made here in code.
 

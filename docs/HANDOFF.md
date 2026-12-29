@@ -43,7 +43,7 @@ For any agent that continues this work without the first conversation. Last upda
 
 - China was built **without photos**: no photo site answered that day. Compare it with real pictures of the old ovens of Jingdezhen before you polish it.
 - China draws much (about 1.6 million triangles with shadows and mirror). Never measured on a real graphics card.
-- The voices are made by a computer (Kokoro) and were checked by a speech recogniser, not by ear.
+- The voices are made by a computer (Supertonic 3 since 29 December) and were checked by a speech recogniser, not by ear. The author found the first ones robotic and the hero too girlish. Two other models were tried: Kokoro (flat) and Pocket TTS (it sometimes says a wrong word, once a rude one: never use it without checking every line).
 
 - **Speed:** on the author's laptop (a Mac), Tokyo drops from High to Medium by itself. It should stay on High. Never measured on a real graphics card. Look first at: the mirror (`ref`), the haze pass (`air`), the live cube picture on the car (`cube`), 4 samples, `dpr` 1.5.
 - **Sound** has never been heard by the one who wrote it. No music yet.
@@ -64,7 +64,8 @@ For any agent that continues this work without the first conversation. Last upda
 - **Steps** are made in `steps.js`: heel, roll, toe, for each floor (`floor`), with the echo of the place (`echo`). The author found the first version unnatural.
 - **People of another time** are the same modern bodies in new clothes: `dress.js` cuts jackets, skirts, armour, hats and masks from the body itself, so they move with it. `tools/make/dress.html` shows them in a row (copy it into `limoges/` to open it).
 - **Hands that carry something while walking:** `person.carry` returns where each hand goes (`reach()` in `folk.js`). Look at the grip from above and from the side; fingers went through the cup three times before it was right.
-- **Voices:** `tools/make/voices.py` reads every spoken line out of the chapters, records what is new or changed, and packs one file for each chapter. After changing a line, run it again. The cast is at its top. Mouths follow the loudness of the voice.
+- **Voices:** `tools/make/voices.py` reads every spoken line out of the chapters, records what is new or changed, and packs one file for each chapter. After changing a line, run it again. The cast is at its top. **Write lines as people speak** ("don't", "it's"): the author hears long forms as robotic. Only Master Tomoe, the door and the iron men speak formally. Mouths follow the loudness of the voice.
+- **Pause** (P or Esc) and the case file (C) were added on the same day; the pause first appeared on the preview page, not in the repository. Before updating the preview, compare its files with the repository, or somebody's work is lost.
 - **Weapons never enter the body** that holds them (`clear()` in `fighter.js`). `weapons-limoges.js` measures it in every frame of a fight.
 - **Fights** outside the duel: `fighter.js` (body, weapons) and `fight.js` (rules). Each opponent has a style: slow and too heavy to stop (`heavy`), two at once (`duo`), one who punishes repeating (`copy`). Lose and you try that fight again.
 - The courtyard `yard.js` is a copy of the approved `duel/world.js`. The master wears clothes from `dress.js` here, not the moving cloth of the duel.
@@ -72,7 +73,7 @@ For any agent that continues this work without the first conversation. Last upda
 
 ## Next
 
-Step 4, Tokyo: Kaz and the garage behind the gate (with the mended cup on the shelf), the workshop of the clockmaker and the case file, then the approved race in `look-tests/tokyo/`, the roof, the white "plane" that is the Lumen. She does not go to space here. Still open from step 1: scene 3, the machine of Voss and the fight with a metal pole.
+Step 4, Tokyo, **is built up to the race**: `garage.js`, `clocks.js` (the first case), `kase.js` (the case file, kept in the browser), and the approved race, which opens as a page inside the story (`race()` in `main.js`; the race sends a message when it is won). Next: the roof, the white "plane" that is the Lumen, and the take-off. She does not go to space here. Still open from step 1: scene 3, the machine of Voss and the fight with a metal pole.
 
 New bodies: Microsoft Rocketbox (MIT, on GitHub) has 115 more, also children. The same library has more than 400 **recorded movements** for these bodies. 46 are in `limoges/data/moves.json`; `moves.js` plays and mixes them, `walk.js` chooses them and makes people look, jump aside or speak. Do not animate walking by hand again: it was tried twice and looked wrong. `folk.js` can still pose hands by numbers (holding a ball). `site.js` holds the tools for open places.
 

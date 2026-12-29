@@ -30,14 +30,14 @@ export class Person {
     if (this.fighter) return this.fighter.show(dt);
     if (!this.mocap || this.hands) return this.hold(dt); this.t += dt; const o = this.o, L = this.body.legL, v = this.v / L, W = M.c[this.walkC], F = M.c[this.fastC], Rn = M.c[this.runC];
     // things to do while standing: when one ends, the next begins, softly
-    const n = this.now; n.t += dt; if (this.was) { this.was.t += dt; this.fade += dt * (this.fk || 2); if (this.fade >= 1) this.was = null; } if (!this.was && n.t > n.c.dur - .6) { const l = this.idle, k = l[Math.random() * l.length | 0]; this.was = n; this.now = { c: M.c[k], t: 0 }; this.fade = 0; this.fk = 1.8; }
+    const n = this.now; if (!this.asleep) n.t += dt; if (this.was) { this.was.t += dt; this.fade += dt * (this.fk || 2); if (this.fade >= 1) this.was = null; } if (!this.was && n.t > n.c.dur - .6) { const l = this.idle, k = l[Math.random() * l.length | 0]; this.was = n; this.now = { c: M.c[k], t: 0 }; this.fade = 0; this.fk = 1.8; }
     const gw = this.gw += ((this.v > .10 ? 1 : 0) - this.gw) * Math.min(1, dt * (this.v > .1 ? 9 : 6)), run = this.rw += (smooth(2.15, 2.75, this.v) - this.rw) * Math.min(1, dt * 8); const fast = clamp((v - W.v) / Math.max(.05, F.v - W.v));
     // one beat for all three, so the same foot lands at the same time
     const own = mix(mix(W.v * W.dur, F.v * F.dur, fast), Rn.v * Rn.dur, run), g0 = this.gait; if (this.v > .05) this.gait += dt * clamp(v / own, .45, 2.4); clear(o); const at = c => this.gait + c.hit;
     add(o, W, at(W), gw * (1 - run) * (1 - fast)); if (F !== W) add(o, F, at(F), gw * (1 - run) * fast); if (F === W) add(o, W, at(W), gw * (1 - run) * fast); add(o, Rn, at(Rn), gw * run);
     const s = this.fade * this.fade * (3 - 2 * this.fade); add(o, this.now.c, this.now.t / this.now.c.dur, (1 - gw) * (this.was ? s : 1)); if (this.was) add(o, this.was.c, Math.min(.9999, this.was.t / this.was.c.dur), (1 - gw) * (1 - s));
     if (this.onStep && gw > .5) { const h = Math.floor(this.gait * 2 + .08) - Math.floor(g0 * 2 + .08); if (h > 0) this.onStep(this, run); }
-    const S = this.S; this.body.play(o, { names: M.names, x: this.x, z: this.z, yaw: this.yaw, look: this.look, lookY: this.lookY, lean: this.leanF || 0, bank: this.bank, lift: (this.lift || 0) + (this.base || 0), talk: this.mouth(dt) }); if (this.carry) this.body.reach(this.carry(this), this.yaw, this.grip ?? .3);
+    const S = this.S; this.body.play(o, { names: M.names, x: this.x, z: this.z, yaw: this.yaw, look: this.look, lookY: this.lookY, lean: this.leanF || 0, bank: this.bank, lift: (this.lift || 0) + (this.base || 0), sleep: this.asleep ? this.asleep : 0, talk: this.mouth(dt) }); if (this.carry) this.body.reach(this.carry(this), this.yaw, this.grip ?? .3);
   }
   // the mouth opens and closes while this person speaks
   mouth(dt) { const t = this.t, lv = this.speak > 0 && this.loud ? this.loud() : -1, o = lv >= 0 ? Math.min(1.1, lv * 1.5) : this.speak > 0 ? Math.max(0, Math.sin(t * 17) * .6 + Math.sin(t * 9.7 + 1) * .5 + Math.sin(t * 27) * .25) * (.4 + .6 * noise(t * 2.3, this.seed)) : 0; if (this.speak > 0) this.speak -= dt; this.jaw = (this.jaw || 0) + (o - (this.jaw || 0)) * Math.min(1, dt * 22); return this.jaw * .16; }
