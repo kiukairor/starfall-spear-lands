@@ -217,6 +217,43 @@ This is her biggest lie, and it is said as a joke. It comes back in Kabylia.
 
 ---
 
+## Step 5. Georgia, 1829: "Not Florida"
+
+**Goal:** get the second key, and get out before the gold diggers break the printing press.
+
+**What is true here.** In 1829 the north of Georgia is the land of the **Cherokee Nation**. They have a capital (New Echota), a court, farms, and since 1828 a weekly newspaper, the *Cherokee Phoenix*, printed in Cherokee and English with the 86 signs that Sequoyah made. That year gold is found on their land, and thousands of strangers come to take it without asking. The Cherokee call it the Great Intrusion. Our people are invented; the place, the paper and the facts are not.
+
+**How we show it.** Wooden houses, ink, paper, shirts and printed cotton. No feathers, no tipis, no "wise Indian". The Cherokee people here are printers, farmers and lawyers' sons, busy and funny. **They save the hero**, not the other way round. We do not show the removal of 1838; one sentence of Sarah's says that she knows what may come. No real person speaks.
+
+**Scene 1. The landing.** The Lumen comes down between tall trees, at dawn, in mist.
+
+> **ARIA:** Cape Canaveral, Florida. The space center.
+> **You:** ARIA. That's a cow.
+> **ARIA:** ... Georgia.
+> **You:** You missed by one state?
+> **ARIA:** And two hundred years. The wind was strong.
+
+Why Cape Canaveral? She says: for a spare part. She does not say for what. (It is the part that Kabylia finds.)
+
+**Scene 2. The creek.** Men stand in the water and shake pans. One finds a yellow grain and hides it. The signs say "Private", on land that is not theirs.
+
+**Scene 3. Sarah Waters**, 19, sets the letters at the newspaper: two languages, 86 signs and 26. She finds you, not you her.
+
+> **Sarah:** You're standing in my uncle's corn.
+> **You:** Sorry. Are you ... Is this ...
+> **Sarah:** The Cherokee Nation. You need a permit. Everybody forgets the permit.
+
+**Scene 4. The print shop. The case goes on.** On the wall hangs a pocket watch that stopped at 4:12. Its glass is mended with one gold line: the hand of Mr. Arata, born 1945. The old owner, a traveller, paid with it for a printed page. You print the page again with Sarah (ink, paper, pull): it is a notice, "LOST: one friend. Answers to the name of ARIA." No signature.
+
+ARIA gives two opinions here. One really helps: the scratches inside the watch are a date. One leads you wrong: "A copy. Gold is common here."
+
+**Scene 5. The night.** Gold diggers come to break the press, led by a man of Voss who looks for the second key. The key is a piece of type, a letter in the case that fits no word. You hold the door together with Sarah and her uncle.
+
+**Scene 6. The river.** Out through the back and down the rapids in a canoe, with the key. In the last mist the trees are street lamps. The river is a wet road, and a sign says: NEW YORK 9.
+
+> **You:** How is this the same place?
+> **ARIA:** It isn't. But water always goes somewhere.
+
 ## Before building Senegal and Kabylia: what to avoid
 
 The author's wish (29 December 2026): check this list before and after building both places. It comes from a short video by Histoires Crépues and Disculture, "Non, l'Afrique dans le jeu vidéo ce n'est pas « juste Kirikou »" (youtube.com/shorts/RupPJwnTEuw).
