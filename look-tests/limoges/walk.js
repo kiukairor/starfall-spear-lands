@@ -27,6 +27,7 @@ export class Person {
   acts(o) { Object.assign(this, { walkC: o.walk || 'm_walk_neutral_01', fastC: o.fast || o.walk || 'm_walk_neutral_03', runC: o.run || 'm_run_neutral_02', idle: o.idle || ['m_idle_neutral_01'], mocap: true }); this.o = blank(); this.gait = Math.random(); this.now = { c: M.c[this.idle[0]], t: Math.random() * 6 }; this.was = null; this.fade = 1; this.gw = 0; this.rw = 0; this.fear = 0; this.see = 0; this.bank = 0; return this; }
   act(name, back = .5) { if (this.now.name === name) return; this.was = this.now; this.now = { c: M.c[name], t: 0, name }; this.fade = 0; this.fk = 1 / back; }
   tick(dt) {
+    if (this.fighter) return this.fighter.show(dt);
     if (!this.mocap || this.hands) return this.hold(dt); this.t += dt; const o = this.o, L = this.body.legL, v = this.v / L, W = M.c[this.walkC], F = M.c[this.fastC], Rn = M.c[this.runC];
     // things to do while standing: when one ends, the next begins, softly
     const n = this.now; n.t += dt; if (this.was) { this.was.t += dt; this.fade += dt * (this.fk || 2); if (this.fade >= 1) this.was = null; } if (!this.was && n.t > n.c.dur - .6) { const l = this.idle, k = l[Math.random() * l.length | 0]; this.was = n; this.now = { c: M.c[k], t: 0 }; this.fade = 0; this.fk = 1.8; }
@@ -36,10 +37,13 @@ export class Person {
     add(o, W, at(W), gw * (1 - run) * (1 - fast)); if (F !== W) add(o, F, at(F), gw * (1 - run) * fast); if (F === W) add(o, W, at(W), gw * (1 - run) * fast); add(o, Rn, at(Rn), gw * run);
     const s = this.fade * this.fade * (3 - 2 * this.fade); add(o, this.now.c, this.now.t / this.now.c.dur, (1 - gw) * (this.was ? s : 1)); if (this.was) add(o, this.was.c, Math.min(.9999, this.was.t / this.was.c.dur), (1 - gw) * (1 - s));
     if (this.onStep && gw > .5) { const h = Math.floor(this.gait * 2 + .08) - Math.floor(g0 * 2 + .08); if (h > 0) this.onStep(this, run); }
-    const S = this.S; this.body.play(o, { names: M.names, x: this.x, z: this.z, yaw: this.yaw, look: this.look, lookY: this.lookY, lean: this.leanF || 0, bank: this.bank, lift: this.lift || 0 });
+    const S = this.S; this.body.play(o, { names: M.names, x: this.x, z: this.z, yaw: this.yaw, look: this.look, lookY: this.lookY, lean: this.leanF || 0, bank: this.bank, lift: this.lift || 0, talk: this.mouth(dt) }); if (this.carry) this.body.reach(this.carry(this), this.yaw, this.grip ?? .3);
   }
+  // the mouth opens and closes while this person speaks
+  mouth(dt) { const t = this.t, o = this.speak > 0 ? Math.max(0, Math.sin(t * 17) * .6 + Math.sin(t * 9.7 + 1) * .5 + Math.sin(t * 27) * .25) * (.4 + .6 * noise(t * 2.3, this.seed)) : 0; if (this.speak > 0) this.speak -= dt; this.jaw = (this.jaw || 0) + (o - (this.jaw || 0)) * Math.min(1, dt * 22); return this.jaw * .16; }
   // people notice you. near: they look. running at them: they start, and step aside
   react(me, dt) {
+    if (this.fighter || this.calm) return null;
     const dx = me.x - this.x, dz = me.z - this.z, d = Math.hypot(dx, dz), a = wrap(Math.atan2(dx, dz) - this.yaw), front = Math.abs(a) < 2.0; const want = d < 3.6 && front && (this.t % (9 + this.seed * .07) < 5.5 || d < 1.7 || me.v > 2.4) ? 1 : 0; this.see += (want - this.see) * Math.min(1, dt * (want ? 4.5 : 2)); const base = this.gaze || 0; this.look = base * (1 - this.see) + clamp(a, -1.15, 1.15) * this.see; this.lookY = (this.gazeY || 0) * (1 - this.see) + (this.now.name || /text/.test(this.idle[0]) ? -.28 : -.04) * this.see * (/text/.test(this.idle[0]) ? 1 : .5);
     const vx = Math.sin(me.yaw) * me.v, vz = Math.cos(me.yaw) * me.v, toward = d > .01 ? -(dx * vx + dz * vz) / d : 0; let word = null; if (d < 1.9 && toward > 2.2 && this.fear <= 0 && this.mode !== 'sit') { this.fear = 2.6; const sd = Math.sign(dx * vz - dz * vx) || 1, l = Math.hypot(vx, vz) || 1; this.push = [-vz / l * -sd, vx / l * -sd]; if (this.startle) this.act(this.startle, .22); word = 'run'; } else if (d < .60 && me.v > .5 && this.fear <= 0) { this.fear = 3.2; if (this.sorry && this.mode !== 'sit') this.act(this.sorry, .3); word = 'bump'; }
     if (this.fear > 0) { this.fear -= dt; if (this.push && this.fear > 2.05) { this.x += this.push[0] * dt * 1.25; this.z += this.push[1] * dt * 1.25; } if (this.fear <= 0) this.push = null; } return word;

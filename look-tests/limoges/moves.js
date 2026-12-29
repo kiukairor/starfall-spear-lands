@@ -1,7 +1,7 @@
 // Recorded human movements (Microsoft Rocketbox), played on any of our bodies and mixed by weight.
 import { bytes, clamp } from './kit.js';
 export const M = { names: [], c: {} };
-export async function loadMoves() { const j = await (await fetch('data/moves.json')).json(); M.names = j.b; const n = j.b.length; for (const k in j.c) { const c = j.c[k], u = bytes(c.q); M.c[k] = { ...c, q: new Int16Array(u.buffer), nb: n }; } return M; }
+export async function loadMoves(file = 'moves') { const j = await (await fetch('data/' + file + '.json')).json(); M.names = j.b; const n = j.b.length; for (const k in j.c) { const c = j.c[k], u = bytes(c.q); M.c[k] = { ...c, q: new Int16Array(u.buffer), nb: n }; } return M; }
 export const blank = () => ({ q: new Float32Array(M.names.length * 4), p: [0, 0, 0], w: 0 });
 // add clip c at moment u (0..1, goes round) with weight w
 export function add(o, c, u, w) {

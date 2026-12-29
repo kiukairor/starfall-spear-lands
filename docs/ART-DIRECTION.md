@@ -50,7 +50,7 @@ The watercolour look, the engraving look, the fantasy-village look, the spear as
 | La Réunion, Senegal, Kabylie | Strong sun, real nature | Lava rock; red earth; mountain stone | Sea; cloth; silver and coral |
 | London | Grey evening, warm windows | Wet pavement | Bus red |
 
-Only samurai Japan and Tokyo are built and approved. The other rows are a first proposal.
+Samurai Japan, Tokyo and today's Limoges are built and approved. China is built and waits for a yes. The other rows are a first proposal.
 
 ## How it is made
 

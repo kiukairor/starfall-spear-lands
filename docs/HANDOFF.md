@@ -16,6 +16,8 @@ For any agent that continues this work without the first conversation. Last upda
 - The fire was real and recent. Show the loss and the care. Never say who did it, no politics, no real people, and do not blame Voss for it.
 - **Beaubreuil has buses, no trolleys.** Line 10.
 - Seen in the author's photos: Beaubreuil is pale grey-white concrete, stepped blocks of 6 to 9 floors with rows of white windows and thin pink bands, and small houses with brown roofs. République has pale stone ground, long balconies, red awnings, white and dark parasols, stone cubes and round planters, a tall jet of water, a striped carousel, and the spire of Saint-Michel behind.
+- **The story now goes first.** The author, after playing the museum: "You have the vibe, you have the spirit, you have everything I wanted you to get." Some pictures may be reworked later; that is not the priority. Go on with the story, in this mood.
+- **The forgetting joke** must be rare, not in every scene.
 - **The grandparents' house** in Beaubreuil is the hero's home in Limoges, to come in and rest.
 - People must move like real people: arms with a natural gap from the body, a real run, and passers-by who notice you. The author showed two videos of a recent open-world game as the level to aim for.
 
@@ -27,11 +29,15 @@ For any agent that continues this work without the first conversation. Last upda
 | `docs/ART-DIRECTION.md` | The look: rules, pictures, code to reuse, checks |
 | `look-tests/duel/` | Playable samurai duel |
 | `look-tests/tokyo/` | Playable race, 2.1 km, 62 seconds, winning and losing end |
-| `look-tests/limoges/` | **Step 1 of the story is playable: scenes 1, 2 and 4** (`museum.js`, words and quiz in `story.js`): the cup, the clocks at 4:12, ARIA, the door with five questions, the fall. Scene 3 (the machine of Voss) is missing. Then five places and one room, walking and running: old town (`street.js`, `town.js`), city hall after the fire (`hall.js`), station (`station.js`), place de la République at nightfall (`republique.js`), Beaubreuil (`beaubreuil.js`), the grandparents' living room (`home.js`). The author approved the feeling of the old town and said "you are on the good track" for République and Beaubreuil, then sent photos; both were corrected from them. The museum is **waiting for the author's yes** |
+| `look-tests/limoges/` | **Step 1 of the story is playable: scenes 1, 2 and 4** (`museum.js`, words and quiz in `story.js`): the cup, the clocks at 4:12, ARIA, the door with five questions, the fall. Scene 3 (the machine of Voss) is missing. **Step 2 is playable** (`china.js`): the kiln town, Mei, carrying the cup past people and guards, the fight at the river, the ship. The museum falls straight into it. Then five places and one room, walking and running: old town (`street.js`, `town.js`), city hall after the fire (`hall.js`), station (`station.js`), place de la République at nightfall (`republique.js`), Beaubreuil (`beaubreuil.js`), the grandparents' living room (`home.js`). The author approved the feeling of the old town and said "you are on the good track" for République and Beaubreuil, then sent photos; both were corrected from them. The museum is approved. China is **waiting for the author's yes** |
 | `look-tests/tools/` | Robots and checks for both |
 | The main game (`index.html`, `js/`) | Still v0.28, old look, old story. Nothing changed yet, not even the name |
 
 ## Known problems
+
+- China was built **without photos**: no photo site answered that day. Compare it with real pictures of the old ovens of Jingdezhen before you polish it.
+- China draws much (about 1.6 million triangles with shadows and mirror). Never measured on a real graphics card.
+- Nobody has a voice yet. Mouths already move while a line is shown (`speak`, `mouth()` in `walk.js`), so voices can be added without new animation.
 
 - **Speed:** on the author's laptop (a Mac), Tokyo drops from High to Medium by itself. It should stay on High. Never measured on a real graphics card. Look first at: the mirror (`ref`), the haze pass (`air`), the live cube picture on the car (`cube`), 4 samples, `dpr` 1.5.
 - **Sound** has never been heard by the one who wrote it. No music yet.
@@ -48,11 +54,14 @@ For any agent that continues this work without the first conversation. Last upda
 - Look at real photos before building a real place. The first city hall was guessed and wrong; one photo of the front fixed it.
 - Open squares need much less light from the sky than a narrow street (`done(at, .6)` in `site.js`), or everything looks flat.
 - When time stands still for a story moment, set `W.still` (people and rain stop), `W.hold` (the player waits) and `W.shot` (a film camera). `begin()` in a place runs its story; every wait ends by itself when the player leaves.
+- **People of another time** are the same modern bodies in new clothes: `dress.js` cuts jackets, skirts, armour, hats and masks from the body itself, so they move with it. `tools/make/dress.html` shows them in a row (copy it into `limoges/` to open it).
+- **Hands that carry something while walking:** `person.carry` returns where each hand goes (`reach()` in `folk.js`). Look at the grip from above and from the side; fingers went through the cup three times before it was right.
+- **Fights** outside the duel: `fighter.js` (body) and `fight.js` (rules, several opponents, one attacks at a time).
 - `.bin` files are not served on public artifact pages. Models are stored as `.json` with base64.
 
 ## Next
 
-Step 1, scene 3: the machine of Voss and the fight with a metal pole, between ARIA's first words and the door. After the author's yes: China, about 1650.
+Step 3, samurai Japan: Nagasaki and the uncle who mends with gold, the school, the fights. The approved duel in `look-tests/duel/` is its heart. Still open from step 1: scene 3, the machine of Voss and the fight with a metal pole.
 
 New bodies: Microsoft Rocketbox (MIT, on GitHub) has 115 more, also children. The same library has more than 400 **recorded movements** for these bodies. 46 are in `limoges/data/moves.json`; `moves.js` plays and mixes them, `walk.js` chooses them and makes people look, jump aside or speak. Do not animate walking by hand again: it was tried twice and looked wrong. `folk.js` can still pose hands by numbers (holding a ball). `site.js` holds the tools for open places.
 

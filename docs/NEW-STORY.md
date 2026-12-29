@@ -14,7 +14,7 @@ At the end you go home to London. Your family thinks you had a nice holiday.
 
 1. **Turns are universes.** Each time ARIA started again, the old world went on without her. Eleven turns, eleven universes.
 2. **Your skills come from the other eleven.** You fight, open locks and know places without learning them.
-3. **You forget the last conversation.** It is new. It never happened in the other eleven.
+3. **You forget the last conversation.** It is new. It never happened in the other eleven. **Use this joke rarely**: about once in two or three places, never twice in one scene, and never explained. ARIA has other ways to be funny: she is dry, precise and a little offended.
 4. **A passage is always a simple thing:** a cup, a key, a plane, a gutter, a drink.
 5. **One clear goal on screen:** "Keys: 0 of 5".
 
@@ -103,6 +103,8 @@ The floor turns white. You fall into the cup.
 **French version of question 5:** the word game does not work in French. Say instead: "Les Anglais m'appellent comme un pays."
 
 ## Step 2. China, about 1650: "Handle With Care"
+
+**Built and playable** (`look-tests/limoges/china.js`). What it added to this plan: you climb out of a cold oven and still hold the mended cup; most fires are out, so "find the oven that still burns" leads to Mei; guards with lanterns search the lane, and you hide behind piles; the soldiers wear iron masks, and the helmet of the captain is empty.
 
 **Goal:** bring the last good cup safely to the ship.
 

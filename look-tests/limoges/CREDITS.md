@@ -18,6 +18,8 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 
 **The city hall and the station** are real buildings, modelled again in code and simplified. Photos on Wikimedia Commons and the French Wikipedia articles were looked at for their shape and for the damage; no photo is used in the game. The scaffolding, the crane, the banner and the messages on the fence are our own idea of the place, not a copy.
 
+**China, about 1650:** four more Microsoft Rocketbox bodies (MIT) and thirteen more recorded movements (`data/moves2.json`). Their clothes, hats, armour and masks, the ovens, houses, river and ship are made here in code. The town follows what is known about Jingdezhen; it is not a copy of one real street.
+
 **The museum** and all its porcelain are invented and drawn by this game.
 
 **Place de la République and Beaubreuil** are free pictures of the real places, made from descriptions and photos that were only looked at, never copied. Shops, neighbours, the mural and the house are invented.
