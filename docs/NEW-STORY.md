@@ -27,7 +27,7 @@ At the end you go home to London. Your family thinks you had a nice holiday.
 | Limoges, Tokyo, New York, London | Today. Real streets, shops, phones, cars, daylight and night |
 | China, samurai Japan, Georgia 1829 | Real history, like a film. Not fantasy |
 | La Réunion, Senegal, Kabylie | Today, real nature and strong sun |
-| The other planet | A believable planet: strange sky, rock, dust, a space suit |
+| The other planet | A believable planet with a **space-opera mood**: strange sky, two suns, rock and dust, worn machines, a space suit. The fight is with a **sword of light** (hum, glow on the ground, sparks). Star Wars is the feeling we want, but names, shapes and sounds are our own |
 | The toy world | **Fully toy**: plastic, wood, bright colours |
 
 **What goes:** the farmer, the spear as the symbol of the game, the castle, the lantern keeper, the queen and the guardians, the watercolour look and the engraving look.
