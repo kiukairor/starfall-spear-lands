@@ -12,6 +12,9 @@ For any agent that continues this work without the first conversation. Last upda
 - **Glacius** gets a space-opera mood and a fight with a sword of light. Not to be built yet.
 - Tokyo's driving is right as it is. Do not retune it.
 - One place at a time: pictures first, then the author's yes.
+- **Limoges must be recognisable.** The author asked for: the city hall as it stands after the fire of October 2026 (something terrible happened), the station with its dome and tower, Beaubreuil, place de la République, and what the town is proud of: porcelain, basketball, Limousin cows and beef.
+- The fire was real and recent. Show the loss and the care. Never say who did it, no politics, no real people, and do not blame Voss for it.
+- People must really **run**, not only walk faster. Arms must not make triangles: the elbow points back, the arm is almost straight behind.
 
 ## What exists
 
@@ -21,7 +24,7 @@ For any agent that continues this work without the first conversation. Last upda
 | `docs/ART-DIRECTION.md` | The look: rules, pictures, code to reuse, checks |
 | `look-tests/duel/` | Playable samurai duel |
 | `look-tests/tokyo/` | Playable race, 2.1 km, 62 seconds, winning and losing end |
-| `look-tests/limoges/` | First look of one street in daylight, with a walk to the museum. **Waiting for the author's yes** |
+| `look-tests/limoges/` | Three places in daylight, walking and running: old town (`street.js`, `town.js`; the feeling is approved), city hall after the fire (`hall.js`), station (`station.js`). The last two are **waiting for the author's yes** |
 | `look-tests/tools/` | Robots and checks for both |
 | The main game (`index.html`, `js/`) | Still v0.28, old look, old story. Nothing changed yet, not even the name |
 
@@ -39,13 +42,18 @@ For any agent that continues this work without the first conversation. Last upda
 - Milky night pictures came from too much lamp light and haze. Dark walls and more contrast fixed it.
 - Sliding must gain time (about 5 seconds a race), or nobody does it.
 - After each change, test losing and playing again, not only winning.
+- Look at real photos before building a real place. The first city hall was guessed and wrong; one photo of the front fixed it.
+- Open squares need much less light from the sky than a narrow street (`done(at, .6)` in `site.js`), or everything looks flat.
 - `.bin` files are not served on public artifact pages. Models are stored as `.json` with base64.
 
-## Next, proposed and not yet approved
+## Next
+
+Place de la République and a real place in Beaubreuil (today only a bus to it, and its blocks on the hill).
+
 
 **Limoges, today** (step 1 of the story): the street stands in `look-tests/limoges/`. After the author's yes: the museum room, the cup, ARIA's first words, the quiz.
 
-New bodies: Microsoft Rocketbox (MIT, on GitHub) has 115 more, also children. `limoges/folk.js` and `walk.js` make any of them stand, walk and sit without sliding feet.
+New bodies: Microsoft Rocketbox (MIT, on GitHub) has 115 more, also children. `limoges/folk.js` and `walk.js` make any of them stand, walk, run and sit without sliding feet. `site.js` holds the tools for open places.
 
 ## Skills that helped
 

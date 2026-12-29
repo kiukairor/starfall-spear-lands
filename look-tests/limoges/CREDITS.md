@@ -1,14 +1,20 @@
 # Look test: Limoges, today
 
-One street of the old town after a summer rain, to judge the look and the light. It does not touch the main game.
+Three places of the town: a street of the old town after a summer rain, the city hall after the fire of October 2026, and the station of the Benedictines. To judge the look and the light. It does not touch the main game.
 Run it with a local web server from the `look-tests` folder, then open `limoges/index.html`.
 
 | What | From | Licence |
 |---|---|---|
 | The pupil, the class, the teacher and the people of the street: bodies, skin and clothes pictures | Microsoft Rocketbox avatars (Male_Adult_03, 04, 13, 18; Female_Adult_05, 08, 09, 12), made smaller, posed and moved here | MIT (`data/rocketbox-LICENSE.md`) |
+| The porcelain cow at the station (her shape) | Microsoft Rocketbox, Cow_Brown_01, repainted here | MIT |
 | Setts, stone blocks, rubble, brick, slate, boards | Poly Haven, already in this game (`assets/earth.js`) | CC0 |
 | Fine sand (used for plaster) | Poly Haven, already in this game | CC0 |
 | 3D engine | three.js r180 | MIT (`lib/three-LICENSE`) |
 
-Made for this game: the houses, shops, porcelain, café, plants, church, sky, light, movements and sound.
-The street, the museum, the shops and their names are invented. It is inspired by the old town of Limoges, not a copy of a real street. No photo of the real place was used or compared yet.
+Made for this game: all houses and buildings, shops, porcelain, café, plants, church, scaffolding, trolleybus, sky, light, movements and sound.
+
+**The old town** is invented, inspired by the real one. Shops, their names and the museum are invented too.
+
+**The city hall and the station** are real buildings, modelled again in code and simplified. Photos on Wikimedia Commons and the French Wikipedia articles were looked at for their shape and for the damage; no photo is used in the game. The scaffolding, the crane, the banner and the messages on the fence are our own idea of the place, not a copy.
+
+**About the fire:** the scene shows what was lost and that people care. It does not say or suggest who did it, and names nobody.
