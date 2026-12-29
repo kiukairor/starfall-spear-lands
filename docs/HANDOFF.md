@@ -18,7 +18,8 @@ For any agent that continues this work without the first conversation. Last upda
 - Seen in the author's photos: Beaubreuil is pale grey-white concrete, stepped blocks of 6 to 9 floors with rows of white windows and thin pink bands, and small houses with brown roofs. République has pale stone ground, long balconies, red awnings, white and dark parasols, stone cubes and round planters, a tall jet of water, a striped carousel, and the spire of Saint-Michel behind.
 - **The story now goes first.** The author, after playing the museum: "You have the vibe, you have the spirit, you have everything I wanted you to get." Some pictures may be reworked later; that is not the priority. Go on with the story, in this mood.
 - **The forgetting joke** must be rare, not in every scene.
-- **A murder investigation along the game** is the author's idea. A first proposal is in `NEW-STORY.md`; do not build it before the author says yes to it.
+- **Two murders** run along the game (`NEW-STORY.md`, "The two murders"). Decided by the author: ARIA is a suspect in the hero's own murder; before it comes another murder that she helps to solve while leading the hero the wrong way. The details (the clockmaker Mr. Arata, the clues, the answers) are a proposal.
+- **Kabylia finds out that the Lumen can fly to space.** So nobody says "spaceship" before, and the planet comes after Kabylia. The running joke there, "we invented it", is the author's.
 - **Testing mode** (menu): the author wants to go through the chapters without having to win. Every new fight or test must respect it (`easy()`), and must have a way to win at once.
 - Things that go through bodies or through other things are the first faults the author sees: hands, weapons, walls. Check them from the side, not only from the player's camera.
 - **The grandparents' house** in Beaubreuil is the hero's home in Limoges, to come in and rest.
@@ -71,7 +72,7 @@ For any agent that continues this work without the first conversation. Last upda
 
 ## Next
 
-Step 4, Tokyo: Kaz and the garage behind the gate (with the mended cup on the shelf), then the approved race in `look-tests/tokyo/`, the roof, the white plane that is the Lumen. Still open from step 1: scene 3, the machine of Voss and the fight with a metal pole.
+Step 4, Tokyo: Kaz and the garage behind the gate (with the mended cup on the shelf), the workshop of the clockmaker and the case file, then the approved race in `look-tests/tokyo/`, the roof, the white "plane" that is the Lumen. She does not go to space here. Still open from step 1: scene 3, the machine of Voss and the fight with a metal pole.
 
 New bodies: Microsoft Rocketbox (MIT, on GitHub) has 115 more, also children. The same library has more than 400 **recorded movements** for these bodies. 46 are in `limoges/data/moves.json`; `moves.js` plays and mixes them, `walk.js` chooses them and makes people look, jump aside or speak. Do not animate walking by hand again: it was tried twice and looked wrong. `folk.js` can still pose hands by numbers (holding a ball). `site.js` holds the tools for open places.
 

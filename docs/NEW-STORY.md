@@ -44,20 +44,22 @@ At the end you go home to London. Your family thinks you had a nice holiday.
 
 ## The full route
 
-| | Place | How you leave it | Key |
-|---|---|---|---|
-| 1 | Limoges, today | The quiz: "porcelain" takes you to China | |
-| 2 | China, about 1650 | A trading ship to Nagasaki | |
-| 3 | Samurai Japan | Win the fights, get the key, open the door to Tokyo | 1 |
-| 4 | Tokyo, today | The "stylish plane" is the Lumen. It goes to space | |
-| 5 | Another planet (Glacius) | Fly back to Earth, aim for Cape Canaveral | 2 |
-| 6 | Georgia, 1829 | The same place, 200 years later: a road to New York | 3 |
-| 7 | New York, then the toy world | Fall in a gutter; Shiyo asks for help | |
-| 8 | La Réunion | Drink a glass of bissap | |
-| 9 | Senegal | An older you shows the way north | |
-| 10 | Grande Kabylie, Algeria | The fourth key opens the way to Limoges | 4 |
-| 11 | Limoges | Voss, the last key, then the secret passage | 5 |
-| 12 | **London** | Home | |
+| | Place | How you leave it | Key | The cases |
+|---|---|---|---|---|
+| 1 | Limoges, today | The quiz: "porcelain" takes you to China | | All clocks stop at 4:12 |
+| 2 | China, about 1650 | A trading ship to Nagasaki | | The empty armour |
+| 3 | Samurai Japan | Win the fights, get the key, open the gate to Tokyo | 1 | "Then who did I teach?" |
+| 4 | Tokyo, today | The white "plane" takes you across the ocean | | **Case one opens:** the clockmaker |
+| 5 | Georgia, 1829 | ARIA aims for Cape Canaveral and misses by one state and two hundred years. A road to New York | 2 | ARIA's second false track |
+| 6 | New York, then the toy world | Fall in a gutter; Shiyo asks for help | | **Case one is solved.** You trust ARIA less |
+| 7 | La Réunion | Drink a glass of bissap | | **Case two opens:** the dead traveller is you |
+| 8 | Senegal | Lift the lid of a couscous pot | 3 | An old guide with scars on both hands |
+| 9 | Grande Kabylie, Algeria | They open the Lumen: she can fly to space. She does | | The three missing minutes |
+| 10 | The other planet (Glacius) | Fly home and land between the blocks of Beaubreuil | 4 | An empty grave |
+| 11 | Limoges | Voss, the last key, then the secret passage | 5 | **Case two is solved** |
+| 12 | **London** | Home | | |
+
+*Changed on 29 December 2026:* the planet moved from place 5 to place 10, because it is Kabylia that finds out what the Lumen can do. Until then nobody, and least of all ARIA, says the word "spaceship".
 
 ---
 
@@ -172,23 +174,86 @@ A car passes very close.
 
 > **Kaz:** My family kept it for almost four hundred years. They said somebody with no manners would come for it.
 
-**Scene 2. The race.** Night, wet road, long slides. Voss's drivers push you. You need not come first: you must reach the tower before the time ends.
+**Scene 2. The clockmaker.** Above the garage is the workshop of Kaz's grandfather, Mr. Arata. Rain, one lamp, two hundred clocks. All of them stopped at 4:12. He sits in his chair and does not wake up. See "Case one".
 
-**Scene 3. The roof.** A white, beautiful machine stands there. Everybody thinks it is a luxury plane for a show.
+**Scene 3. The race.** Night, wet road, long slides. Voss's drivers push you. You need not come first: you must reach the tower before the time ends.
+
+**Scene 4. The roof.** A white, beautiful machine stands there. Everybody thinks it is a luxury plane for a show.
 
 > **You:** Nice plane.
 > **ARIA:** Plane?
 > **You:** Is it a drone?
 > **ARIA:** I have never been so insulted. Get in.
 
-**Scene 4. Take-off.** You fly between the towers. Then the sky turns black, and there are stars. No cut.
+**Scene 5. Take-off.** You fly between the towers and out over the dark sea. ARIA is the machine: this is her, the Lumen. She stays low.
 
-> **You:** ARIA. Planes do not do this.
-> **ARIA:** No. Hello. This is me. I am the Lumen.
-> **You:** You are a spaceship?
-> **ARIA:** I told you that. Twice. Yesterday.
+> **You:** How high can you go?
+> **ARIA:** High enough.
+> **You:** That is not a number.
+> **ARIA:** No. It is not.
+
+This is her biggest lie, and it is said as a joke. It comes back in Kabylia.
 
 **End of part one.** The map opens and shows eleven other Earths behind ours.
+
+---
+
+## Step 8 to 9. From Senegal to Kabylia: the pot
+
+**The passage is a couscous pot** (a passage is always a simple thing). In Dakar, a family invites you to eat. The old guide is at the table. The couscous of Senegal is made of millet, the one of Kabylia of wheat.
+
+> **You:** This is the best couscous in the world.
+> **The guide:** Careful. Do not say that where you are going.
+> **You:** Where am I going?
+
+You lift the lid to take more. White steam, everywhere. When it clears, the table is another table, the mountains are outside, and an old woman takes the lid out of your hand.
+
+> **Nna Ouardia:** The best in the world? Of course it is. We invented it.
+
+## Step 9. Grande Kabylie: "We Invented It"
+
+**Goal:** repair the Lumen.
+
+**The running joke.** Whatever you name, they invented it: couscous, olive oil, the best football players, mathematics, candles, sitting in the shade. Each person says it calmly, as a fact. It must come back at least six times, always from somebody else, and always about something new.
+
+**The joke has a true heart.** ARIA checks, and she is annoyed each time:
+
+| They say | The truth |
+|---|---|
+| "Mathematics? From here." | Fibonacci learned the numbers we use today as a boy in Bejaia, in Kabylia, and took them to Europe |
+| "Candles too." | The French word for candle, *bougie*, comes from the name of that same town |
+| "The best footballer of the world? His parents are from the next village." | True of one very famous player. Never name him |
+| "Couscous." | Shared by the whole region. Her neighbour from the next valley says that *his* village invented it. They have not agreed for thirty years |
+
+**The turn.** You laugh with them, and go one step too far:
+
+> **You:** Sure. And you invented time travel, too. And flying to space.
+> *(Nobody laughs. They look at each other.)*
+> **Dda Meziane:** You have no idea how right you are.
+> **Nna Ouardia:** Come. Bring your plane.
+
+(In French: "Tu ne crois pas si bien dire.")
+
+**What they show you.** The whole village stands around the Lumen. Lila, twenty, an engineer who is home for the summer, opens a panel that ARIA has never mentioned.
+
+> **Lila:** This is not a plane. It has never been a plane. Who closed this so badly?
+> **ARIA:** I do not have that part.
+> **Dda Meziane:** Of course you have it. We know this part. We invented it.
+
+They wake it up with what they have: olive oil, the upper half of a couscous pot as a filter, and a silver jewel of Nna Ouardia as the missing contact. It works. Nobody is surprised.
+
+**The other thing behind the panel** is a record: three minutes of the eleventh turn, cut out. ARIA says that she did not know. This time you do not believe her at once. The place written on it is not on Earth.
+
+**Take-off, no cut.** The mountains, the sea, all of Africa, then black and stars.
+
+> **You:** You are a spaceship.
+> **ARIA:** ... Yes.
+> **You:** You could have told me.
+> **ARIA:** Yes.
+
+Through the radio, very far away, a last voice: "Say hello to the stars. We named most of them."
+
+**Tone.** Warm and proud, never stupid. They are always right in the end; the joke is on you and on ARIA. The land, the hands, the jewels and the food are shown with care. To be read by somebody from there, like the parts in Senegal and in Georgia.
 
 ---
 
@@ -241,24 +306,66 @@ A little of each appears during the story, so the player already knows it before
 | Ending | A last picture: a window and a room in daylight | London house, family |
 | Voices | Computer voices for all lines | New lines and new cast |
 
-## Proposal: the murder at 4:12 (the author's idea, waiting for a yes on the details)
+## The two murders
 
-The author asked for a murder investigation that runs along the whole game. A way that fits what is already built:
+The author's decision: two investigations. In the first one ARIA helps you, and slowly you feel that she leads you the wrong way. You solve it with her, but your trust has a crack. That crack is what you need for the second one, your own.
 
-- **The clue is there from the first minute.** All clocks stop at 4:12. It is a time of death.
-- **The victim is you.** The adult you of the eleventh universe was killed at 4:12. That is why ARIA came too early this time, and she did not tell you.
-- **The phone keeps a case file:** clues, suspects, and three questions: who, how, why. One clue in each chapter, never in the way of the story.
-- **Suspects:** Voss; Master Tomoe, who taught somebody with your moves; Kaz, who has kept the cup; ARIA, whose memory of the eleventh turn has a hole of three minutes.
-- **The turn, in Senegal:** the older you who shows the way north is the victim. Nobody died. The murder was staged so that Voss would stop hunting. ARIA helped, and erased it from her own memory.
-- **The end, in Limoges:** the player names somebody and shows three clues. A wrong answer changes what people say, but one cannot lose.
-- Tone: a mystery, no blood, nothing cruel. It must work for a hero of 12.
+**How it plays.** The phone keeps a case file: clues, people, and three questions: who, how, why. Each place gives one or two clues. You find them by looking closely, or by asking. ARIA adds her opinion to each clue, and **you choose whether to write her opinion or your own.** You cannot lose; a wrong idea only makes the road longer and the people colder.
 
-Clues that already exist: the clocks (Limoges), the empty armour (China, Japan), "Then who did I teach?" (Japan), the memories of a beach and of scars (Japan).
+**The tone.** Dark rooms, rain, quiet voices. A mystery, not horror: no blood, nothing cruel. It must work for a hero of 12.
+
+### Case one: the clockmaker of Tokyo
+
+**The dead man:** Mr. Arata, 81, Kaz's grandfather. He repaired clocks and kept the cup. His door was locked from inside.
+
+**What ARIA does.** Each time she says something that is almost true.
+
+| Place | You find | ARIA says | What is true |
+|---|---|---|---|
+| Tokyo | Two cups of tea on the table, both warm when he died. All clocks at 4:12 | "He was old. It was his heart. We should go." | Somebody sat with him |
+| Tokyo | A page torn out of his notebook | "Kaz needed money. I do not like to say it." | Kaz has debts, but he was racing in front of a hundred people |
+| Georgia, 1829 | The gold line of a watch, mended by the same hand, two hundred years too early | "A copy. Gold is common here." | Mr. Arata travelled, long ago. Someone took him |
+| New York | A letter from Mr. Arata in Japanese. ARIA translates it, and she leaves out one line | "It is about the weather." | A waiter reads it to you again: "She brought him to me at 4:12." |
+| The toy world | The toys play the last evening again, with a tin man as the visitor | "They are toys." | A small white plane stands in the window |
+
+**The answer.** An Iron Guest of Voss came for the cup. The door was locked from inside because the visitor never went out: the armour still stands in the workshop, empty, among the old clocks. You walked past it in the first scene.
+
+**The crack.** You solve it together, and ARIA is brilliant. Then you put the page, the letter and the plane in the window side by side.
+
+> **You:** You were there.
+> **ARIA:** Yes.
+> **You:** You let me think that it was Kaz.
+> **ARIA:** I wanted you to find who did it. I did not want you to find why I was there.
+
+She was there because Mr. Arata was the only one who knew about the second case.
+
+### Case two: the traveller who died at 4:12
+
+**The dead one is you:** the adult you of the eleventh universe.
+
+- **La Réunion.** On the back of the torn page, in the hand of Mr. Arata: "The traveller died at 4:12. She asked me to stop the clocks." The traveller has your name.
+- **Senegal.** The old guide has scars on both hands, laughs before your jokes are finished, and never tells you a name. (In Japan you remembered scars, and a beach.)
+- **Kabylia.** Three minutes are missing in ARIA, cut out by somebody who knew her very well.
+- **The planet.** There is a grave with your name on it. It is empty. In it lies the lid of a couscous pot.
+- **Limoges.** You name somebody and show three clues. People to choose from: Voss, Master Tomoe, Kaz, ARIA.
+
+**The answer.** Nobody died. The older you and ARIA staged the murder, so that Voss would stop hunting. Then ARIA cut the memory out of herself, because she cannot keep a secret from Voss, only from herself. The old guide in Senegal is you.
+
+**What it means.** ARIA lied to you about the clockmaker, and she was right to be afraid. But she never lied about the thing you suspected most.
+
+> **ARIA:** You thought that I had killed you.
+> **You:** For about three countries.
+> **ARIA:** That is fair.
+
+### What already fits in the chapters that are built
+
+The clocks (Limoges), the empty armour (China, Japan), "Then who did I teach?" (Master Tomoe taught the older you), the memories of a beach and of scars (Japan), and ARIA's "Voss is learning where you are" (Japan). To add there: the case file, and in the museum one line from the guide: the clocks of the town were repaired once by a Japanese master.
 
 ## Still to decide
 
 - The age: decided. The player chooses 12, 16 or 20 at the start. This needs three bodies.
 - The name of the baby creature's people: Shiyo needs an original look, not Yoshi's.
+- Key 3 is now in Senegal and key 4 on the planet: a proposal, to be confirmed by the author.
 - The Cherokee, Kabyle and Senegalese parts should be read by somebody who knows these cultures.
 - The adventure was real. Decided. The cup is the proof.
 - Old saved games: the story changes too much. A new game is the honest choice.
