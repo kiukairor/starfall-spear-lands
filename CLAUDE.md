@@ -34,6 +34,7 @@ The two scenes are samples of the look, approved by the author. They are not the
 - The name is **Starfall**. "Spear Lands" goes away.
 - The laptop comes first, the phone second.
 - One place at a time. Show pictures, wait for the author's yes, then go on.
+- **A preview every 2 hours of work**, finished or not: a small private page the author can open and judge for look and feel. One page per place, updated at the same link. Say what is new and what to judge. More work may already be done behind it; the author can still change the direction.
 - Do not bring an old look back, and do not mix the two in one place. If a rule stops you, ask the author.
 - More than one agent works here. Each works on its own branch, pulls before starting, and never force-pushes a branch of someone else. The new direction is on `claude/new-story` until it is merged into `wouahhh`.
 - Keep `docs/NEW-STORY.md`, `docs/ART-DIRECTION.md` and `docs/HANDOFF.md` true: when the author decides something new, write it there in the same commit.
