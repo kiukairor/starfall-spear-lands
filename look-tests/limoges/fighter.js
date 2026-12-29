@@ -26,8 +26,10 @@ export const A = {
 const cat = (a, b, c, d, t) => V().set(0, 0, 0).addScaledVector(a, -.5 * t + t * t - .5 * t * t * t).addScaledVector(b, 1 - 2.5 * t * t + 1.5 * t * t * t).addScaledVector(c, .5 * t + 2 * t * t - 1.5 * t * t * t).addScaledVector(d, -.5 * t * t + .5 * t * t * t);
 const lp = (a, b, t) => ({ G: a.G.clone().lerp(b.G, t), q: a.q.clone().slerp(b.q, t), sp: a.sp.map((x, i) => mix(x, b.sp[i], t)), hd: a.hd.map((x, i) => mix(x, b.hd[i], t)), hy: mix(a.hy, b.hy, t), hf: mix(a.hf, b.hf, t), hw: mix(a.hw, b.hw, t), lead: mix(a.lead, b.lead, t) });
 const an = (a, b) => { let d = (b - a) % 6.28319; return d > 3.14159 ? d - 6.28319 : d < -3.14159 ? d + 6.28319 : d; };
+// somebody lies on the floor, on the back. k: 0 stands, 1 lies
+export function lay(p, k, y = p.base || 0) { const r = p.root; if (k <= 0) { r.position.set(0, 0, 0); r.quaternion.identity(); return; } const P = V(p.x, y, p.z); r.quaternion.setFromAxisAngle(V(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), -1.50 * k); r.position.copy(P).sub(P.clone().applyQuaternion(r.quaternion)); r.position.y += .115 * k; }
 export class Fighter {
-  constructor(p, hero, blade) { this.p = p; this.hero = hero; this.body = p.body; this.blade = blade; p.root.add(blade); this.S = still(); this.reset(p.x, p.z, p.yaw); }
+  constructor(p, hero, blade) { lay(p, 0); this.p = p; this.hero = hero; this.body = p.body; this.blade = blade; p.root.add(blade); this.S = still(); this.reset(p.x, p.z, p.yaw); }
   // the person is drawn by the fighter while the fight lasts
   show() { }
   leave() { this.p.fighter = null; this.p.root.remove(this.blade); }
@@ -69,7 +71,7 @@ export function mallet() { const b = new Build(), h = new Build(); b.tube([V(0, 
 export function blade() { const g = sabre(); return g; }
 const std = (color, roughness, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness, side: T.DoubleSide });
 // a closed umbrella: what one finds in every lobby in Tokyo
-export function umbrella() { const c = new Build(), h = new Build(), s = new Build(); c.sheet(30, 14, (u, v) => { const a = u * 6.28319, z = mix(.06, .70, v), r = (.030 - .018 * v) * (1 + .26 * Math.sin(a * 8 + v * 3)) + .004; return [Math.cos(a) * r, Math.sin(a) * r, z]; }, 1, 1, true); s.tube([V(0, 0, -.20), V(0, 0, .80)], [.0055, .004], 7); s.lathe([[.001, 0], [.001, .001]], 3); const P = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * 3.3; P.push(V(0, -.045 + Math.cos(a) * .045, -.27 - Math.sin(a) * .045)); } h.tube([V(0, 0, -.05), V(0, 0, -.27), ...P], .0125, 9); return tool([[c, std('#10131c', .45)], [h, std('#5a3418', .35)], [s, std('#b8bcc4', .25, 1)]], .80); }
+export function umbrella() { const c = new Build(), h = new Build(), s = new Build(); c.sheet(30, 14, (u, v) => { const a = u * 6.28319, z = mix(.06, .70, v), r = (.030 - .018 * v) * (1 + .26 * Math.sin(a * 8 + v * 3)) + .004; return [Math.cos(a) * r, Math.sin(a) * r, z]; }, 1, 1, true); s.tube([V(0, 0, -.20), V(0, 0, .80)], [.0055, .004], 7); s.lathe([[.001, 0], [.001, .001]], 3); const P = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * 3.3; P.push(V(0, -.045 + Math.cos(a) * .045, -.27 - Math.sin(a) * .045)); } h.tube([V(0, 0, -.05), V(0, 0, -.27), ...P], .0125, 9); const e = tool([[c, std('#10131c', .45)], [h, std('#5a3418', .35)], [s, std('#b8bcc4', .25, 1)]], .80); e.userData.umbrella = 1; return e; }
 export function baton() { const a = new Build(), b = new Build(); a.tube([V(0, 0, -.20), V(0, 0, .06)], .0155, 9); b.tube([V(0, 0, .05), V(0, 0, .26), V(0, 0, .261), V(0, 0, .46), V(0, 0, .461), V(0, 0, .62), V(0, 0, .625), V(0, 0, .645)], [.0115, .0115, .009, .009, .007, .007, .012, .010], 9); return tool([[a, std('#0d0d0f', .8)], [b, std('#6d7178', .28, 1)]], .64); }
 // the long wrench for the wheels of a lorry
 export function wrench() { const a = new Build(); a.tube([V(0, 0, -.30), V(0, 0, .74)], .0165, 9); a.tube([V(0, -.02, .74), V(0, -.13, .80)], [.022, .032], 10); a.tube([V(0, .02, -.30), V(0, .09, -.34)], [.018, .022], 10); const b = new Build(); b.tube([V(0, 0, -.24), V(0, 0, .02)], .020, 9); return tool([[a, std('#7d828a', .33, 1)], [b, std('#7a1510', .7)]], .84); }

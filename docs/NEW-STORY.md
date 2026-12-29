@@ -284,6 +284,8 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 > **You:** How did we get here?
 > **ARIA:** You read the paper. Everybody in New York does.
 
+**Added after the author played it (29 December 2026):** between the printing house and the canoe there is now a **chase on horseback** (`ride.js`, the horse is in `steed.js`): Semicolon, the horse that delivers the newspaper every Thursday; three riders; jump over trunks, push them out of the saddle with the paddle. On the river (`rapids.js`) the current carries the canoe, one paddles to go faster, and angry men shoot from the banks: a red ring on the water shows where the ball will go. The boat holds six hits. **Only samurai bow when they lose.** In Tokyo today and in Georgia the losers lie on the floor (`ko: true` in a fight).
+
 ## Step 6. New York, 1989: "Four Twelve"
 
 > **Built (29 December 2026):** the street (`newyork.js`, parts in `city-kit.js`), the toy world (`toys.js`, parts in `toy-kit.js`) and the theatre (`stage.js`), where case one is solved.
@@ -295,7 +297,8 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 3. **The letter** has five Japanese lines. ARIA reads three, and says it is about the weather. The player can see it: count the lines.
 4. **Walt** sells coffee. He went to Osaka for one baseball game and stayed eleven years (a pennant hangs on his cart; that is the clue). He reads the two missing lines: *"At four twelve, she brought the traveller to me. I couldn't mend him. I'm sorry."*
 5. "Why did you leave them out?" ARIA: "Because I'm in them." "Who's the traveller?" No answer.
-6. **The console beeps.** Its screen is the street from above. Warmer, colder, to a drain in front of a toy shop. ARIA: "I'd really go the other way." "That's how I know." The drain opens, and he slides in.
+6. **The console beeps** (changed by the author). Its screen is the street from above, and Shiyo runs through it. The hero runs after him and looks at the screen, not at the street. A shoulder, and the console flies out of his hand, bounces, and falls through a drain in front of a toy shop. He only wants it back. He leans on the old iron, and it gives way: **he finds the toy world by accident.**
+7. **What one must see:** the Statue of Liberty in the harbour, dark against the sun, and the Empire State Building at the other end of the avenue (`landmarks.js`).
 
 ### The toy world: "The Shelf" and "The Theatre"
 
@@ -308,6 +311,18 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 - **The third question has no answers to choose:** a small white plane in the window. "You were there." "Yes." She does not know who the traveller is, and she is afraid of it. Case two begins here.
 - **The shell** from the toy box: he hears the sea, and birds. Next: La Réunion.
 - Levels 2 and 3 of the little game (the carpet, under the bed) are not built in three dimensions yet.
+
+## The little game gives real skills (the author's idea, 29 December 2026)
+
+What Shiyo learns, you learn (`skills.js`). The console can be opened everywhere, with the button "Pocket Hoshi" or G, once it has been found.
+
+| In the little game | In real life |
+|---|---|
+| Land 1, The Shelf: the leaf floats (hold jump) | (only in the game) |
+| Land 2, The Carpet: dash | **Quick feet:** run faster, dodge further |
+| Land 3, Under the Bed: one more heart. Shiyo tells about the door in New York | **Big heart:** one more life in every fight |
+| Land 4, The Train: moving lifts, falling boards, boxes to break, frogs, moths | (the way to the king) |
+| Land 5, King Tick: he runs until his spring is empty; only then can one hurt him | **The leaf:** L in a fight. It opens like an umbrella and knocks everybody down. It never takes the last life |
 
 ## The little game console (the author's idea)
 

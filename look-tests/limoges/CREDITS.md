@@ -39,3 +39,5 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 **New York, 1989:** three more Microsoft Rocketbox bodies (Male_Adult_14, Female_Adult_14, Business_Male_01), MIT. Cars, houses, shops, papers and the letter are our own code; no real brand, shop or magazine is shown.
 
 **The toy world and the theatre:** our own code. Shiyo is our own figure.
+
+**The horse Semicolon and the riders' horses:** Microsoft Rocketbox, Horse_Brown_Saddle_01 (MIT); the gallop is our own code. **New York:** the cars, the Empire State Building and the Statue of Liberty are modelled here in code.
