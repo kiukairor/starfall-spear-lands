@@ -367,6 +367,8 @@ The author's decision: two investigations. In the first one ARIA helps you, and 
 
 **The tone.** Dark rooms, rain, quiet voices. A mystery, not horror: no blood, nothing cruel. It must work for a hero of 12.
 
+**For later (the author's note, 29 December 2026): ARIA must sometimes really help.** If each of her ideas is wrong, the player suspects her too early. So in every investigation at least one of her opinions is true and useful, and it should be one that the player would have missed. Her false leads come among good ones, and at the beginning she is mostly right. To change in Tokyo too: today all her opinions in the workshop are false. *Not built yet; to be worked out together with the author.*
+
 ### Case one: the clockmaker of Tokyo
 
 **The dead man:** Mr. Arata, 81, Kaz's grandfather. He repaired clocks and kept the cup. His door was locked from inside.
