@@ -202,6 +202,19 @@ A car passes very close.
 
 6. **The last picture.** Your room, in daylight. On the shelf stands a white cup with a gold line. It was real.
 
+## After the story: the endgame
+
+When the story is over, the player travels freely with the Lumen. These ideas stay, even if they are smaller than before:
+
+| Idea | How it fits the new story | Already in v0.28 |
+|---|---|---|
+| **Creature friends** (the "Pokemon" idea) | Shiyo's eggs hatch. Each place has one or two creatures to befriend, raise and call for help. Original designs only | Zapachou, the small electric animal; the dragon raised from an egg; friends who fight beside you |
+| **Football** | A match in each modern place: Limoges, Dakar, Tigzirt, La Réunion, a London park | Two football games (Pyra and a roof in Limoges) |
+| **Kart races** | The toy world cup, plus night races in Tokyo | The Bedtime Cup with three races, a race engine, the sail buggy |
+| **Duels again** | The samurai school takes challengers, harder each time | The "Echoes": every boss again at full strength |
+
+A little of each appears during the story, so the player already knows it before the end.
+
 ## What v0.28 already gives us (steps 1 to 4)
 
 | Need | Already there | Work |
