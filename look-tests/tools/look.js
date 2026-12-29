@@ -1,0 +1,3 @@
+const BASE=process.env.BASE||'http://127.0.0.1:8124',OUT=process.env.OUT||require('os').tmpdir();
+// play.js name script : script is run in the page with D=dbg, returns after; screenshots by await snap(n)
+const fs=require('fs');require('./shot.js')(BASE+'/'+(process.env.PG||'duel')+'/index.html?test',async p=>{await p.waitForFunction('window.ready',null,{timeout:80000});for(const s of JSON.parse(process.argv[2])){const o=await p.evaluate(new Function('const D=window.dbg;const run=(s,h=1/60)=>{for(let t=0;t<s;t+=h)D.tick(h)};'+s.js+';D.draw();return '+(s.ret||'null')));await p.screenshot({path:OUT+'/'+s.n+'.png'});if(o!=null)console.log(s.n,JSON.stringify(o))}},+process.argv[3]||1280,+process.argv[4]||720)

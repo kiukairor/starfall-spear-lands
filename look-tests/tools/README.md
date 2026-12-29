@@ -1,0 +1,19 @@
+# Tools for the look tests
+
+They drive the two scenes with a browser that has no screen, and save pictures. They need Node and Playwright (`npm i playwright`, then `npx playwright install chromium`).
+
+Start a server in `look-tests` first: `python3 -m http.server 8124`. Pictures go to the system's temp folder, or to `OUT=some/folder`. Use `BASE=http://...` for another address.
+
+| Command | What it does |
+|---|---|
+| `node laps.mjs` | Five ways of driving, without pictures, in a few seconds: who finishes, how fast, walls, crashes |
+| `node robot.js good 180,620,1900 960 540` | A robot drives Tokyo; pictures at these metres. `-3` means 3 seconds into the ending. Drivers: `good`, `plain`, `none`, `wall` |
+| `node win.js`, `node lose.js` | Win, lose and play again, in every order |
+| `PG=tokyo node levels.js 0,1,2,3` | The four picture levels: brightness, black parts, errors (`PG=duel` for the duel) |
+| `node play-tokyo.js desk` or `touch` | Real keys or real taps; reports errors and requests to other sites |
+| `node play-duel.js desk` or `touch` | The same for the duel |
+| `PG=duel node look.js '[{"n":"a","js":"run(1.5)"}]' 1280 720` | Any picture you want. With `?test` the page has `window.dbg` (called `D` here) |
+
+These run without a graphics card, so they say nothing about real speed or sound. Test those on a real computer.
+
+`make/` holds the pages that made `tokyo/data/cars.json`, `people.json`, `signs.webp`, `screens.webp` and the bodies of the duel. To run them again you must put the sources beside them (`three/`, `npm/`, `car/CarConcept.glb`, `game/*.glb`, unpacked from `assets/`) and serve that folder on port 8123. They are kept mainly to show how it was done.

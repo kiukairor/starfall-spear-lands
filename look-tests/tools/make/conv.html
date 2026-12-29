@@ -1,0 +1,15 @@
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script><script type="module">
+import * as T from 'three';import{FBXLoader}from'three/addons/loaders/FBXLoader.js';import{mergeVertices}from'three/addons/utils/BufferGeometryUtils.js';
+const b64=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+window.conv=async(n,H)=>{const g=await new FBXLoader().loadAsync(`rbx/Male_Adult_${n}__Male_Adult_${n}.fbx`);let m;g.traverse(o=>{if(o.isSkinnedMesh)m=o});const bx=new T.Box3().setFromObject(g);g.scale.multiplyScalar(H/(bx.max.y-bx.min.y));g.updateMatrixWorld(true);m.skeleton.update();
+ const G=m.geometry,P=G.attributes.position,N=G.attributes.normal,U=G.attributes.uv,I=G.attributes.skinIndex,W=G.attributes.skinWeight,B=m.skeleton.bones,M=B.map((b,i)=>new T.Matrix4().multiplyMatrices(b.matrixWorld,m.skeleton.boneInverses[i]).multiply(m.bindMatrix));
+ const mats=[].concat(m.material).map(x=>x.name);const c=P.count,mat=new Uint8Array(c);for(const q of G.groups)mat.fill(q.materialIndex,q.start,q.start+q.count);
+ const pos=new Float32Array(c*3),nor=new Float32Array(c*3),A=new T.Matrix4(),v=new T.Vector3();
+ for(let i=0;i<c;i++){A.elements.fill(0);let s=0;for(let k=0;k<4;k++){const w=W.getComponent(i,k);s+=w;const e=M[I.getComponent(i,k)].elements;for(let j=0;j<16;j++)A.elements[j]+=e[j]*w}for(let j=0;j<16;j++)A.elements[j]/=s||1;v.fromBufferAttribute(P,i).applyMatrix4(A);v.toArray(pos,i*3);v.fromBufferAttribute(N,i).transformDirection(A);v.toArray(nor,i*3)}
+ let O=new T.BufferGeometry();O.setAttribute('position',new T.BufferAttribute(pos,3));O.setAttribute('normal',new T.BufferAttribute(nor,3));O.setAttribute('uv',new T.BufferAttribute(Float32Array.from(U.array),2));O.setAttribute('si',new T.BufferAttribute(Float32Array.from(I.array),4));O.setAttribute('sw',new T.BufferAttribute(Float32Array.from(W.array),4));O.setAttribute('mat',new T.BufferAttribute(Float32Array.from(mat),1));O=mergeVertices(O,1e-4);
+ const a=O.attributes,C=a.position.count;const sw=new Uint8Array(C*4);for(let i=0;i<C;i++){let s=0;for(let k=0;k<4;k++)s+=a.sw.array[i*4+k];for(let k=0;k<4;k++)sw[i*4+k]=Math.round(a.sw.array[i*4+k]/s*255)}
+ const bones=B.map(b=>{let p=b.parent;while(p&&!B.includes(p))p=p.parent;return{n:b.name.replace(/^Bip01_?/,''),p:p?B.indexOf(p):-1,m:b.matrixWorld.toArray().map(x=>+x.toFixed(6))}});
+ // drop scale from the bone matrices
+ for(const b of bones){const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3();new T.Matrix4().fromArray(b.m).decompose(p,q,s);b.pos=p.toArray().map(x=>+x.toFixed(5));b.q=q.toArray().map(x=>+x.toFixed(6));delete b.m}
+ return JSON.stringify({mats,bones,count:C,pos:b64(a.position.array),nor:b64(Int8Array.from(a.normal.array,x=>Math.round(x*127))),uv:b64(a.uv.array),si:b64(Uint8Array.from(a.si.array)),sw:b64(sw),mat:b64(Uint8Array.from(a.mat.array)),idx:b64(Uint16Array.from(O.index.array))})};window.ok=1;
+</script>

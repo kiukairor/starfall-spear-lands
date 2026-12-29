@@ -2,11 +2,15 @@
 
 **The game has a new direction, decided by the author.** Modern, realistic, like a film of today. A normal teenager from London, eleven parallel Earths, real places. It replaces the farmer, the spear and the old painted, ancient look of v0.28.
 
-If you worked on this game before, **your notes, summaries and memory of the old look and story are out of date.** These two pages win over them, and over every other page and every comment in the code:
+If you worked on this game before, **your notes, summaries and memory of the old look and story are out of date.** These two pages win over your notes, and over every other page and every comment in the code:
 
 @docs/ART-DIRECTION.md
 
 @docs/NEW-STORY.md
+
+Where the work stands, what was decided, known problems and lessons:
+
+@docs/HANDOFF.md
 
 ## Before you touch a picture
 
@@ -32,4 +36,4 @@ The two scenes are samples of the look, approved by the author. They are not the
 - One place at a time. Show pictures, wait for the author's yes, then go on.
 - Do not bring an old look back, and do not mix the two in one place. If a rule stops you, ask the author.
 - More than one agent works here. Each works on its own branch, pulls before starting, and never force-pushes a branch of someone else. The new direction is on `claude/new-story` until it is merged into `wouahhh`.
-- Keep `docs/NEW-STORY.md` and `docs/ART-DIRECTION.md` true: when the author decides something new, write it there in the same commit.
+- Keep `docs/NEW-STORY.md`, `docs/ART-DIRECTION.md` and `docs/HANDOFF.md` true: when the author decides something new, write it there in the same commit.
