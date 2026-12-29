@@ -1,0 +1,8 @@
+// node tools/land-limoges.js : can the lands of the toy world be finished? A robot searches a way with the real rules (no browser). The way is saved as a list of moves for toys-limoges.js
+const path=require('path'),fs=require('fs');(async()=>{const at=f=>'file://'+path.join(__dirname,'../limoges',f),{Game,Q,ROWS}=await import(at('land16.js')),{LANDS}=await import(at('toy-lands.js'));
+const M=[{right:1,run:1},{right:1,run:1,jump:1},{right:1},{right:1,jump:1},{jump:1},{},{left:1},{left:1,run:1,jump:1},{down:1}],N=8,WIDE=+process.env.WIDE||90;const tape=[];
+for(const [i,name] of [[0,'shelf'],[1,'under'],[2,'drawer']]){const g=new Game(LANDS);g.load(i);if(!i){g.still=1;for(let j=0;j<300;j++)g.tick({});g.still=0}const end=LANDS[i].D.filter(d=>d.k==='pot'&&d.go).at(-1),ex=(end.x+1)*Q,ey=(ROWS-end.y)*Q;let S=[{g,m:[]}],won=null,best=0,t0=Date.now();
+ for(let k=0;k<700&&!won&&S.length;k++){const seen=new Map();for(const s of S)for(let a=0;a<M.length&&!won;a++){const c=s.g.copy();for(let j=0;j<N;j++)c.tick(M[a]);const p=c.p;if(p.dead||c.hearts<2)continue;const m=[...s.m,a];if(p.go&&p.go.to===end.go){won=m;break}if(p.go)continue;const v=-Math.abs(ex-p.x)-(Math.abs(ex-p.x)<60?Math.abs(p.y-ey)*.5:0)+p.vx*14+(p.y<ROWS*Q-70?20:0)-(3-c.hearts)*40+(p.on?8:0),key=[p.x>>3,p.y>>3,Math.round(p.vx),Math.round(p.vy/2)].join();if(!seen.has(key)||seen.get(key).v<v)seen.set(key,{g:c,m,v});best=Math.max(best,p.x)}
+ const all=[...seen.values()].sort((a,b)=>b.v-a.v);S=all.slice(0,WIDE);if(Date.now()-t0>38000)break}
+ console.log(name,LANDS[i].w+' squares',won?'finished in '+(won.length*N/60).toFixed(0)+' s':'STUCK at square '+(best/Q).toFixed(1)+' of '+end.x);tape.push(won)}
+if(process.env.OUT)fs.writeFileSync(process.env.OUT+'/tape.json',JSON.stringify({M,N,tape}))})();

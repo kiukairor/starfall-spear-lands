@@ -304,7 +304,7 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 
 ### The toy world: "The Shelf" and "The Theatre"
 
-- **The same land as in the little game.** `toys.js` runs the real rules of `pocket.js` on the first level of `pocket-map.js`; only the picture is new. Blocks, rulers, sewing buttons, drawing pins, tin beetles, a spring, a green pot at the end.
+- **It is flat, on purpose** (the author, 29 December 2026: "2D is enough on purpose"). It feels like the great platform games of 1990: one builds up speed, one slides, and a jump is higher the longer one holds it. Everything in it is our own: green felt with a seam, cardboard with cross stitches, balls of wool, books, cushions, porcelain pots, sewing buttons, pins, wind-up beetles, biscuits, a ribbon between two pencils. Two lands and a secret drawer: *The Shelf*, *Under the Shelf*. The hero says: "And I'm completely flat!" Shiyo: "And what's 'flat'?"
 - **Shiyo** is round, made of felt, with one leaf and a scarf that is too long. "I've said hello eleven thousand times." "Wait. I know your thumbs. You're the one who runs me into the pins!" Now the hero jumps and Shiyo runs behind.
 - **ARIA cannot see in here**: it is too old for her. The hero is alone for the first time.
 - **The theatre "One Evening"**, made by Mr. Arata. The player winds it up. Two dolls, tea for two, the bolt, 4:12, and the iron man who cannot open a bolt and goes to stand where the armour stands.
@@ -351,7 +351,7 @@ The author: the hero finds an old handheld game next to a computer in the Tokyo 
 1. **Tokyo, floor 24.** The tower belongs to **Hoshi**, a maker of toys and games; that is why there are computers. Beside one of them something blinks: a "Pocket Hoshi" of 1989. Its glass is mended with a **golden line**. Mr. Arata repaired it. You put it in your pocket. ("That's stealing." "It's borrowing." "That's what stealing people say.")
 2. **In the Lumen**, between two chapters, you can play it: a small jumping game with a small creature, **Shiyo**. Real, short, good. There are two saved games. The second is called **4:12** and is locked. ARIA does not like this toy: "I would not play that one." Now and then Shiyo stops, turns to the player, and writes: HELLO? IS SOMEBODY THERE?
 3. **New York.** The console wakes up in your pocket. Its screen shows the street where you stand, in green pixels. The nearer you come to one certain gutter, the louder it beeps. On the screen a drain opens; in the street, the gutter opens too. You slide in.
-4. **The toy world is the game that you played in the ship**, now in three dimensions, in wood and plastic. The same hills, the same secrets: who played in the ship knows the short ways. Shiyo is real and was waiting.
+4. **The toy world is the game that you played in the ship**, now from inside, in full colour (flat on purpose, changed by the author). The same hills, the same secrets: who played in the ship knows the short ways. Shiyo is real and was waiting.
 5. **The case.** Mr. Arata hid the last evening in the saved game 4:12, because ARIA cannot read a machine that old. In the toy world you open it, and the toys play the evening again. This solves case one and shows that ARIA was there.
 
 **Why Japan and New York:** the game was made in Tokyo; the door is in New York, because Mr. Arata went there in 1989 to hide it, as far from the tower as he could.
