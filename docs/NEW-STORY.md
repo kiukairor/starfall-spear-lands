@@ -524,6 +524,12 @@ Through the radio, very far away, a last voice: "Say hello to the stars. We name
 
 **To decide by the author:** Inès and Voss as a father; the blanket as the thing that breaks the circle; ARIA giving the fifth key herself.
 
+## Two new worlds (the author's ideas, 29 December 2026; not built, still being discussed)
+
+**What the author said:** (1) *A world ruled by AIs.* They are very clever and run everything well, but they don't understand the feelings of the last humans, and these humans still hold some power, for a reason that one must find. Here the hero helps the AIs, not the other way round. In return he gets a new, very strong AI, and it shows him what ARIA did. (2) *The darkness.* The hero ends in a dark version of the worlds he knows. He starts by defending himself, then he hurts people without a reason. He can't win there. In the end the police catch him, and he does push-ups in his cell. ARIA is **not** the cause. Perhaps she saves him in the end, because she admits her own darkness.
+
+**Who ARIA is:** not evil. She made mistakes out of love, hid them, and tries to repair them.
+
 ## The ending: London
 
 **Built (29 December 2026):** `london.js`. A kitchen with a view of the backs of brick houses, a cupboard under the stairs, his own room. The last word belongs to the little console on his desk.

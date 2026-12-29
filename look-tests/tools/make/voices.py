@@ -22,12 +22,37 @@ CAST = {
  'ARIA (record)': ('4', 1.0, 0, 'en', 'helmet'), 'The man': ('7*0.6+9*0.4', .94, -1.4, 'en', 'helmet'),
  'Nna Ouardia': ('2*0.7+1*0.3', .86, -2.2, 'en', ''), 'Lila': ('3*0.75+1*0.25', 1.12, .8, 'en', ''), 'Dda Meziane': ('9*0.7+6*0.3', .86, -2.4, 'en', ''), 'Arezki': ('5*0.5+6*0.5', 1.0, -.8, 'en', ''), 'Yanis': ('3*0.55+0*0.45', 1.12, 3.4, 'en', ''),
  'Awa': ('0*0.7+3*0.3', 1.10, .4, 'en', ''), 'Modou': ('1*0.6+3*0.4', 1.16, 3.0, 'en', ''), 'Ibou': ('5*0.7+7*0.3', 1.14, -.4, 'en', ''), 'Tonton': ('7*0.6+9*0.4', .94, -1.4, 'en', ''), 'Madame Sarr': ('0*0.5+2*0.5', .92, -1.6, 'en', ''),
- 'Elie': ('6*0.7+9*0.3', .86, -1.0, 'en', ''), 'Lina': ('2*0.6+0*0.4', 1.08, .3, 'en', ''),
+ 'Elie': ('6*0.7+9*0.3', .90, -1.0, 'fr', ''), 'Lina': ('2*0.6+0*0.4', 1.12, .3, 'fr', ''),
  'Shiyo': ('1*0.5+0*0.5', 1.12, 2.2, 'en', ''),
  'F': ('0', 1.08, 0, 'fr', ''), 'M': ('7*0.5+9*0.5', 1.06, 0, 'fr', ''), 'CF': ('0*0.5+2*0.5', 1.06, 0, 'en', ''), 'CM': ('6*0.5+7*0.5', 1.06, -.5, 'en', '') }
 # how it is said, where the words alone are not enough: speed, and a sound before it
 HOW = {'Excuse me. Do you read Japanese?': (.90, ''), 'No. It’s not.': (.80, ''), 'No. Good. I’m glad.': (.86, ''), 'Two hundred clocks?': (.88, ''), 'He’s cold.': (.86, ''), 'Kaz. I’m so sorry.': (.88, ''), 'Grandfather?': (.95, ''), 'Why can’t I hear the clocks?': (.92, ''), '... I’m so sorry.': (.88, '<breath> '), 'You don’t sound glad.': (.95, ''), 'ARIA. It wasn’t him.': (.92, ''), 'Two cups. Both are empty. And both are still a little warm.': (.98, '')}
 SAID = {'Please do not say it so close to the d...': 'Please do not say it so close to the door'}  # what is spoken, where it is not what is written
+# Réunion Creole: what Elie and Lina say. The subtitle stays in English. Written so that a French voice reads it well; not an official spelling. To be checked by somebody from the island
+KREOL = {
+ 'Oté! Nobody comes that way! Are you crazy?': 'Oté ! Pèrsone i vien pa par laba ! Ou lé fou, ou koué ?',
+ 'The whole village has left. Except one old man, and he’s my grandfather, so I can’t leave either.': 'Tout vilaz la fini parti. Sof in vié gramoune, é sa mon granpèr, alor moin non plis mi pé pa parti.',
+ 'Gramoun Elie! Somebody came over the lava!': 'Gramoune Élie ! Na in moune la travèrs la lave !',
+ 'Then he’s thirsty.': 'Alor li na soif.',
+ 'Show me your hands, boy.': 'Fé oir out min, ti garson.',
+ 'Hm. No scars. Then it’s too early.': 'Hmm. Na poin sikatris. Alor lé tro bonèr.',
+ 'Many years ago a man sat on that chair. He had your laugh.': 'Lontan, in boug la assiz dessi shèz la. Li navé out rir.',
+ 'He said that, too.': 'Li osi, li la di sa.',
+ 'He left me a glass. A boy will come over the lava, he said. He’ll be thirsty. Keep it for him.': 'Li la less amoin in vèr. In ti garson va vnir par dessi la lave, li la di. Li va ansoif. Gard ali pou li.',
+ 'Gramoun, the lava’s coming to the garden. We have to go!': 'Gramoune, la lave i ariv dann zardin. I fo nou sava !',
+ 'In 1977 it stopped at the door of the church. It knows us.': 'An soissante-dissète, li la arété dovan la porte légliz. Li koné anou.',
+ 'And a glass without bissap is only a glass. Five red flowers, boy. From my garden.': 'É in vèr san bissape, sa in vèr, sé tou. Sink flèr rouz, ti garson. Dann mon zardin.',
+ 'Good. They’re sour. If you make a face, it’s the right one.': 'Lé bon. Lé aigre. Si ou fé la grimasse, sé lo bon.',
+ 'Still a hibiscus.': 'Sa ankor in ibiskusse.',
+ 'That’s only pretty. You can put it behind your ear.': 'Sa lé zoli sèlman. Ou pé mèt ali dérièr out zorèy.',
+ 'This came with the post. From Tokyo. From my friend who mends clocks.': 'Sa la ariv par la poste. Tokyo. Mon kamarade, lo boug i répar zorloz.',
+ 'He mended the clock of our church, after the lava. He wrote: give it to the boy. Gently.': 'Li la réparé zorloz nout légliz, apré la lave. Li la ékri : done sa lo ti garson. Dousman.',
+ 'Gramoun! It’s at the gate!': 'Gramoune ! Li lé dovan baro !',
+ 'Drink, boy. Slowly. One doesn’t run in front of a mountain.': 'Boir, ti garson. Dousman. I kour pa dovan in montagne.',
+ 'It stopped. At the gate. It just ... stopped!': 'Li la arété. Dovan baro. Li la ... arété minm !',
+ 'You see? It’s only shy.': 'Ou oi ? Li lé rienk timide.',
+ 'Like the place where it comes from. Close your eyes.': 'Parèy landroi ousa i sort. Ferm out zié.',
+}
 def key(who, s):  # the same small sum as in story.js
     h = 2166136261
     for c in who + '|' + s: h = ((h ^ ord(c)) * 16777619) & 0xffffffff
@@ -66,12 +91,12 @@ def main():
         g = sherpa_onnx.GenerationConfig(); g.sid = sid; g.speed = speed; g.num_steps = 16; g.extra = {'lang': lang}; return np.array(eng.generate(text, g).samples, np.float32)
     jobs = []
     for who, t in want:
-        c = CAST[who]; k = key(who, t); sig = hashlib.md5(json.dumps([c, SAID.get(t, t), HOW.get(t), 5]).encode()).hexdigest()[:8]
+        c = CAST[who]; k = key(who, t); sig = hashlib.md5(json.dumps([c, (KREOL.get(t) if c[3] == 'fr' and t in KREOL else SAID.get(t, t)), HOW.get(t), 5]).encode()).hexdigest()[:8]
         if ONLY and who != ONLY or made.get(k) == sig and os.path.exists(f'{OUT}/{k}.mp3'): continue
         v, speed, pitch, lang, fx = c; f = 2 ** (pitch / 12); parts = []; w = f'{TMP}/vo-{k}-{sig}.wav'
         if os.path.exists(w): jobs.append((k, w, f, fx, sig, who, t)); continue
         slow, first = HOW.get(t, (1, ''))
-        for i, p in enumerate(re.split(r'\s*\.\.\.\s*', SAID.get(t, t).replace('’', "'"))):
+        for i, p in enumerate(re.split(r'\s*\.\.\.\s*', (KREOL.get(t) if c[3] == 'fr' and t in KREOL else SAID.get(t, t)).replace('’', "'"))):
             if i: parts.append(np.zeros(int(R * (.42 if parts else .15)), np.float32))
             if re.search(r'\w', p): x = tts(first + p.strip(), mixes[v], speed * slow / f, lang); first = ''; loud = np.where(np.abs(x) > .012)[0]; parts.append(x[max(0, loud[0] - 900):loud[-1] + 3600])
         x = np.concatenate(parts); 

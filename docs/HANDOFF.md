@@ -96,11 +96,12 @@ New bodies: Microsoft Rocketbox (MIT, on GitHub) has 110 more, also children. Th
 
 The three.js skills (lighting, materials, shaders, post-processing, performance) from `github.com/cloudai-x/threejs-skills`, MIT. They were installed on the cloud machine only.
 
-## Wishes of the author after playing La Réunion (29 December 2026): to build next
+## Wishes of the author (29 December 2026, evening)
 
-1. **The lava must be credible.** Nobody walks on lava, not even on a black crust. The hero jumps from solid rock to solid rock, with open lava between them. Real heat: one can stay near lava only for a short time. (Idea, not decided: he first makes his clothes wet in the sea, and that gives him a limited time.) To change: `PL`, `plateAt`, `wayOver` and the crossing in `reunion.js`; a jump key is needed there (`W.button`, Space, touch).
-2. **The number 10 on the shirt is too big.** Smaller and centred on the back, like a football shirt (`data/hot_body_c.jpg`; the number stands upside down in the picture).
-3. **The people of La Réunion speak Réunion Creole**, with English subtitles. In `tools/make/voices.py`, `SAID` holds a spoken text that is not the written one, and `CAST` holds the language (`fr` for the sound). The Creole must be checked by somebody from the island.
-4. The look of La Réunion needs work later. The author has not played the whole level yet.
+**Built:** the lava of La Réunion (jump from rock to rock, wet clothes against the heat), a smaller number 10, Elie and Lina speak Creole (`KREOL` in `tools/make/voices.py`), a small jump for the hero everywhere (Space, 34 cm).
 
-*Repaired on the same day:* `W.button.do` now reacts to E, the pad and touch. Before, only the test robot could press "Shoot", "Take it" and "Open the door".
+**To build next:**
+
+1. **The toy world again, in 2D.** The jump there is too high and awkward. The author wants two dimensions on purpose, with the feeling of the classic 16-bit platform games: weight, speed, a jump that is higher the longer one holds it. Our own figures, pictures and music, never those of a real game.
+2. **The world of the AIs** and **the darkness**: see `NEW-STORY.md`. Wait for the author's decisions before building.
+3. The look of La Réunion in general. The author has not played the whole level yet.
