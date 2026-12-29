@@ -49,8 +49,8 @@ At the end you go home to London. Your family thinks you had a nice holiday.
 | 1 | Limoges, today | The quiz: "porcelain" takes you to China | | All clocks stop at 4:12 |
 | 2 | China, about 1650 | A trading ship to Nagasaki | | The empty armour |
 | 3 | Samurai Japan | Win the fights, get the key, open the gate to Tokyo | 1 | "Then who did I teach?" |
-| 4 | Tokyo, today | The white "plane" takes you across the ocean | | **Case one opens:** the clockmaker |
-| 5 | Georgia, 1829 | ARIA aims for Cape Canaveral and misses by one state and two hundred years. A road to New York | 2 | ARIA's second false track |
+| 4 | Tokyo, today | **Gold:** the line of gold on the mended glass becomes a grain of gold in a pan | | **Case one opens:** the clockmaker |
+| 5 | Georgia, 1829 | **Paper:** the page you printed becomes a newspaper in New York | 2 | ARIA's second false track |
 | 6 | New York, then the toy world | Fall in a gutter; Shiyo asks for help | | **Case one is solved.** You trust ARIA less |
 | 7 | La Réunion | Drink a glass of bissap | | **Case two opens:** the dead traveller is you |
 | 8 | Senegal | Lift the lid of a couscous pot | 3 | An old guide with scars on both hands |
@@ -58,6 +58,27 @@ At the end you go home to London. Your family thinks you had a nice holiday.
 | 10 | The other planet (Glacius) | Fly home and land between the blocks of Beaubreuil | 4 | An empty grave |
 | 11 | Limoges | Voss, the last key, then the secret passage | 5 | **Case two is solved** |
 | 12 | **London** | Home | | |
+
+### One simple thing leads to the next place
+
+The author's rule: between two places there is always one simple thing that exists in both, like the porcelain or the glass of bissap. No long flight explains a journey; the thing does. (In **bold**: decided by the author. The others are proposals.)
+
+| From | The thing | To |
+|---|---|---|
+| Limoges | **Porcelain:** the last word of the quiz | China |
+| China | The cup: carried on a trading ship | Nagasaki |
+| Samurai Japan | The key: an old gate, and neon behind it | Tokyo |
+| Tokyo | **Gold**: the line that mends the glass shines; the same gold lies in a miner's pan | Georgia, 1829 |
+| Georgia, 1829 | Paper: you hold the page you printed in front of your face, and lower it in another street | New York |
+| New York | **The little game console:** a drain opens on its screen, and in the street | The toy world |
+| The toy world | A shell from the toy box: you hold it to your ear and hear the sea | La Réunion |
+| La Réunion | **A glass of bissap** | Senegal |
+| Senegal | The lid of a couscous pot | Kabylia |
+| Kabylia | **The Lumen, opened:** a silver jewel closes the contact | The other planet |
+| The other planet | White clay: the ground is kaolin, the earth that porcelain is made of | Limoges |
+| Limoges | A cup of tea | London |
+
+The road begins with porcelain and comes back to it.
 
 *Changed on 29 December 2026:* the planet moved from place 5 to place 10, because it is Kabylia that finds out what the Lumen can do. Until then nobody, and least of all ARIA, says the word "spaceship".
 
@@ -217,7 +238,7 @@ This is her biggest lie, and it is said as a joke. It comes back in Kabylia.
 
 ---
 
-## Step 5. Georgia, 1829: "Not Florida"
+## Step 5. Georgia, 1829: "Things That Shine"
 
 **Goal:** get the second key, and get out before the gold diggers break the printing press.
 
@@ -225,15 +246,15 @@ This is her biggest lie, and it is said as a joke. It comes back in Kabylia.
 
 **How we show it.** Wooden houses, ink, paper, shirts and printed cotton. No feathers, no tipis, no "wise Indian". The Cherokee people here are printers, farmers and lawyers' sons, busy and funny. **They save the hero**, not the other way round. We do not show the removal of 1838; one sentence of Sarah's says that she knows what may come. No real person speaks.
 
-**Scene 1. The landing.** The Lumen comes down between tall trees, at dawn, in mist.
+**Scene 1. Gold.** *(The first idea was that ARIA aims for Cape Canaveral. Dropped on 29 December 2026: it would tell about space too early, and that belongs to Kabylia.)* In the Lumen, over the dark sea, the golden line on the mended glass begins to shine.
 
-> **ARIA:** Cape Canaveral, Florida. The space center.
-> **You:** ARIA. That's a cow.
-> **ARIA:** ... Georgia.
-> **You:** You missed by one state?
-> **ARIA:** And two hundred years. The wind was strong.
+> **You:** Where does gold like this come from?
+> **ARIA:** From a river, usually.
 
-Why Cape Canaveral? She says: for a spare part. She does not say for what. (It is the part that Kabylia finds.)
+You touch it. The line is a thread of light, then a grain, then a grain of gold in an iron pan, under running water. The man who holds the pan looks up.
+
+> **You:** Sorry. Which river?
+> **ARIA:** Georgia. 1829. Don't touch things that shine.
 
 **Scene 2. The creek.** Men stand in the water and shake pans. One finds a yellow grain and hides it. The signs say "Private", on land that is not theirs.
 
@@ -249,10 +270,10 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 
 **Scene 5. The night.** Gold diggers come to break the press, led by a man of Voss who looks for the second key. The key is a piece of type, a letter in the case that fits no word. You hold the door together with Sarah and her uncle.
 
-**Scene 6. The river.** Out through the back and down the rapids in a canoe, with the key. In the last mist the trees are street lamps. The river is a wet road, and a sign says: NEW YORK 9.
+**Scene 6. The river.** Out through the back and down the rapids in a canoe, with the key. On the bank you unfold the page that you printed with Sarah, to see if it is still dry. It fills the whole picture. When you lower it, it is a newspaper, and behind it is New York.
 
-> **You:** How is this the same place?
-> **ARIA:** It isn't. But water always goes somewhere.
+> **You:** How did we get here?
+> **ARIA:** You read the paper. Everybody in New York does.
 
 ## The little game console (the author's idea; the details are a proposal, waiting for a yes)
 

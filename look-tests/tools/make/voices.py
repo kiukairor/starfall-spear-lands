@@ -8,14 +8,15 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); G = os.path.join(HERE, '..', '..', 'limoges'); DATA = os.path.join(G, 'data'); OUT = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'starfall-voices'); M = sys.argv[1]; ONLY = sys.argv[2] if len(sys.argv) > 2 else None
 TMP = os.environ.get('TMPDIR', '/tmp')
 # The model has ten voices: 0 to 4 are women, 5 to 9 are men. A mix of two is a new person.
+# The author chose the voices of the hero (8) and ARIA (4) by ear on 29 December 2026: do not change them, and do not give them to anybody else.
 # voice (or a mix), speed, pitch in semitones (small steps only, big ones sound false), language, sound: '' | iron | door
 CAST = {
- 'ARIA': ('2', 1.02, 0, 'en', ''), 'You': ('5*0.5+8*0.5', 1.06, 0, 'en', ''), 'Kaz': ('7', 1.04, .4, 'en', ''), 'Guide': ('3', 1.0, 0, 'en', ''), 'Door': ('4', .88, -.6, 'en', 'door'),
+ 'ARIA': ('4', 1.02, 0, 'en', ''), 'You': ('8', 1.05, 0, 'en', ''), 'Kaz': ('7', 1.04, .4, 'en', ''), 'Guide': ('3', 1.0, 0, 'en', ''), 'Door': ('3*0.5+0*0.5', .88, -.8, 'en', 'door'),
  'Mei': ('1*0.6+0*0.4', 1.04, 0, 'en', ''), 'Guard': ('9', .86, -2, 'en', 'iron'), 'Captain': ('9', .86, -1.5, 'en', 'iron'), 'Iron Guest': ('9*0.6+6*0.4', .82, -2, 'en', 'iron'),
  'Driver': ('9*0.5+7*0.5', 1.02, -.6, 'en', 'helmet'), 'Leader': ('6*0.7+9*0.3', .92, -.6, 'en', 'helmet'),
  'Potter': ('6*0.6+8*0.4', .95, -.5, 'en', ''), 'Painter': ('3*0.5+4*0.5', .94, -.5, 'en', ''), 'Old man': ('9*0.5+6*0.5', .88, 0, 'en', ''), 'Papi': ('6', .92, 0, 'en', ''),
  'Uncle': ('8*0.4+9*0.6', .90, .3, 'en', ''), 'Tomoe': ('9', .88, -.4, 'en', ''), 'Goro': ('9*0.7+7*0.3', .94, -1.8, 'en', ''), 'Aki': ('0', 1.05, 0, 'en', ''), 'Yuki': ('0*0.6+1*0.4', 1.08, .5, 'en', ''), 'Ren': ('7*0.5+5*0.5', 1.02, 0, 'en', ''),
- 'F': ('0', 1.08, 0, 'fr', ''), 'M': ('8', 1.06, 0, 'fr', ''), 'CF': ('4', 1.06, 0, 'en', ''), 'CM': ('8', 1.06, -.5, 'en', '') }
+ 'F': ('0', 1.08, 0, 'fr', ''), 'M': ('7*0.5+9*0.5', 1.06, 0, 'fr', ''), 'CF': ('0*0.5+2*0.5', 1.06, 0, 'en', ''), 'CM': ('6*0.5+7*0.5', 1.06, -.5, 'en', '') }
 # how it is said, where the words alone are not enough: speed, and a sound before it
 HOW = {'He’s cold.': (.86, ''), 'Kaz. I’m so sorry.': (.88, ''), 'Grandfather?': (.95, ''), 'Why can’t I hear the clocks?': (.92, ''), '... I’m so sorry.': (.88, '<breath> '), 'You don’t sound glad.': (.95, ''), 'ARIA. It wasn’t him.': (.92, ''), 'Two cups. Both are empty. And both are still a little warm.': (.98, '')}
 SAID = {'Please do not say it so close to the d...': 'Please do not say it so close to the door'}  # what is spoken, where it is not what is written
