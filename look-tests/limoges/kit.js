@@ -36,6 +36,8 @@ export class Build {
     for (let k = 0; k < pts.length - 1; k++) for (let i = 0; i < n; i++) { const a = b + k * (n + 1) + i; this.quad(a, a + 1, a + n + 2, a + n + 1); } return this;
   }
   lathe(prof, n = 24, su = 4, sv = 1, wob = 0) { return this.sheet(n, prof.length * 3 - 3, (u, w) => { const k = clamp(w) * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(k)), f = k - i, r = mix(prof[i][0], prof[i + 1][0], f), y = mix(prof[i][1], prof[i + 1][1], f), a = u * 6.28319, q = 1 + wob * (noise(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + y * 6) - .5); return [Math.sin(a) * r * q, y, Math.cos(a) * r * q]; }, su, sv); }
+  // the same, but the outside is always outside, whichever way the profile was written
+  turn(prof, ...a) { return this.lathe(prof[0][1] > prof[prof.length - 1][1] ? [...prof].reverse() : prof, ...a); }
   geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); return g; }
   mesh(mat, o = {}) { const m = new T.Mesh(this.geo(), mat); m.castShadow = o.cast ?? true; m.receiveShadow = o.receive ?? true; return m; }
 }

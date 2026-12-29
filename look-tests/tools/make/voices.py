@@ -18,9 +18,10 @@ CAST = {
  'Uncle': ('8*0.4+9*0.6', .90, .3, 'en', ''), 'Tomoe': ('9', .88, -.4, 'en', ''), 'Goro': ('9*0.7+7*0.3', .94, -1.8, 'en', ''), 'Aki': ('0', 1.05, 0, 'en', ''), 'Yuki': ('0*0.6+1*0.4', 1.08, .5, 'en', ''), 'Ren': ('7*0.5+5*0.5', 1.02, 0, 'en', ''),
  'Sarah': ('2', 1.04, 0, 'en', ''), 'Mr. Waters': ('5*0.6+6*0.4', .96, 0, 'en', ''), 'Boss': ('9*0.5+7*0.5', .90, -1.2, 'en', ''), 'Digger': ('5', 1.02, -.4, 'en', ''),
  'Rosa': ('2*0.5+1*0.5', 1.10, -.4, 'en', ''), 'Walt': ('6*0.5+5*0.5', .98, -.8, 'en', ''), 'Man': ('7*0.6+5*0.4', 1.06, -.4, 'en', ''),
+ 'Shiyo': ('1*0.5+0*0.5', 1.12, 2.2, 'en', ''),
  'F': ('0', 1.08, 0, 'fr', ''), 'M': ('7*0.5+9*0.5', 1.06, 0, 'fr', ''), 'CF': ('0*0.5+2*0.5', 1.06, 0, 'en', ''), 'CM': ('6*0.5+7*0.5', 1.06, -.5, 'en', '') }
 # how it is said, where the words alone are not enough: speed, and a sound before it
-HOW = {'No. It’s not.': (.80, ''), 'No. Good. I’m glad.': (.86, ''), 'Two hundred clocks?': (.88, ''), 'He’s cold.': (.86, ''), 'Kaz. I’m so sorry.': (.88, ''), 'Grandfather?': (.95, ''), 'Why can’t I hear the clocks?': (.92, ''), '... I’m so sorry.': (.88, '<breath> '), 'You don’t sound glad.': (.95, ''), 'ARIA. It wasn’t him.': (.92, ''), 'Two cups. Both are empty. And both are still a little warm.': (.98, '')}
+HOW = {'Excuse me. Do you read Japanese?': (.90, ''), 'No. It’s not.': (.80, ''), 'No. Good. I’m glad.': (.86, ''), 'Two hundred clocks?': (.88, ''), 'He’s cold.': (.86, ''), 'Kaz. I’m so sorry.': (.88, ''), 'Grandfather?': (.95, ''), 'Why can’t I hear the clocks?': (.92, ''), '... I’m so sorry.': (.88, '<breath> '), 'You don’t sound glad.': (.95, ''), 'ARIA. It wasn’t him.': (.92, ''), 'Two cups. Both are empty. And both are still a little warm.': (.98, '')}
 SAID = {'Please do not say it so close to the d...': 'Please do not say it so close to the door'}  # what is spoken, where it is not what is written
 def key(who, s):  # the same small sum as in story.js
     h = 2166136261
@@ -29,7 +30,7 @@ def key(who, s):  # the same small sum as in story.js
 def lines():
     global BY; BY = {}
     L, S = [], r"'((?:[^'\\]|\\.)*)'"; un = lambda t: t.replace("\\'", "'")
-    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'rapids.js', 'newyork.js', 'home.js', 'main.js'):
+    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'rapids.js', 'newyork.js', 'toys.js', 'stage.js', 'home.js', 'main.js'):
         s = open(os.path.join(G, f), encoding='utf8').read(); n0 = len(L)
         for who, t in re.findall(r"\['(" + '|'.join(k for k in CAST if len(k) > 2) + r")', " + S, s): L.append((who, un(t)))
         L += [(w, un(t)) for w, t in re.findall(r"(?:say\(|, )'(You|ARIA|Kaz)', " + S, s)] + [('ARIA', un(x)) for m in re.findall(r"'ARIA', touch \? " + S + ' : ' + S, s) for x in m] if 'tokyo' in f else []

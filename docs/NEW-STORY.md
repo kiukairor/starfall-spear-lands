@@ -286,7 +286,7 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 
 ## Step 6. New York, 1989: "Four Twelve"
 
-> **Built (29 December 2026): the street (`newyork.js`, parts in `city-kit.js`).** The toy world is next.
+> **Built (29 December 2026):** the street (`newyork.js`, parts in `city-kit.js`), the toy world (`toys.js`, parts in `toy-kit.js`) and the theatre (`stage.js`), where case one is solved.
 
 **The idea.** All clocks in the city stopped at 4:12, an hour ago. So the traffic lights are stuck on red, the whole avenue is one jam that honks, nobody's shift ends, the coffee stays hot, and the sun waits at the end of the street.
 
@@ -296,6 +296,18 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 4. **Walt** sells coffee. He went to Osaka for one baseball game and stayed eleven years (a pennant hangs on his cart; that is the clue). He reads the two missing lines: *"At four twelve, she brought the traveller to me. I couldn't mend him. I'm sorry."*
 5. "Why did you leave them out?" ARIA: "Because I'm in them." "Who's the traveller?" No answer.
 6. **The console beeps.** Its screen is the street from above. Warmer, colder, to a drain in front of a toy shop. ARIA: "I'd really go the other way." "That's how I know." The drain opens, and he slides in.
+
+### The toy world: "The Shelf" and "The Theatre"
+
+- **The same land as in the little game.** `toys.js` runs the real rules of `pocket.js` on the first level of `pocket-map.js`; only the picture is new. Blocks, rulers, sewing buttons, drawing pins, tin beetles, a spring, a green pot at the end.
+- **Shiyo** is round, made of felt, with one leaf and a scarf that is too long. "I've said hello eleven thousand times." "Wait. I know your thumbs. You're the one who runs me into the pins!" Now the hero jumps and Shiyo runs behind.
+- **ARIA cannot see in here**: it is too old for her. The hero is alone for the first time.
+- **The theatre "One Evening"**, made by Mr. Arata. The player winds it up. Two dolls, tea for two, the bolt, 4:12, and the iron man who cannot open a bolt and goes to stand where the armour stands.
+- **Two questions for the player.** Who drank from the second cup? How did he get out? ARIA really helps with the second one ("Think of the wet boots").
+- The heart of Mr. Arata stopped by itself. ARIA had said so. "That part was true."
+- **The third question has no answers to choose:** a small white plane in the window. "You were there." "Yes." She does not know who the traveller is, and she is afraid of it. Case two begins here.
+- **The shell** from the toy box: he hears the sea, and birds. Next: La Réunion.
+- Levels 2 and 3 of the little game (the carpet, under the bed) are not built in three dimensions yet.
 
 ## The little game console (the author's idea)
 
