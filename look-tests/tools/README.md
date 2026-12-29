@@ -18,6 +18,10 @@ Start a server in `look-tests` first: `python3 -m http.server 8124`. Pictures go
 | `node museum-limoges.js play` | Plays the first story: cup, voice, door, five questions, fall |
 | `node museum-limoges.js leave` | Leaves in the middle of the story, again and again |
 | `node china-limoges.js play` / `river` / `fail` / `fail fight` | Plays China: hides from the guards, carries the cup, fights, sails; or drops it, gets caught, loses, leaves |
+| `node testing-limoges.js` | Testing mode: goes through China and the school without having to win, and lists lines without a voice |
+| `node voices-limoges.js` | Listens if the voices are heard and if the mouths follow |
+| `node weapons-limoges.js china school` | Measures if a weapon enters the body of its owner |
+| `python3 make/voices.py MODEL` | Records new or changed lines |
 | `node japan-limoges.js nagasaki` / `school` / `school lose` | Plays Japan: the gold, the training, all fights, the key, the gate |
 | `node home-limoges.js` | Walks to the grandparents' door, goes in, rests, goes out |
 | `PG=limoges AT=hall node levels.js 0,1,2,3` | Picture levels in one place |

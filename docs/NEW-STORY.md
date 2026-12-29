@@ -241,6 +241,20 @@ A little of each appears during the story, so the player already knows it before
 | Ending | A last picture: a window and a room in daylight | London house, family |
 | Voices | Computer voices for all lines | New lines and new cast |
 
+## Proposal: the murder at 4:12 (the author's idea, waiting for a yes on the details)
+
+The author asked for a murder investigation that runs along the whole game. A way that fits what is already built:
+
+- **The clue is there from the first minute.** All clocks stop at 4:12. It is a time of death.
+- **The victim is you.** The adult you of the eleventh universe was killed at 4:12. That is why ARIA came too early this time, and she did not tell you.
+- **The phone keeps a case file:** clues, suspects, and three questions: who, how, why. One clue in each chapter, never in the way of the story.
+- **Suspects:** Voss; Master Tomoe, who taught somebody with your moves; Kaz, who has kept the cup; ARIA, whose memory of the eleventh turn has a hole of three minutes.
+- **The turn, in Senegal:** the older you who shows the way north is the victim. Nobody died. The murder was staged so that Voss would stop hunting. ARIA helped, and erased it from her own memory.
+- **The end, in Limoges:** the player names somebody and shows three clues. A wrong answer changes what people say, but one cannot lose.
+- Tone: a mystery, no blood, nothing cruel. It must work for a hero of 12.
+
+Clues that already exist: the clocks (Limoges), the empty armour (China, Japan), "Then who did I teach?" (Japan), the memories of a beach and of scars (Japan).
+
 ## Still to decide
 
 - The age: decided. The player chooses 12, 16 or 20 at the start. This needs three bodies.

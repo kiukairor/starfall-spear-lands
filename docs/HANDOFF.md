@@ -18,6 +18,9 @@ For any agent that continues this work without the first conversation. Last upda
 - Seen in the author's photos: Beaubreuil is pale grey-white concrete, stepped blocks of 6 to 9 floors with rows of white windows and thin pink bands, and small houses with brown roofs. République has pale stone ground, long balconies, red awnings, white and dark parasols, stone cubes and round planters, a tall jet of water, a striped carousel, and the spire of Saint-Michel behind.
 - **The story now goes first.** The author, after playing the museum: "You have the vibe, you have the spirit, you have everything I wanted you to get." Some pictures may be reworked later; that is not the priority. Go on with the story, in this mood.
 - **The forgetting joke** must be rare, not in every scene.
+- **A murder investigation along the game** is the author's idea. A first proposal is in `NEW-STORY.md`; do not build it before the author says yes to it.
+- **Testing mode** (menu): the author wants to go through the chapters without having to win. Every new fight or test must respect it (`easy()`), and must have a way to win at once.
+- Things that go through bodies or through other things are the first faults the author sees: hands, weapons, walls. Check them from the side, not only from the player's camera.
 - **The grandparents' house** in Beaubreuil is the hero's home in Limoges, to come in and rest.
 - People must move like real people: arms with a natural gap from the body, a real run, and passers-by who notice you. The author showed two videos of a recent open-world game as the level to aim for.
 
@@ -39,7 +42,7 @@ For any agent that continues this work without the first conversation. Last upda
 
 - China was built **without photos**: no photo site answered that day. Compare it with real pictures of the old ovens of Jingdezhen before you polish it.
 - China draws much (about 1.6 million triangles with shadows and mirror). Never measured on a real graphics card.
-- Nobody has a voice yet. Mouths already move while a line is shown (`speak`, `mouth()` in `walk.js`), so voices can be added without new animation.
+- The voices are made by a computer (Kokoro) and were checked by a speech recogniser, not by ear.
 
 - **Speed:** on the author's laptop (a Mac), Tokyo drops from High to Medium by itself. It should stay on High. Never measured on a real graphics card. Look first at: the mirror (`ref`), the haze pass (`air`), the live cube picture on the car (`cube`), 4 samples, `dpr` 1.5.
 - **Sound** has never been heard by the one who wrote it. No music yet.
@@ -60,6 +63,8 @@ For any agent that continues this work without the first conversation. Last upda
 - **Steps** are made in `steps.js`: heel, roll, toe, for each floor (`floor`), with the echo of the place (`echo`). The author found the first version unnatural.
 - **People of another time** are the same modern bodies in new clothes: `dress.js` cuts jackets, skirts, armour, hats and masks from the body itself, so they move with it. `tools/make/dress.html` shows them in a row (copy it into `limoges/` to open it).
 - **Hands that carry something while walking:** `person.carry` returns where each hand goes (`reach()` in `folk.js`). Look at the grip from above and from the side; fingers went through the cup three times before it was right.
+- **Voices:** `tools/make/voices.py` reads every spoken line out of the chapters, records what is new or changed, and packs one file for each chapter. After changing a line, run it again. The cast is at its top. Mouths follow the loudness of the voice.
+- **Weapons never enter the body** that holds them (`clear()` in `fighter.js`). `weapons-limoges.js` measures it in every frame of a fight.
 - **Fights** outside the duel: `fighter.js` (body, weapons) and `fight.js` (rules). Each opponent has a style: slow and too heavy to stop (`heavy`), two at once (`duo`), one who punishes repeating (`copy`). Lose and you try that fight again.
 - The courtyard `yard.js` is a copy of the approved `duel/world.js`. The master wears clothes from `dress.js` here, not the moving cloth of the duel.
 - `.bin` files are not served on public artifact pages. Models are stored as `.json` with base64.

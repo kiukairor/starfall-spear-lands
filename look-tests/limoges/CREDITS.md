@@ -18,6 +18,8 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 
 **The city hall and the station** are real buildings, modelled again in code and simplified. Photos on Wikimedia Commons and the French Wikipedia articles were looked at for their shape and for the damage; no photo is used in the game. The scaffolding, the crane, the banner and the messages on the fence are our own idea of the place, not a copy.
 
+**Voices:** made with Kokoro-82M (Apache 2.0) through sherpa-onnx. No real person was copied.
+
 **Japan, about 1650:** the courtyard, pines, maples and stones come from the samurai duel (`look-tests/duel/CREDITS.md`: Poly Haven, CC0). One more Microsoft Rocketbox body (MIT). The city behind the gate is a picture of our own Tokyo test. Workshop, clothes, weapons and gate are made here in code.
 
 **China, about 1650:** four more Microsoft Rocketbox bodies (MIT) and thirteen more recorded movements (`data/moves2.json`). Their clothes, hats, armour and masks, the ovens, houses, river and ship are made here in code. The town follows what is known about Jingdezhen; it is not a copy of one real street.
