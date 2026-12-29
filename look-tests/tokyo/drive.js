@@ -2,7 +2,7 @@
 import { clamp, mix, smooth, rng } from './kit.js';
 import { R as WAY, N, FINISH, HALF, at, near, zone } from './route.js';
 const LIM = HALF - .75, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-export const TUNE = { top: 49, boost: 62, acc: 15, brake: 27, grip: 12.5, slide: 28, limit: 62 };
+export const TUNE = { top: 49, boost: 62, acc: 15, brake: 27, grip: 12.5, slide: 28, limit: 100 };
 export class Race {
   constructor(ev) { this.ev = ev; this.reset(); }
   reset() { const a = at(12, 3.4); this.me = { x: a.x, z: a.z, s: 12, l: 3.4, h: a.h, dir: a.h, v: 0, beta: 0, yaw: 0, boost: .35, on: 0, sl: 0, steer: 0, hit: 0, roll: 0, pitch: 0, brake: 0, slid: 0, kick: 0 }; this.t = 0; this.done = 0; const R = rng(9); this.foes = [[-7, -1.2], [-15, 4.2], [-24, 1.0]].map(([ds, l], i) => ({ s: 12 + ds, l, v: 0, lv: 0, h: a.h, beta: 0, i, want: l, mad: 3 + i * 3, hit: 0, roll: 0 }));

@@ -176,21 +176,40 @@ A car passes very close.
 
 **Scene 2. The clockmaker.** Above the garage is the workshop of Kaz's grandfather, Mr. Arata. Rain, one lamp, two hundred clocks. All of them stopped at 4:12. He sits in his chair and does not wake up. See "Case one".
 
-**Scene 3. The race.** Night, wet road, long slides. Voss's drivers push you. You need not come first: you must reach the tower before the time ends.
+**Scene 3. The race.** Night, wet road, long slides, about 85 seconds. New on the way since 29 December: the container port, with cranes over the road, and a covered shopping street full of neon. Voss's drivers push you. You need not come first: you must reach the tower before the time ends.
 
-**Scene 4. The roof.** A white, beautiful machine stands there. Everybody thinks it is a luxury plane for a show.
+> **Kaz:** Go through the port! They can't follow you in there.
+> **Kaz:** Okay. They can.
+
+**Scene 4. The tower: "Out of Order".** The author's idea: the elevator does not work, so you climb, and the drivers come after you. The weapon is an umbrella from the lobby. Three fights: one driver, two at once, then their leader.
+
+> **ARIA:** There are stairs. It's only sixty floors.
+> **You:** Only sixty?
+
+On floor 59 the leader is already there, not even tired:
+
+> **You:** You were behind me. How did you get up here?
+> **Leader:** Elevator.
+> **You:** It's out of order!
+> **Leader:** I put up the sign.
+
+Something falls out of his jacket: the corner of the torn page, with a drawing of the white plane and "4:12". And he says: "Voss doesn't want the plane. Voss wants what is inside it."
+
+**Scene 5. The roof.** The rain has stopped. A white, beautiful machine stands there. ARIA had said that she never heard of it.
 
 > **You:** Nice plane.
 > **ARIA:** Plane?
 > **You:** Is it a drone?
-> **ARIA:** I have never been so insulted. Get in.
+> **ARIA:** I've never been so insulted.
+> **You:** ARIA? That didn't come out of my headphones.
+> **ARIA:** No. I'm in there. I've always been in there.
 
-**Scene 5. Take-off.** You fly between the towers and out over the dark sea. The machine is called the Lumen. ARIA is its brain, not the ship itself: until now she only spoke in your headphones, here she is at home. She keeps the ship low.
+**Scene 6. Take-off.** You fly around the tower and over the town. The machine is called the Lumen. ARIA is its brain, not the ship itself. She keeps the ship low.
 
 > **You:** How high can it go?
 > **ARIA:** High enough.
-> **You:** That is not a number.
-> **ARIA:** No. It is not.
+> **You:** That's not a number.
+> **ARIA:** No. It's not.
 
 This is her biggest lie, and it is said as a joke. It comes back in Kabylia.
 
@@ -340,6 +359,7 @@ The author's decision: two investigations. In the first one ARIA helps you, and 
 |---|---|---|---|
 | Tokyo | Two cups of tea on the table, both warm when he died. All clocks at 4:12 | "He was old. It was his heart. We should go." | Somebody sat with him |
 | Tokyo | A page torn out of his notebook | "Kaz needed money. I do not like to say it." | Kaz has debts, but he was racing in front of a hundred people |
+| Tokyo, floor 59 | A corner of the torn page, in the jacket of Voss's driver: the white plane | "It's only a drawing. Leave it." | Mr. Arata knew the Lumen, and Voss looks for ARIA |
 | Georgia, 1829 | The gold line of a watch, mended by the same hand, two hundred years too early | "A copy. Gold is common here." | Mr. Arata travelled, long ago. Someone took him |
 | New York | A letter from Mr. Arata in Japanese. ARIA translates it, and she leaves out one line | "It is about the weather." | A waiter reads it to you again: "She brought him to me at 4:12." |
 | The toy world | The toys play the last evening again, with a tin man as the visitor | "They are toys." | A small white plane stands in the window |

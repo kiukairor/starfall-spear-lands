@@ -22,6 +22,8 @@ Start a server in `look-tests` first: `python3 -m http.server 8124`. Pictures go
 | `node voices-limoges.js` | Listens if the voices are heard and if the mouths follow |
 | `node weapons-limoges.js china school` | Measures if a weapon enters the body of its owner |
 | `node tokyo-limoges.js case` / `case aria` / `race` | Plays Tokyo: the garage, all clues, the case file; with `aria` you always believe her; `race` goes into the race and out again |
+| `node tower-limoges.js` / `fight` / `roof` | Climbs the tower to the flight; with `fight` the robot really fights |
+| `node pad-limoges.js` | A pretended controller and a trackpad: camera, walking, fights, pause |
 | `python3 make/voices.py MODEL` | Records new or changed lines |
 | `python3 make/hear.py WHISPER` | A speech recogniser listens to every line and shows which ones it did not understand |
 | `node japan-limoges.js nagasaki` / `school` / `school lose` | Plays Japan: the gold, the training, all fights, the key, the gate |

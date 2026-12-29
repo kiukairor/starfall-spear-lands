@@ -10,7 +10,9 @@ For any agent that continues this work without the first conversation. Last upda
 - **Laptop first**, phone second.
 - **Endgame** keeps the creatures, football and kart races, in smaller doses.
 - **Glacius** gets a space-opera mood and a fight with a sword of light. Not to be built yet.
-- Tokyo's driving is right as it is. Do not retune it.
+- Tokyo's driving is right as it is. Do not retune it. The author found the race too short: it is now 3.5 km (port, neon street, long avenue) instead of 2.1.
+- After the race the hero climbs the tower on foot and fights the drivers, because the elevator is out of order (the author's idea).
+- The camera can be turned everywhere: two fingers on a trackpad, dragging, or the right stick of a controller. In the race, C changes the view.
 - One place at a time: pictures first, then the author's yes.
 - **Limoges must be recognisable.** The author asked for: the city hall as it stands after the fire of October 2026 (something terrible happened), the station with its dome and tower, Beaubreuil, place de la République, and what the town is proud of: porcelain, basketball, Limousin cows and beef.
 - The fire was real and recent. Show the loss and the care. Never say who did it, no politics, no real people, and do not blame Voss for it.
@@ -66,6 +68,8 @@ For any agent that continues this work without the first conversation. Last upda
 - **Hands that carry something while walking:** `person.carry` returns where each hand goes (`reach()` in `folk.js`). Look at the grip from above and from the side; fingers went through the cup three times before it was right.
 - **Voices:** `tools/make/voices.py` reads every spoken line out of the chapters, records what is new or changed, and packs one file for each chapter. After changing a line, run it again. The cast is at its top. **Write lines as people speak** ("don't", "it's"): the author hears long forms as robotic. Only Master Tomoe, the door and the iron men speak formally. Mouths follow the loudness of the voice.
 - **Pause** (P or Esc) and the case file (C) were added on the same day; the pause first appeared on the preview page, not in the repository. Before updating the preview, compare its files with the repository, or somebody's work is lost.
+- **Stairs above stairs** (`tower.js`): the hero stays at height zero and the building moves down around them, so fights, camera and mirror floor need no change. `W.put(person, x, z, level)` places somebody; `W.ownMap` is a hand-made map of walls instead of the one that `solid.js` reads.
+- **The race** (`tokyo/route.js`): the way is a list of straight pieces and arcs; the town builds itself along it. After a change, check that the way does not come near itself. `W.cull` hides blocks beyond 650 m.
 - **Weapons never enter the body** that holds them (`clear()` in `fighter.js`). `weapons-limoges.js` measures it in every frame of a fight.
 - **Fights** outside the duel: `fighter.js` (body, weapons) and `fight.js` (rules). Each opponent has a style: slow and too heavy to stop (`heavy`), two at once (`duo`), one who punishes repeating (`copy`). Lose and you try that fight again.
 - The courtyard `yard.js` is a copy of the approved `duel/world.js`. The master wears clothes from `dress.js` here, not the moving cloth of the duel.
@@ -73,7 +77,7 @@ For any agent that continues this work without the first conversation. Last upda
 
 ## Next
 
-Step 4, Tokyo, **is built up to the race**: `garage.js`, `clocks.js` (the first case), `kase.js` (the case file, kept in the browser), and the approved race, which opens as a page inside the story (`race()` in `main.js`; the race sends a message when it is won). Next: the roof, the white "plane" that is the Lumen, and the take-off. She does not go to space here. Still open from step 1: scene 3, the machine of Voss and the fight with a metal pole.
+Step 4, Tokyo, **is built to the end**: `garage.js`, `clocks.js` (the first case), `kase.js` (the case file, kept in the browser), and the approved race, which opens as a page inside the story (`race()` in `main.js`; the race sends a message when it is won). Then `tower.js` (lobby, stairs, three fights), `drivers.js`, `roof.js`, `lumen.js`. She does not go to space here. **Next: step 5, Georgia, 1829.** Read about the Cherokee and the gold rush first, and look at real pictures. Still open from step 1: scene 3, the machine of Voss and the fight with a metal pole.
 
 New bodies: Microsoft Rocketbox (MIT, on GitHub) has 115 more, also children. The same library has more than 400 **recorded movements** for these bodies. 46 are in `limoges/data/moves.json`; `moves.js` plays and mixes them, `walk.js` chooses them and makes people look, jump aside or speak. Do not animate walking by hand again: it was tried twice and looked wrong. `folk.js` can still pose hands by numbers (holding a ball). `site.js` holds the tools for open places.
 

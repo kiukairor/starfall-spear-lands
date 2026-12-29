@@ -20,7 +20,7 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 
 **Voices:** made with Supertonic 3 by Supertone (model licence: OpenRAIL-M, which forbids harmful use) through sherpa-onnx (Apache 2.0). Only the ten voices that come with the model, and mixes of them. No real person was copied.
 
-**Tokyo:** Kaz's car is the one from our race (`look-tests/tokyo/CREDITS.md`). The garage, the workshop and its two hundred clocks are made here in code. The three people are Microsoft Rocketbox bodies (MIT) in clothes of our own.
+**Tokyo:** Kaz's car is the one from our race (`look-tests/tokyo/CREDITS.md`). The Lumen on the roof is the one from the race, too. The tower, the roof, the garage, the workshop and its two hundred clocks are made here in code. The three people are Microsoft Rocketbox bodies (MIT) in clothes of our own.
 
 **Japan, about 1650:** the courtyard, pines, maples and stones come from the samurai duel (`look-tests/duel/CREDITS.md`: Poly Haven, CC0). One more Microsoft Rocketbox body (MIT). The city behind the gate is a picture of our own Tokyo test. Workshop, clothes, weapons and gate are made here in code.
 

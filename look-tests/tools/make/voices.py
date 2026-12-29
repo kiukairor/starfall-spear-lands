@@ -12,6 +12,7 @@ TMP = os.environ.get('TMPDIR', '/tmp')
 CAST = {
  'ARIA': ('2', 1.02, 0, 'en', ''), 'You': ('5*0.5+8*0.5', 1.06, 0, 'en', ''), 'Kaz': ('7', 1.04, .4, 'en', ''), 'Guide': ('3', 1.0, 0, 'en', ''), 'Door': ('4', .88, -.6, 'en', 'door'),
  'Mei': ('1*0.6+0*0.4', 1.04, 0, 'en', ''), 'Guard': ('9', .86, -2, 'en', 'iron'), 'Captain': ('9', .86, -1.5, 'en', 'iron'), 'Iron Guest': ('9*0.6+6*0.4', .82, -2, 'en', 'iron'),
+ 'Driver': ('9*0.5+7*0.5', 1.02, -.6, 'en', 'helmet'), 'Leader': ('6*0.7+9*0.3', .92, -.6, 'en', 'helmet'),
  'Potter': ('6*0.6+8*0.4', .95, -.5, 'en', ''), 'Painter': ('3*0.5+4*0.5', .94, -.5, 'en', ''), 'Old man': ('9*0.5+6*0.5', .88, 0, 'en', ''), 'Papi': ('6', .92, 0, 'en', ''),
  'Uncle': ('8*0.4+9*0.6', .90, .3, 'en', ''), 'Tomoe': ('9', .88, -.4, 'en', ''), 'Goro': ('9*0.7+7*0.3', .94, -1.8, 'en', ''), 'Aki': ('0', 1.05, 0, 'en', ''), 'Yuki': ('0*0.6+1*0.4', 1.08, .5, 'en', ''), 'Ren': ('7*0.5+5*0.5', 1.02, 0, 'en', ''),
  'F': ('0', 1.08, 0, 'fr', ''), 'M': ('8', 1.06, 0, 'fr', ''), 'CF': ('4', 1.06, 0, 'en', ''), 'CM': ('8', 1.06, -.5, 'en', '') }
@@ -25,9 +26,10 @@ def key(who, s):  # the same small sum as in story.js
 def lines():
     global BY; BY = {}
     L, S = [], r"'((?:[^'\\]|\\.)*)'"; un = lambda t: t.replace("\\'", "'")
-    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', 'home.js', 'main.js'):
+    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'home.js', 'main.js'):
         s = open(os.path.join(G, f), encoding='utf8').read(); n0 = len(L)
         for who, t in re.findall(r"\['(" + '|'.join(k for k in CAST if len(k) > 2) + r")', " + S, s): L.append((who, un(t)))
+        L += [(w, un(t)) for w, t in re.findall(r"(?:say\(|, )'(You|ARIA|Kaz)', " + S, s)] + [('ARIA', un(x)) for m in re.findall(r"'ARIA', touch \? " + S + ' : ' + S, s) for x in m] if 'tokyo' in f else []
         for who, t in re.findall(r"'(Potter|Painter|Old man|Papi): ((?:[^'\\]|\\.)*)'", s): L.append((who, un(t)))
         for m in re.finditer(r"\[" + S + r", \[[^\]]*\], \d, " + S + r", (?:" + S + r"|null)\]", s):
             L += [('Door', un(m[1])), ('Door', un(m[2]))]; m[3] and L.append(('ARIA', un(m[3])))
@@ -35,7 +37,7 @@ def lines():
         for t in re.findall(r"back\(" + S + r"\)", s): L.append(('Mei', un(t)))
         m = re.search(r"(?:const SAY = |say: )\{ run: \[(.*?)\], bump: \[(.*?)\] \}", s)
         if m: L += [(w, un(t)) for g in (1, 2) for t in re.findall(S, m[g]) for w in (('F', 'M') if f == 'main.js' else ('CF', 'CM'))]
-        BY[f[:-3]] = [key(*x) for x in dict.fromkeys(L[n0:])]
+        BY['race' if 'tokyo' in f else f[:-3]] = [key(*x) for x in dict.fromkeys(L[n0:])]
     return list(dict.fromkeys(L))
 def main():
     import sherpa_onnx, soundfile as sf
@@ -69,6 +71,7 @@ def main():
     def enc(j):
         k, w, f, fx, sig, who, t = j; af = [f'asetrate={int(44100 * f)}', 'aresample=44100', 'highpass=f=70']
         if fx == 'iron': af += ['flanger=delay=3:depth=1:regen=30:speed=.18', 'aecho=.9:.8:19|31:.28|.18', 'highpass=f=120', 'lowpass=f=5200']
+        if fx == 'helmet': af += ['highpass=f=170', 'lowpass=f=3400', 'aecho=.9:.7:9|14:.26|.16']
         if fx == 'door': af += ['aecho=.8:.75:90|170|290:.34|.22|.13', 'lowpass=f=6500']
         af += ['loudnorm=I=-17:TP=-1.5:LRA=7', 'aresample=44100']; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-af', ','.join(af), '-ac', '1', '-b:a', '72k', f'{OUT}/{k}.mp3'], check=True); d = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'{OUT}/{k}.mp3'])); os.remove(w); return k, round(d, 2), sig
     with ThreadPoolExecutor(4) as ex:
