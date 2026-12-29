@@ -12,7 +12,8 @@ For any agent that continues this work without the first conversation. Last upda
 - **Glacius** gets a space-opera mood and a fight with a sword of light. Not to be built yet.
 - Tokyo's driving is right as it is. Do not retune it. The author found the race too short: it is now 3.5 km (port, neon street, long avenue) instead of 2.1.
 - After the race the hero climbs the tower on foot and fights the drivers, because the elevator is out of order (the author's idea).
-- The camera can be turned everywhere: two fingers on a trackpad, dragging, or the right stick of a controller. In the race, C changes the view.
+- **Default camera: over the shoulder, and it follows the hero by itself.** The author does not want to need the pad. Forward + left/right steers; left, right or back alone turns the hero once and the camera swings behind. V (Y on a controller, or the button) shows the place from above. Check with `camera-limoges.js`.
+- The camera can also be turned by hand everywhere: two fingers on a trackpad, dragging, or the right stick of a controller. In the race, C changes the view.
 - One place at a time: pictures first, then the author's yes.
 - **Limoges must be recognisable.** The author asked for: the city hall as it stands after the fire of October 2026 (something terrible happened), the station with its dome and tower, Beaubreuil, place de la République, and what the town is proud of: porcelain, basketball, Limousin cows and beef.
 - The fire was real and recent. Show the loss and the care. Never say who did it, no politics, no real people, and do not blame Voss for it.
