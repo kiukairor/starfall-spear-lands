@@ -303,13 +303,16 @@ def newyork(mouth, sing=True):
         q = b % 4; sec = 'a' if b < 4 else 'v' if b < 12 else 'c' if b < 16 else 's' if b < 20 else 'c'
         if b in (0, 4, 12, 16, 20): P('hats', CR, b, 0, .24)
         drums(b, [(0, 7, 10), (0, 2, 10), (0, 7, 10), (0, 7, 8 if sec == 'c' else 10)][q], ghost=(9, 15) if b % 2 else (7, 9), fill={3: 2, 11: 1, 15: 2, 19: 1, 23: 2}.get(b, 0)); bass(b); chord(b, [(0, 5), (6, 2), (10, 4)] if q % 2 == 0 else [(0, 5), (7, 3), (14, 2)])
-        if sec == 'a' or sec == 'c':
+        if sec == 'c':  # here somebody raps: the horns only answer him
+            if q != 2: horn(b, 13, A1, 1.0, .5); horn(b, 14, [A2, A1, A2, (65, 69, 72)][q], 1.7, .55)
+            if q == 0: horn(b, 0, A1, 1.6, .3)
+        if sec == 'a':
             if q % 2 == 0: horn(b, 0, A1, 1.6); horn(b, 3, A1, 1.4); horn(b, 6, A2 if q == 0 else (67, 70, 72), 5, .55, 0 if q else 1.5)
             else: horn(b, 10, (65, 69, 72), 1.4, .42); horn(b, 12, (67, 70, 74) if q == 1 else (65, 69, 74), 3.6, .5)
         if sec == 'a' and q in (1, 3): wick(b, 2, ['', 'baby', '', 'tear'][q])
         if sec == 'v' and q == 3: wick(b, 13, 'baby', g=.26)
         if sec == 's': solo(b, [[(0, 72, 3), (3, 74, 1), (4, 75, 4), (10, 74, 1), (11, 72, 1), (12, 70, 4)], [(2, 69, 2), (4, 72, 3), (7, 70, 1), (8, 67, 6)], [(0, 72, 3), (3, 74, 1), (4, 75, 3), (7, 79, 5), (12, 77, 2), (14, 75, 2)], [(0, 74, 3), (3, 70, 5), (8, 69, 1), (9, 70, 1), (10, 67, 5)]][q]); wick(b, [8, 0, 12, 10][q], ['chirp', 'gate', 'baby', 'tear'][q], g=.24)
-        if sec == 'c' and q == 2 or sec == 'a' and q == 3: P('perc', honk((65, 69)), b, 13, .20, .5); P('perc', honk((65, 69), .22), b, 14, .20, .5)
+        if sec == 'c' and q == 2 or sec == 'a' and q == 3: P('perc', honk((65, 69)), b, 13, .28, .5); P('perc', honk((65, 69), .22), b, 14, .28, .5)
     s.hole(('kick', 'snare', 'hats', 'keys', 'bass'), 11, 8, 13); s.hole(('kick', 'snare', 'hats'), 7, 13, 16); s.hole(('kick', 'snare', 'hats', 'bass'), 19, 12, 14)
     B = s.bus; small = ir(.5, r, 6000, 260, .006, 9); plate = ir(1.3, r, 6500, 300, .02)
     dr = B['kick'] + B['snare'] + B['hats']; dr = comp(dr, -11, 4, .008, .11, 2.5); C = {'dr': open_(drive(dr * .9, 1.5) * .9, 1.5, .22), 'bass': comp(B['bass'], -10, 3, .01, .12, 2) * .86, 'keys': open_(B['keys'], 1.8, .25) + .10 * conv(B['keys'], small), 'horn': open_(B['horn'], 1.9, .3) * .62 + .10 * conv(B['horn'], plate), 'scr': open_(B['scr'], 1, .3) + .08 * conv(B['scr'], plate), 'perc': B['perc'] + .15 * conv(B['perc'], plate), 'vinyl': B['vinyl'] * .5}
@@ -318,7 +321,7 @@ def newyork(mouth, sing=True):
     s.bus = {}; F = dict(semi=-1.0, form=.98); words(s, mouth, 'en', 'verse', 4, double=(12,), **F); words(s, mouth, 'en', 'chorus', 12, all_=True, **F); words(s, mouth, 'en', 'chorus', 20, all_=True, **F)
     x = mouth.say('Twelve past four!', rap.EN_VOICE, .95, 'en'); x = norm(x[int(.02 * R):]); P('scr', x, -2, 4, .5)
     for b, q, k in ((-1, 0, 'baby'), (17, 8, 'chirp'), (19, 4, 'tear'), (3, 12, 'baby')): wick(b, q, k, x, .5, 'scr', .2)
-    V = booth(s.bus['voice'], s, small, .16, 2.5) + spec(booth(s.bus['crew'], s, plate, 0, 3), high(200)) * .5 + spec(s.bus['scr'], both(high(200), low(7000))) * .5; V = s.close(V); V = spec(V, both(high(100, 3), low(9500))); V = V * db(-15.5 - loud(V[:, int(6 * s.b * R):int(14 * s.b * R)])); return s, {'beat': beat, 'voice': limit(V, .80)}
+    V = booth(s.bus['voice'], s, small, .16, 2.5) + spec(booth(s.bus['crew'], s, plate, 0, 3), high(200)) * .38 + spec(s.bus['scr'], both(high(200), low(7000))) * .5; V = s.close(V); V = spec(V, both(high(100, 3), low(9500))); V = V * db(-15.5 - loud(V[:, int(6 * s.b * R):int(14 * s.b * R)])); return s, {'beat': beat, 'voice': limit(V, .80)}
 def tuba(rnd, m, d, v=1.0):
     x = brass(rnd, [m], d, .30 + .2 * v, 0, 34, 1100).mean(0); t = T(d); f = hz(m) * (1 - .05 * np.exp(-t / .025)); y = np.sin(TAU * np.cumsum(f) / R) * np.clip(t / .03, 0, 1) * np.clip((d - t) / .06, 0, 1); a = spec(rnd.normal(0, 1, len(t)), band(420, .7)) * np.exp(-t / .03); return norm(spec(drive(norm(x) * .8 + .5 * y + .08 * norm(a), 1.7), both(bell(240, 5, .7), bell(620, 4, .6), low(2600, 1)))) * v
 def reed(rnd, m, d, v=1.0):  # a low clarinet: only the odd tones, and breath
@@ -359,7 +362,7 @@ def sewer(mouth=None, sing=True):
     F = s.close(sum(B[k] * g + .06 * conv(B[k], small) for k, g in (('fhat', .8), ('fkick', .8), ('fsnare', .8), ('fbass', .8), ('fbrass', .8)))); F = open_(spec(F, high(95, 3)), 1.3, .3); F = F * db(-18 - loud(F)); return s, {'base': base, 'last': limit(drive(F, 1.3), .8)}
 
 # ---- the drums of a wrestling evening in Dakar. One bare hand and one thin stick. Our own patterns, in the manner of the family of drums called sabar; none of them claims to be a traditional rhythm
-DRUM = {'nder': (196, 1.0, 1), 'mbeng': (238, .8, 1), 'tungone': (352, .55, 1), 'bal': (158, 1.0, 1), 'lamb': (74, 1.7, 0), 'talmbat': (112, 1.25, 0)}  # how high, how long it rings, open at the bottom
+DRUM = {'nder': (196, 1.0, 1), 'mbeng': (238, .8, 1), 'tungone': (352, .55, 1), 'bal': (158, 1.0, 1), 'lamb': (78, .62, 0), 'talmbat': (116, .70, 0)}  # how high, how long it rings, open at the bottom
 def stroke(rnd, drum, kind, glide=0):
     """The strokes. Hand: g (gin, open, deep), p (pin, at the edge), x (pax, flat and loud). Stick: t (tan, it jumps off), c (tac, the hand holds the skin), e (ce, it stays on the skin). r (rwan): p and then t, almost together"""
     f, ring, op = DRUM[drum]; f = f * rnd.uniform(.992, 1.008)
@@ -368,7 +371,7 @@ def stroke(rnd, drum, kind, glide=0):
     L, d, nz, nf, nd, bend = M; d = d * ring; t = T(max(.1, d * 4)); pf = (1 + bend * np.exp(-t / .016)) * (2 ** (glide * np.clip(t / .16, 0, 1) / 12)); ph = TAU * np.cumsum(pf) / R * f; x = sum(a * np.sin(k * rnd.uniform(.99, 1.01) * ph + rnd.random()) * np.exp(-t / (d * w)) for k, a, w in L)
     if not op: x = x + .6 * np.sin(ph) * np.exp(-t / (d * 1.3)) * (kind in 'gp')
     elif kind == 'g': x = x + .55 * np.sin(TAU * f * .56 * t) * np.exp(-t / .09)  # the air in the open wooden tube
-    n = spec(rnd.normal(0, 1, len(t)), band(nf, .75)) * np.exp(-t / nd); s = np.zeros(len(t)); s[:3] = 1; x = norm(x) + nz * norm(n) + .25 * nz * norm(spec(s, both(band(7000, .5)))); x = spec(x, both(high(45), bell(430 if op else 210, 3, .5), bell(980, 2, .4), low(12500 if op else 5200, 1))); return ends(norm(drive(norm(x), 1.7)), .0002, .02)
+    n = spec(rnd.normal(0, 1, len(t)), band(nf, .75)) * np.exp(-t / nd); s = np.zeros(len(t)); s[:3] = 1; x = norm(x) + nz * norm(n) + .25 * nz * norm(spec(s, both(band(7000, .5)))); x = spec(x, both(high(45), bell(430 if op else 230, 3 if op else 7, .6), bell(980, 2 if op else 6, .5), low(12500 if op else 5200, 1))); return ends(norm(drive(norm(x), 1.7)), .0002, .02)
 def arena(r): return ir(1.5, r, 4800, 150, .045, 10, .7)
 def clapping(r, n=26):  # many hands, never quite together
     o = np.zeros((2, int(.4 * R)))
@@ -402,8 +405,8 @@ def laamb(mouth):
     for b in (3, 7, 11): choir(b, 0, 72, 5, 0, .035); choir(b, 6, 74, 3, 0, .035); choir(b, 10, 69, 6, 1, .035)
     A = arena(r); near = ir(.35, r, 7000, 200, .004, 9); L = {}
     for k in ('wait', 'fight', 'win'): x = s.bus[k]; x = comp(x, -12, 3, .006, .09, 2); L[k] = s.close(x + .10 * conv(x, near) + .13 * conv(x, A))
-    want = {'wait': [-12, -5, -6, -8, -9, -11, -13, -16, -21], 'fight': [-22, -13, -6, -5.5, -7, -9, -10.5, -12.5, -18], 'win': [-26, -14, -7.5, -6.5, -7, -8.5, -10, -12, -17]}
-    return s, {k: master(open_(v, 1.2, .25), want[k], l, 2, 1.3, 6) for (k, v), l in zip(L.items(), (-17, -17, -18.5))}
+    want = {'wait': [-15, -7, -6, -6.5, -8, -10, -12, -15, -20], 'fight': [-22, -13, -8, -7.5, -8, -8.5, -9, -10, -14], 'win': [-26, -15, -9, -8, -8, -8, -8.5, -9.5, -13.5]}
+    return s, {k: master(open_(v, 1.2, .25), want[k], l, 2, 1.3, 10) for (k, v), l in zip(L.items(), (-17, -17, -18.5))}
 # ---- the crowd: ten voices of the machine become some thousand people
 def crowd(mouth):
     r = np.random.default_rng(77); C = {'a': [], 'o': [], 'e': []}
@@ -449,14 +452,14 @@ def main():
         s, L, rates, play = SONGS[n](m); 
         for k, v in L.items(): wav(f'{out}/{n}-{k}.wav', v)
         for k, v in play.items(): wav(f'{out}/{n}={k}.wav', v)
-        json.dump({'loop': s.loop(), 'bar': s.b, 'intro': s.I, 'bars': s.N, 'swing': s.sw, 'hits': {k: sorted(v) for k, v in s.hits.items()}, 'notes': s.notes, 'lates': getattr(s, 'lates', [])}, open(f'{out}/{n}.meta', 'w')); save(n, s, L, rates, **getattr(s, 'more', {}))
+        json.dump({'loop': s.loop(), 'bar': s.b, 'intro': s.I, 'bars': s.N, 'swing': s.sw, 'hits': {k: sorted(v) for k, v in s.hits.items()}, 'notes': s.notes, 'lates': getattr(s, 'lates', []), **getattr(s, 'more', {})}, open(f'{out}/{n}.meta', 'w')); save(n, s, L, rates, **getattr(s, 'more', {}))
 def full(L, *names, g=None):  # the layers together, as the game plays them, through one more limiter
     x = sum(L[k] * (g or {}).get(k, 1) for k in names); return limit(x * db(-14 - loud(x)), .89)
-def _tokyo(m): s, L = tokyo(m); return s, L, {'beat': '88k', 'voice': '40km'}, {'voice': full(L, 'beat', 'voice'), 'instrumental': full(L, 'beat')}
-def _newyork(m): s, L = newyork(m); return s, L, {'beat': '88k', 'voice': '40km'}, {'voice': full(L, 'beat', 'voice'), 'instrumental': full(L, 'beat')}
+def _tokyo(m): s, L = tokyo(m); return s, L, {'beat': '80k', 'voice': '32km'}, {'voice': full(L, 'beat', 'voice', g={'beat': .84}), 'instrumental': full(L, 'beat')}
+def _newyork(m): s, L = newyork(m); return s, L, {'beat': '80k', 'voice': '32km'}, {'voice': full(L, 'beat', 'voice', g={'beat': .84}), 'instrumental': full(L, 'beat')}
 def _sewer(m): s, L = sewer(); return s, L, {'base': '80k', 'last': '56k'}, {'rounds 1 and 2': full(L, 'base'), 'last round': full(L, 'base', 'last')}
 def _laamb(m):
-    s, L = laamb(m); C, loops = crowd(m); s.more = {'loops': loops}; q = lambda *k: limit(sum(L[i] for i in k), .89); d = q('wait', 'fight', 'win'); e = C['excited'][:, :int(14 * R)]; e = np.concatenate([e] * 3, 1)[:, :d.shape[1]]
+    s, L = laamb(m); C, loops = crowd(m); s.more = {'loops': loops, 'once': ['ooh', 'roar']}; q = lambda *k: limit(sum(L[i] for i in k), .89); d = q('wait', 'fight', 'win'); e = C['excited'][:, :int(14 * R)]; e = np.concatenate([e] * 3, 1)[:, :d.shape[1]]
     return s, {**L, **C}, {'wait': '56k', 'fight': '72k', 'win': '64k', 'calm': '48k', 'excited': '56k', 'ooh': '56k', 'roar': '56k'}, {'1 waiting': q('wait'), '2 fight': q('wait', 'fight'), '3 victory': d, 'with the crowd': limit(d * .8 + e[:, :d.shape[1]] * .8 if e.shape[1] == d.shape[1] else d, .89)}
 SONGS.update(tokyo=_tokyo, newyork=_newyork, sewer=_sewer, laamb=_laamb)
 if __name__ == '__main__': main()

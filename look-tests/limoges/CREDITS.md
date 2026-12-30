@@ -55,3 +55,5 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 **The last key and London:** Microsoft Rocketbox Business_Male_01, Female_Adult_11, Male_Adult_13 (in new colours), MIT. The kitchen, the room and the newspaper are our own; no real newspaper is shown.
 
 **The darkness:** the two policemen are one Microsoft Rocketbox body (Police_Male_01, MIT) in a plain uniform that we painted, without flags, badges or weapons. The street in Tokyo and the cell are made here in code.
+
+**Music (Tokyo race, record shop in New York, sewer race, wrestling in Dakar) and the crowd of the arena:** written and computed by our own program (`tools/make/music.py`, `rap.py`), no samples, no melody, words or voice of a real artist. The rappers and the crowd are mixes of the ten Supertonic voices named above, bent with WORLD (M. Morise, modified BSD licence) through pyworld (MIT). The drum patterns for Dakar are our own, in the manner of the sabar family; none of them is a named traditional rhythm.
