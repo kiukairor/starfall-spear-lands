@@ -70,6 +70,7 @@ def lines():
             L += [('Door', un(m[1])), ('Door', un(m[2]))]; m[3] and L.append(('ARIA', un(m[3])))
         for m in re.finditer(r"back\(\[(.*?)\]\[Math", s): L += [('Mei', un(t)) for t in re.findall(S, m[1])]
         for t in re.findall(r"back\(" + S + r"\)", s): L.append(('Mei', un(t)))
+        for m in re.finditer(r"of \[((?:'[^']*'(?:, )?)+)\]\.entries\(\)\)", s): L += [('You', un(t)) for t in re.findall(S, m[1])]  # a row of lines, said one after the other
         m = re.search(r"(?:const SAY = |say: )\{ run: \[(.*?)\], bump: \[(.*?)\] \}", s)
         if m: L += [(w, un(t)) for g in (1, 2) for t in re.findall(S, m[g]) for w in (('F', 'M') if f == 'main.js' else ('CF', 'CM'))]
         BY['race' if 'tokyo' in f else f[:-3]] = [key(*x) for x in dict.fromkeys(L[n0:])]
