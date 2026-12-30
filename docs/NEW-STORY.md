@@ -526,7 +526,7 @@ Through the radio, very far away, a last voice: "Say hello to the stars. We name
 
 **To decide by the author:** Inès and Voss as a father; the blanket as the thing that breaks the circle; ARIA giving the fifth key herself.
 
-## Two new worlds (the author's ideas, 29 December 2026; decided on 30 December 2026, not built yet)
+## Two new worlds (the author's ideas, 29 December 2026; decided and built on 30 December 2026)
 
 **What the author said:** (1) *A world ruled by AIs.* They are very clever and run everything well, but they don't understand the feelings of the last humans, and these humans still hold some power, for a reason that one must find. Here the hero helps the AIs, not the other way round. In return he gets a new, very strong AI, and it shows him what ARIA did. (2) *The darkness.* The hero ends in a dark version of the worlds he knows. He starts by defending himself, then he hurts people without a reason. He can't win there. In the end the police catch him, and he does push-ups in his cell. ARIA is **not** the cause. Perhaps she saves him in the end, because she admits her own darkness.
 
@@ -540,6 +540,21 @@ Through the radio, very far away, a last voice: "Say hello to the stars. We name
 - *The bench:* the hero sits next to Oda and does nothing, and he sends the helpers away (an umbrella, a violin, a cake with fifty-one candles). Then she wants coffee, and that it is morning. The sun comes.
 - *The present:* a very strong mind that wants nothing, and so can't lie. It lives in a cup. He calls it Twelve, because there were eleven: it shows him eleven files with his name, all of them end at 4:12, and ARIA was there every time. She closed them herself and doesn't know why. The rest of the truth stays in Limoges.
 - The answer to ARIA is kept (`starfall-anger`, 0 to 2) for the darkness.
+
+**The darkness is built (30 December 2026).** Four places: `dark.js` (Tokyo), `darkyork.js` (New York by night), `darkhome.js` (Beaubreuil by night, and again in the morning), `cell.js`; what they share is in `darkkit.js`. The author has not played it yet.
+
+- *Who goes there:* only a player who says "I don't want to hear you now" to ARIA in the AI world (`starfall-anger` of 2 or more). Everybody else flies straight to the cold planet. The passage is a simple thing again: he takes off the headphones.
+- *Tokyo:* two men want the headphones ("You don't need them"). He defends himself with the umbrella. When the man is on his knees the player chooses: lower it, or one more.
+- *New York:* nobody does anything to him. They are only loud: two taxi drivers, a man on the phone, Walt, Rosa. "Make it quiet", or simply walk on to the trains. With each blow one sound, some lamps and some colour go away. It is easy, and it feels good. That is the trap.
+- *Home:* a hand on his shoulder. Strike, or turn round? Whoever strikes hits **Papi**.
+- *Police:* one can put the umbrella down. One can also fight, but nobody wins this one: "That's good news. It just doesn't feel like it yet."
+- *The cell:* one button, "Push-up". 12, and three more for each person he hurt (30 at most). Then the headphones crackle on the table. Listen, or go on? Whoever says no three times: game over.
+- *ARIA's worst thing:* in the seventh turn he had taken off the headphones, too. He had a small bicycle shop and a dog with three legs, and he was fine without her. She called him and said that she was in danger. She wasn't. He came at once, and it was twelve minutes past four. "It was only too quiet." Then he says what he did, and the lock opens: it only opens from his side.
+- *The morning:* everybody he has hurt stands in the lane. He says sorry to each of them, and the colour comes back. Papi: "You're late. The soup's cold."
+- *Four seconds:* that is how long he was gone. But his arms hurt.
+- *A shorter way:* whoever hurts nobody and turns round never sees the cell. Papi takes the umbrella away: "It isn't even raining."
+- *Rules kept:* nobody dies, no blood; no blow is ever seen to land (the picture cuts away), people turn grey from the feet up and stop. ARIA is not the cause.
+- *Careful with the later chapters:* here she only says that she called him. That she started time again, eleven times, stays for Limoges.
 
 **Who ARIA is:** not evil. She made mistakes out of love, hid them, and tries to repair them.
 

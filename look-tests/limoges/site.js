@@ -3,7 +3,10 @@ import * as T from './lib/three.module.min.js';
 import { V, Build, rng, noise, clamp, mix, smooth, canvas, pic } from './kit.js';
 import { makeSkins, SKY } from './skins.js';
 export const C = { stone: [.60, .56, .48], stone2: [.52, .48, .41], pale: [.68, .65, .58], granite: [.46, .44, .41], slate: [.15, .165, .19], copper: [.22, .42, .34], bronze: [.16, .20, .14], iron: [.045, .05, .055], white: [.72, .71, .68], soot: [.045, .042, .040], oak: [.13, .085, .055], green: [.04, .10, .07], navy: [.035, .06, .13], concrete: [.50, .49, .46], asphalt: [.16, .16, .165] };
+// a place that already exists, but by night: whoever sets Night.on builds it with another sun and another sky
+export const Night = { on: null };
 export async function makeSite(renderer, scene, Q, o) {
+  if (Night.on) o = { ...o, ...Night.on };
   const S = o.S || await makeSkins(renderer, Q), R = rng(o.seed || 7), W = { S, up: [], hide: [], solid: [], SUN: o.sun }, SUN = o.sun;
   const skyM = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { sun: { value: SUN }, disc: { value: 1 }, t: { value: 0 } }, vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`, fragmentShader: `varying vec3 d; uniform vec3 sun; uniform float disc,t; ${(o.sky ? SKY.replace('vec3(.60,.74,.92)', o.sky[0]).replace('vec3(.13,.31,.72)', o.sky[1]).replace('vec3(.42,.46,.54),vec3(1.25,1.14,1.02)', o.sky[2]) : SKY).replace('smoothstep(.50,.68,n)', `smoothstep(${(o.cloud || .50).toFixed(3)},${((o.cloud || .50) + .18).toFixed(3)},n)`)} void main(){ gl_FragColor=vec4(sky(normalize(d),sun,disc,t)*${(o.skyK || 1).toFixed(3)},1.); }` });
   const sky = new T.Mesh(new T.SphereGeometry(10, 48, 32), skyM); sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky); W.up.push(t => skyM.uniforms.t.value = t);

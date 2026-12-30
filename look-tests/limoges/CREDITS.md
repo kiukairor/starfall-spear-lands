@@ -53,3 +53,5 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 **The cold planet:** our own code. The iron guests are the body from the school in Japan.
 
 **The last key and London:** Microsoft Rocketbox Business_Male_01, Female_Adult_11, Male_Adult_13 (in new colours), MIT. The kitchen, the room and the newspaper are our own; no real newspaper is shown.
+
+**The darkness:** the two policemen are one Microsoft Rocketbox body (Police_Male_01, MIT) in a plain uniform that we painted, without flags, badges or weapons. The street in Tokyo and the cell are made here in code.
