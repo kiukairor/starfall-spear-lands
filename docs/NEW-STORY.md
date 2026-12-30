@@ -742,3 +742,14 @@ The toy world helps the story, but one should be able to come back and play on. 
 La Réunion (lava, rain) and Kabylia (olives, snow) can follow. New lands for Shiyo open in the same way: one for each side quest that is finished.
 
 **He tries to work it out (his words, by the author).** At each race he recognises the place: "Oh, I know this one! That's the river!" He counts: New York, the sewer. Japan. China. "It's all the places I've been to!" Then there are places he does NOT know yet (a beach with painted boats, an island that burns): "Hm. I've never been there." And then the race in space: "Space? Okay, but I've never been to space. So that must be wrong. There's no point in going to space. It's not possible." Shiyo says nothing, or: "Hm." **It pays off later:** when he really arrives in each place, and most of all in orbit: "Wait. I know this one. ... The RACE! It was right!" So the toy world has known the whole journey from the beginning (who made it knew it: the older hero). Never explain it aloud.
+
+## Parked: choose your hero (the author, 30 December 2026, "not to be done now, but to have in mind")
+
+At the very beginning one chooses the hero: **girl or boy, the colour of the skin, the style**. It is a small change for the story, but one thing must follow: **the man with the gold-mended headphones is the hero, grown up**. So if the hero is a girl, he becomes a woman (Tonton becomes an aunt, Tata, with the same headphones), and in every case the skin fits.
+
+What this means for everything built from now on:
+- Do not write "boy", "he", "man" or "my boy" into new lines if it works without. Where a line needs it, it will need a second recording.
+- The hero's body, voice and clothes, and the same for the older hero, must stay in one place each in the code (`cast`, `voices.py`), never copied into a chapter.
+- Things that will need a second version: the hero's voice and the voice of the older hero, the toy hero, the clothes from the shops, the photograph with the sixth person, Papi's "my boy", Awa's and Lina's lines about him.
+- To be decided by the author: does the name stay open (as today), and does the older self keep the same lines?
+
