@@ -3,7 +3,7 @@
    voice(x, big): turns a spoken line (44100, one row of numbers) into his voice. Used by voices.py
    python3 dragon.py MODEL_FOLDER: makes his roars, his growls and the fire (limoges/data/dragon.json, mp3 as text). All of it is made here, nothing is a recording of an animal"""
 import os, sys, json, base64, subprocess, tempfile, numpy as np
-R = 44100; VERSION = 1  # one more after each change of voice(): then his lines are recorded again
+R = 44100; VERSION = 2  # one more after each change of voice(): then his lines are recorded again
 def spec(x, f):  # a filter drawn by hand: f gets the frequencies and answers how strong each one is
     n = len(x) + 4096; return np.fft.irfft(np.fft.rfft(x, n) * f(np.fft.rfftfreq(n, 1 / R)), n)[:len(x)].astype(np.float32)
 bell = lambda f, c, db, w: 10 ** (db / 20 * np.exp(-(np.log2(np.maximum(f, 1) / c) / w) ** 2))
@@ -22,15 +22,12 @@ def shift(x, semi, keep=True):
         x.astype(np.float32).tofile(d + '/a'); b = ['-f', 'f32le', '-ar', str(R), '-ac', '1']; subprocess.run(['ffmpeg', '-v', 'error', *b, '-i', d + '/a', '-af', f'rubberband=pitch={2 ** (semi / 12)}:formant={"preserved" if keep else "shifted"}', *b, d + '/b'], check=True); y = np.fromfile(d + '/b', np.float32); return np.pad(y, (0, max(0, len(x) - len(y))))[:len(x)]
 def room(x, t, wet, rnd):
     n = int(R * t); ir = rnd.normal(0, 1, n) * np.exp(-np.arange(n) / R * 6.9 / t); ir = spec(ir.astype(np.float32), lambda f: low(f, 2600, 2) * high(f, 90, 2)); ir /= np.sqrt((ir ** 2).sum()); m = len(x) + n; return (np.pad(x, (0, n)) + wet * np.fft.irfft(np.fft.rfft(x, m) * np.fft.rfft(ir, m), m)).astype(np.float32)
+def warm(x, k): y = np.tanh(x * k); return y / rms(y) * rms(x)  # fuller, without any gap
 def voice(x, big):
-    rnd = np.random.default_rng(len(x)); x = np.pad(x.astype(np.float32), (int(R * .03), int(R * .25))); x = x / (rms(x) + 1e-9) * .12; e = follow(x)
-    x = shift(x, -3.0 if big else 0, False); sub = shift(x, -12, True); sub = spec(sub, lambda f: low(f, 700 if big else 900)); g = rough(len(x), 27 if big else 38, rnd)
-    body = x * (1 - (.50 if big else .42) * g) + (.85 if big else .50) * sub * (1 - .35 * g)  # his own voice, and a second one, an octave lower, below it
-    hot = np.tanh(body * (9 if big else 7)) * .12; hot = spec(hot, lambda f: low(f, 3600 if big else 4600) * high(f, 160)); y = body + (.55 if big else .50) * hot
-    air = spec(rnd.normal(0, 1, len(x)).astype(np.float32), lambda f: bell(f, 1500 if big else 2300, 0, .9) * (f > 200)); y += air * e * (1 - .6 * g) * (.22 if big else .18)
-    y = spec(y, (lambda f: high(f, 38) * bell(f, 85, 5, .8) * bell(f, 420, -2, .6) * bell(f, 2600, 4, .7) * low(f, 8500)) if big else (lambda f: high(f, 60) * bell(f, 120, 3, .7) * bell(f, 2900, 3, .7) * low(f, 9500)))
-    y = balance(y, (6, 26, 38, 20, 8, 2) if big else (2, 22, 42, 22, 10, 2)); y = np.tanh(y / np.abs(y).max() * 1.8)  # near and dense, like something with a big chest
-    if big: y = room(y, .55, .16, rnd)
+    """Never cut or shake the voice here: a growl that switches it on and off sounds like a bad telephone line (the author heard it at once). The depth comes from the pitch (CAST in voices.py), the body from soft drive and from the low tones"""
+    x = np.pad(x.astype(np.float32), (int(R * .03), int(R * .25))); x = x / rms(x) * .12; y = .55 * x + .45 * warm(x, 9 if big else 6)
+    y = spec(y, (lambda f: high(f, 40) * bell(f, 95, 6, .8) * bell(f, 210, 3.5, .7) * bell(f, 2700, 3, .8) * low(f, 9000)) if big else (lambda f: high(f, 60) * bell(f, 130, 4, .8) * bell(f, 280, 2, .7) * bell(f, 3000, 2.5, .8) * low(f, 11000)))
+    if big: y = room(y, .45, .10, np.random.default_rng(3))
     return y / np.abs(y).max() * .8
 def curve(n, pts): t = np.arange(n) / R; return np.interp(t, [p[0] for p in pts], [p[1] for p in pts]).astype(np.float32)
 def throat(src, forms, n=2048):  # a mouth that opens and closes: forms(t) answers the tones it lets through (place, width, strength)

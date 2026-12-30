@@ -25,7 +25,7 @@ CAST = {
  'Elie': ('6*0.7+9*0.3', .90, -1.0, 'fr', ''), 'Lina': ('2*0.6+0*0.4', 1.12, .3, 'fr', ''),
  'Noon': ('3*0.6+5*0.4', .98, .6, 'en', ''), 'Oda': ('2*0.6+0*0.4', .84, -2.0, 'en', ''), 'Twelve': ('0*0.5+3*0.5', .92, 1.2, 'en', ''),
  'Officer': ('5*0.4+9*0.6', .92, -1.2, 'en', ''), 'Cabbie': ('5*0.5+7*0.5', 1.14, -.8, 'en', ''),
- 'Shiyo': ('9*0.6+7*0.4', 1.10, 1.0, 'en', 'dragon'), 'Shiyo (big)': ('9*0.6+7*0.4', 1.0, 0, 'en', 'dragon'),  # a gruff little dragon, and the same one very big (dragon.py). The author on 30 December 2026: never again the voice of a small child
+ 'Shiyo': ('9*0.7+7*0.3', 1.08, -.5, 'en', 'dragon'), 'Shiyo (big)': ('9*0.7+7*0.3', .98, -4.0, 'en', 'dragon'),  # a gruff little dragon, and the same one very big (dragon.py). The author on 30 December 2026: never again the voice of a small child
  'Sir Tock': ('6*0.5+9*0.5', .96, -.6, 'en', 'iron'), 'Ladybird': ('2*0.5+0*0.5', 1.16, 1.4, 'en', ''),
  'F': ('0', 1.08, 0, 'fr', ''), 'M': ('7*0.5+9*0.5', 1.06, 0, 'fr', ''), 'CF': ('0*0.5+2*0.5', 1.06, 0, 'en', ''), 'CM': ('6*0.5+7*0.5', 1.06, -.5, 'en', '') }
 # how it is said, where the words alone are not enough: speed, and a sound before it
