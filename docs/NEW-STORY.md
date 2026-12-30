@@ -71,7 +71,7 @@ The author's rule: between two places there is always one simple thing that exis
 | Tokyo | **Gold**: the line that mends the glass shines; the same gold lies in a miner's pan | Georgia, 1829 |
 | Georgia, 1829 | Paper: you hold the page you printed in front of your face, and lower it in another street | New York |
 | New York | **The little game console:** a drain opens on its screen, and in the street | The toy world |
-| The toy world | A shell from the toy box: you hold it to your ear and hear the sea | La Réunion |
+| The toy world | A shell from the toy box; the big Shiyo can smell where it comes from, and flies there | La Réunion |
 | La Réunion | **A glass of bissap** | Senegal |
 | Senegal | The lid of a couscous pot | Kabylia |
 | Kabylia | **The Lumen, opened:** a silver jewel closes the contact | The other planet |
@@ -626,6 +626,32 @@ A little of each appears during the story, so the player already knows it before
 She is not evil: she loves somebody too much to let time go on. Voss is wrong in what he does, and right that somebody has to stop her. At the end she could start again and keep you for one more turn. She does not. This is her victory, more than the one over Voss.
 
 In the eleventh turn the older you understood this, and asked her to let you go. The staged murder was a gift: a way to end the turns without losing you. She cut it out of herself because she could not bear to know it.
+
+## Voss, ARIA and the people who disappear (decided by the author, 30 December 2026; built)
+
+**This replaces the older text wherever they differ.**
+
+- **Professor Voss** was a very famous scientist of time, born in Limoges. He found out that porcelain from Limoges can keep a moment, as clay keeps the print of a thumb. (The guide in the museum names him in the first scene.)
+- He **lost his daughter Inès**, six years old: "I'd said: ten past four. I came at twelve minutes past." He built a machine of porcelain that pulls time back, to have that afternoon again. At 4:12 he loses her again. So he pulls again.
+- **Each time, some people fall out of time,** and nobody remembers them. The first time he didn't know it. Then he knew, and went on. That is his guilt.
+- **ARIA** was built by Voss: the part of the machine that counts. (*Added by Claude, to be confirmed by the author.*) She counted the missing people, told him, and he did it again. So she took the ship and left. She keeps **the list of the names**.
+- To bring everybody back she started the whole world again, eleven times. He pulls, she pushes, and time cracked like porcelain. That is why the clocks stop.
+- **Why she lied:** in the first turn she told the hero everything, and he ran straight to Voss and was gone. The next time she told him half, with the same end. So she learned to say "the light is bad in here". She was afraid for him, and ashamed: she decided for the whole world and never asked anybody.
+
+**Who disappears (not more than this, or nobody feels it any more):** `gone.js`, `gone(person, 0..1)` and `pulled(...)`. Left hand first, then the arm, the legs, the coat; the face last. Dust in light, no pain, no blood; never only a floating head.
+
+| Where | Who | What happens |
+|---|---|---|
+| Museum | **Papi** | His left hand, just after 4:12. "The light is bad in here." |
+| New York, after the toy world | **Walt** | In the middle of a sentence. Rosa: "That cart? It's always been empty." ARIA tells him about the list |
+| Dakar, at the table | **Modou** | Awa: "I haven't got a brother." Madame Sarr: "I've laid one spoon too many." Tonton remembers him |
+| Limoges | **Papi** | No legs, no left arm. He is still there because the hero thought of him in every country: whoever is remembered goes more slowly |
+
+**The end:** Voss takes seconds back in the middle of the fight, twice; each time one sees Papi lose more. Then he wants "only once more". The player says one of three things, and Voss gives up his porcelain watch himself. ARIA gives the fifth key. The hero calls the names (Walt, Modou, Papi), and Papi comes back piece by piece. Inès is not on the list: nobody took her. At 4:13 a message arrives that could never get there: "Papa, look up! They're flying!" And Papi, who was nearly gone because of him, asks Voss if he has eaten.
+
+## From New York to La Réunion (the author's idea; built)
+
+The drain: he lies on his belly, his arm through the iron, three times a little further; he touches the console, and the iron breaks. After the toy world Shiyo is still big, so he takes the hero on his head (`skyride.js`): white tropicbirds, whales, a black cloud that Voss sends and that Shiyo burns, the burning mountain. Then Shiyo gets small, in the air.
 
 ## The two murders
 

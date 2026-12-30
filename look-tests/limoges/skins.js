@@ -1,6 +1,6 @@
 // Surfaces of the old town: stone, plaster, old wood, slate, glass, wet setts.
 import * as T from './lib/three.module.min.js';
-import { pic, canvas, rng } from './kit.js';
+import { pic, canvas, rng, noise, relief } from './kit.js';
 export const SUN = new T.Vector3(-.075, .53, -.85).normalize();
 export const NOISE = `
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -45,8 +45,10 @@ export async function makeSkins(renderer, Q) {
   S.burnt = low(std({ roughness: .93 }), `{ float a=fb(vec2(vW.x+vW.z,vW.y)*3.); diffuseColor.rgb*=.45+1.1*a; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.19,.18),smoothstep(.62,.75,fb(vec2(vW.x*2.-vW.z,vW.y*5.)))*.5); }`, { key: 'burnt' });
   S.brick = pack('brick', 1.0, `diffuseColor.rgb*=mix(.45,1.25,br);`, { r: .9 });
   S.slate = pack('slate', 1.2, `float g1=fb(vW.xz*.5+vW.y*.4); diffuseColor.rgb*=mix(.50,1.45,br)*(.72+.56*g1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.12,.045),smoothstep(.56,.74,fb(vW.xz*1.9+vW.y+3.))*.5);`, { r: .48 });
-  S.plaster = low(std({ map: X.sand_c, normalMap: X.sand_n, normalScale: new T.Vector2(.45, .45), roughness: .93 }), GRIME + `{ float l=dot(diffuseColor.rgb/max(vColor.rgb,vec3(.01)),vec3(.33)); diffuseColor.rgb=vColor.rgb*mix(.80,1.14,smoothstep(.12,.42,l)); } float g3=fb(vec2(gx,vW.y)*1.7+30.); diffuseColor.rgb*=(.86+.28*g1)*(1.-run*.20)*mix(vec3(1.),vec3(.60,.58,.52),dirt*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.42,.36),smoothstep(.66,.70,g3+dirt*.10)*.55);`, { key: 'plaster' });
-  S.room = low(std({ map: X.sand_c, normalMap: X.sand_n, normalScale: new T.Vector2(.12, .12), roughness: .93 }), `diffuseColor.rgb=vColor.rgb*(.62+.45*smoothstep(0.,2.6,vW.y));`, { key: 'room', end: `reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.42,.32,.21)*smoothstep(.2,2.8,vW.y);` });
+  // fine plaster: small grains, and the soft waves of the trowel. (Sand made every wall look like a beach)
+  { const c = canvas(512, 512, (g, w) => { const q = g.createImageData(w, w), P = (x, y, p) => { const a = noise(x, y), b = noise(x - p, y), c = noise(x, y - p), d = noise(x - p, y - p), u = x / p, v = y / p; return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v; }; for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const u = x / w, v = y / w, h = P(u * 7, v * 7, 7) * .45 + P(u * 34, v * 34, 34) * .22 + P(u * 120, v * 120, 120) * .20 + Math.random() * .13, i = (y * w + x) * 4; q.data[i] = q.data[i + 1] = q.data[i + 2] = 255 * h; q.data[i + 3] = 255; } g.putImageData(q, 0, 0); }); X.wall_n = pic(relief(c, 2.6), { data: 1 }); }
+  S.plaster = low(std({ map: X.sand_c, normalMap: X.wall_n, normalScale: new T.Vector2(.50, .50), roughness: .93 }), GRIME + `{ float l=dot(diffuseColor.rgb/max(vColor.rgb,vec3(.01)),vec3(.33)); diffuseColor.rgb=vColor.rgb*mix(.80,1.14,smoothstep(.12,.42,l)); } float g3=fb(vec2(gx,vW.y)*1.7+30.); diffuseColor.rgb*=(.86+.28*g1)*(1.-run*.20)*mix(vec3(1.),vec3(.60,.58,.52),dirt*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.42,.36),smoothstep(.66,.70,g3+dirt*.10)*.55);`, { key: 'plaster' });
+  S.room = low(std({ map: X.sand_c, normalMap: X.wall_n, normalScale: new T.Vector2(.22, .22), roughness: .93 }), `diffuseColor.rgb=vColor.rgb*(.62+.45*smoothstep(0.,2.6,vW.y));`, { key: 'room', end: `reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.42,.32,.21)*smoothstep(.2,2.8,vW.y);` });
   S.wood = pack('boards', .9, `float g1=fb(vec2(vW.z*2.+vW.x,vW.y*2.)); diffuseColor.rgb*=mix(.55,1.35,br)*(.75+.5*g1);`, { r: .72 });
   S.paint = pack('boards', .28, GRIME + `diffuseColor.rgb*=mix(.86,1.08,br)*(.9+.2*g1)*mix(1.,.72,dirt*.6);`, { r: .42, key: 'paint' });
   S.iron = low(std({ roughness: .50, metalness: .55 })); S.cloth = low(std({ roughness: .92, side: T.DoubleSide }), '', { key: 'cloth', end: `reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*.10;` });
