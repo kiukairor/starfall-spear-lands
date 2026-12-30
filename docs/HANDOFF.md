@@ -112,3 +112,19 @@ The three.js skills (lighting, materials, shaders, post-processing, performance)
 6. **The Bedtime Cup, second version: built** (30 December 2026), after the author played the first one: three tracks (`ROOMS` in `kartsim.js`), a road that is 17 metres wide instead of 12, ten cars, nine things to use (new: three marbles, umbrella against one hit, magnet, flour, a spinning top that runs to whoever is first), a push for driving close behind somebody, points, and a prize for the story (see `NEW-STORY.md`). `node tools/kart-limoges.js [bedroom|kitchen|bath] [map]` lets ten robots race and measures each road (sharpest bend, gap to itself, steepest piece): run it after every change of a road. The Cup lives in `globalThis.__cup` while one plays; `{go:1, race:1, pts:{}}` before loading opens the second race. Kept in the browser: `starfall-cup-key`, `starfall-doll`.
 7. **The theatre:** new entrance of the iron man: built.
 8. The look of La Réunion in general. The author has not played the whole level yet.
+
+## Wishes of the author after playing the whole story (30 December 2026, afternoon)
+
+He likes the story in general. What is missing: **small adventures and enemies on the way**. Things to build, in this order unless he says otherwise:
+
+1. **Objects in hands: built.** `hands.js`: `give(person, 'R', 'phone')`, `person.tool = { R: 'spoon' }`. Recorded moves of people who hold something (phone, bag, camera, tool) get the thing by themselves. In Kabylia: both hands on the oil can, the glass can be seen, Lila has a screwdriver and a torch. Last chapter: he takes the blanket off his shoulders and catches the hot key in it. Rule for every new scene: **what somebody holds must be seen, the hand must touch it, and the camera must not stand in somebody's back.**
+2. **New York, the drain:** he must really try to catch the console through the grate; the grate breaks; he falls.
+3. **From New York to La Réunion:** after the drain the big Shiyo takes him on his back and flies him there (instead of the shell).
+4. **A race in the sewer** under New York, because he fell into it: a fourth track of the Bedtime Cup.
+5. **La Réunion:** the music is out (a cliché). The volcano stays. The author will send suggestions. His idea: the bissap lacks a secret ingredient, it grows in Mafate, and one must hike there: waterfalls, small adventures.
+6. **The ending must say it clearly:** (a) why ARIA lied, although she wanted to save him, (b) that Voss is not a monster but a trapped father.
+7. **Senegal, the surf: again from zero.** Riding the wave was terrible, so were the arms on the board, and he surfed fully dressed. New: he has no swim shorts and no money; somebody lends him some for a favour (part of the story). He falls in any case, and still wins the key. Also **a wrestling match** (*laamb*).
+8. **Beaubreuil:** he will send photos (also of a school). More than a closed square. The children say that the ship is theirs now; only a **proper football match** settles it, then he may go to the ship and bake the key.
+9. **The AI world:** more futuristic, robots of the future, only a few of porcelain. Porcelain is their secret: they hide it and protect it, and one finds that out during the level. Asked why, they only say: "Because Limoges is the source."
+10. **Graphics:** he feels that the end of the game looks weaker than the beginning, and that some views of New York look like a cartoon. An independent review of all worlds is under way.
+11. French names are spoken the French way (`NAMES` in `tools/make/voices.py`).

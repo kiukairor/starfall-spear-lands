@@ -1,6 +1,6 @@
 // How people stand, walk and sit. Numbers go to the body; a foot on the ground stays where it is.
 import { makeBody, still } from './folk.js';
-import { V, clamp, mix, smooth, noise } from './kit.js'; import { M, loadMoves, blank, add, clear } from './moves.js'; export { loadMoves };
+import { V, clamp, mix, smooth, noise } from './kit.js'; import { M, loadMoves, blank, add, clear } from './moves.js'; export { loadMoves }; import { hold as inHand } from './hands.js';
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Person {
   static async make(kind) { const p = new Person(); p.body = await makeBody(kind); p.root = p.body.root; p.S = still(); p.S.hold = { L: 0, R: 0 }; p.S.handOff = { L: V(), R: V() }; const g = p.body.bone; p.leg = g('Pelvis').pos.y; p.tall = g('Head').pos.y; p.sh = { L: g('L_UpperArm').pos.clone(), R: g('R_UpperArm').pos.clone() }; p.arm = g('L_UpperArm').pos.distanceTo(g('L_Forearm').pos) + g('L_Forearm').pos.distanceTo(g('L_Hand').pos); Object.assign(p, { x: 0, z: 0, yaw: 0, v: 0, ph: Math.random() * 6, w: 0, t: Math.random() * 50, look: 0, lookY: 0, nod: 0, mode: 'stand', seed: Math.random() * 90, lean: 0, onStep: null }); return p; }
@@ -21,7 +21,7 @@ export class Person {
       const ang = q * mix(.30, .44, clamp((v - .8) / 1)) + .05, len = a * (1.0 - .004 * (1 - k) - .034 * f + .01 * bk); let side = sd * (Math.abs(sh.x) - .012 - .035 * f), y = sh.y - Math.cos(ang) * len + base, z = .012 + Math.sin(ang) * len;
       if (r > .01) { const up = this.leg * 1.02 + .06 + f * .24 - bk * .02, R = [sd * (Math.abs(sh.x) - .01 - .10 * f), up + base, .13 + q * .22]; side = mix(side, R[0], r); y = mix(y, R[1], r); z = mix(z, R[2], r); }
       const h = this.hands?.[s]; if (h) { const e = h(t, this); side = e[0]; y = e[1] * this.tall / 1.6 + (sit ? base : 0); z = e[2]; S.elbow[s] = null; } put(o, side, z); o.y = y; }
-    this.body.pose(S);
+    this.body.pose(S); inHand(this, null);
   }
   // ---- what this person does: walk and run clips, and a list of things to do when standing
   acts(o) { Object.assign(this, { walkC: o.walk || 'm_walk_neutral_01', fastC: o.fast || o.walk || 'm_walk_neutral_03', runC: o.run || 'm_run_neutral_02', idle: o.idle || ['m_idle_neutral_01'], mocap: true }); this.o = blank(); this.gait = Math.random(); this.now = { c: M.c[this.idle[0]], t: Math.random() * 6 }; this.was = null; this.fade = 1; this.gw = 0; this.rw = 0; this.fear = 0; this.see = 0; this.bank = 0; return this; }
@@ -39,7 +39,7 @@ export class Person {
     if (this.onStep && gw > .5) { const h = Math.floor(this.gait * 2 + .08) - Math.floor(g0 * 2 + .08); if (h > 0) this.onStep(this, run); }
     // carried by a bus or a lift: the feet come along. Speeding up, the body goes ahead of the feet; braking, it stays behind
     const mx = this.x - (this.lx ?? this.x), mz = this.z - (this.lz ?? this.z), still1 = this.v < .05 && dt > 0; this.lx = this.x; this.lz = this.z; if (dt > 0) { const a = clamp((this.v - (this.lv ?? this.v)) / dt, -8, 8); this.lv = this.v; this.push1 = (this.push1 || 0) + (clamp(a * .020, -.085, .10) - (this.push1 || 0)) * Math.min(1, dt * 9); }
-    const S = this.S; this.body.play(o, { v: this.v, cx: still1 ? mx : 0, cz: still1 ? mz : 0, names: M.names, x: this.x, z: this.z, yaw: this.yaw, look: this.look, lookY: this.lookY, lean: (this.leanF || 0) + (this.push1 || 0), bank: this.bank, lift: (this.lift || 0) + (this.base || 0) + (this.hop || 0), dt, foot: this.mode === 'stand' && !this.hop && !this.lift && !this.asleep ? this.foot : null }); const hold = this.carry?.(this); if (hold) this.body.reach(hold, this.yaw, this.grip ?? .3);
+    const S = this.S; this.body.play(o, { v: this.v, cx: still1 ? mx : 0, cz: still1 ? mz : 0, names: M.names, x: this.x, z: this.z, yaw: this.yaw, look: this.look, lookY: this.lookY, lean: (this.leanF || 0) + (this.push1 || 0), bank: this.bank, lift: (this.lift || 0) + (this.base || 0) + (this.hop || 0), dt, foot: this.mode === 'stand' && !this.hop && !this.lift && !this.asleep ? this.foot : null }); const hold = this.carry?.(this); if (hold) this.body.reach(hold, this.yaw, this.grip ?? .3); inHand(this, this.gw < .5 ? this.now.c.name : null);
   }
   // the mouth opens and closes while this person speaks
   mouth(dt) { const t = this.t, lv = this.speak > 0 && this.loud ? this.loud() : -1, o = lv >= 0 ? Math.min(1.1, lv * 1.5) : this.speak > 0 ? Math.max(0, Math.sin(t * 17) * .6 + Math.sin(t * 9.7 + 1) * .5 + Math.sin(t * 27) * .25) * (.4 + .6 * noise(t * 2.3, this.seed)) : 0; if (this.speak > 0) this.speak -= dt; this.jaw = (this.jaw || 0) + (o - (this.jaw || 0)) * Math.min(1, dt * 22); return this.jaw * .125; }
