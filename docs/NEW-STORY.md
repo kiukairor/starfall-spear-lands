@@ -305,7 +305,9 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 ### The toy world: "The Shelf" and "The Theatre"
 
 - **It is flat, on purpose** (the author, 29 December 2026: "2D is enough on purpose"). It feels like the great platform games of 1990: one builds up speed, one slides, and a jump is higher the longer one holds it. Everything in it is our own: green felt with a seam, cardboard with cross stitches, balls of wool, books, cushions, porcelain pots, sewing buttons, pins, wind-up beetles, biscuits, a ribbon between two pencils. Two lands and a secret drawer: *The Shelf*, *Under the Shelf*. The hero says: "And I'm completely flat!" Shiyo: "And what's 'flat'?"
-- **Shiyo** is round, made of felt, with one leaf and a scarf that is too long. "I've said hello eleven thousand times." "Wait. I know your thumbs. You're the one who runs me into the pins!" Now the hero jumps and Shiyo runs behind.
+- **Shiyo** (new look, the author, 30 December 2026: "a small dinosaur, something between the classic one and Draco") is a small upright dinosaur of our own: jade skin, cream belly, amber eyes, a red scarf. His name can mean "four leaves": two leaves on his head, two on his back that would like to be wings. Embers glow in his skin, because his grandfather was a dragon (Dracofour). Built in `shiyo.js`; flat in `art16.js`, in four greens in `pocket.js`. "I've said hello eleven thousand times." "Wait. I know your thumbs. You're the one who runs me into the pins!"
+- **The Bedtime Cup** (the author's wish: a kart race like the great ones, 30 December 2026). After the last pot the hero is round again and stands in a child's bedroom at night. Sir Tock, the tin marshal, lets nobody walk: one drives. Three rounds with wind-up cars against the Ladybird (he jumped on her head four times), Number Nine, the Duck, the Bear and the Rag Doll. Nobody has to win. Then the curtain of the theatre opens. (`bedtime.js`, rules in `kartsim.js`, room and toys in `bedroom.js`.)
+- **Shiyo grows** (the author's idea, 30 December 2026): after the theatre he gets as big as a house and carries the hero out through the drain into the real New York. There he is small again, gives back the console, and the shell opens the way to La Réunion. "Can you do that again?" "When you really need it." That is a promise for the end of the game.
 - **ARIA cannot see in here**: it is too old for her. The hero is alone for the first time.
 - **The theatre "One Evening"**, made by Mr. Arata. The player winds it up. Two dolls, tea for two, the bolt, 4:12, and the iron man who cannot open a bolt and goes to stand where the armour stands.
 - **Two questions for the player.** Who drank from the second cup? How did he get out? ARIA really helps with the second one ("Think of the wet boots").
@@ -524,9 +526,11 @@ Through the radio, very far away, a last voice: "Say hello to the stars. We name
 
 **To decide by the author:** Inès and Voss as a father; the blanket as the thing that breaks the circle; ARIA giving the fifth key herself.
 
-## Two new worlds (the author's ideas, 29 December 2026; not built, still being discussed)
+## Two new worlds (the author's ideas, 29 December 2026; decided on 30 December 2026, not built yet)
 
 **What the author said:** (1) *A world ruled by AIs.* They are very clever and run everything well, but they don't understand the feelings of the last humans, and these humans still hold some power, for a reason that one must find. Here the hero helps the AIs, not the other way round. In return he gets a new, very strong AI, and it shows him what ARIA did. (2) *The darkness.* The hero ends in a dark version of the worlds he knows. He starts by defending himself, then he hurts people without a reason. He can't win there. In the end the police catch him, and he does push-ups in his cell. ARIA is **not** the cause. Perhaps she saves him in the end, because she admits her own darkness.
+
+**Decided by the author (30 December 2026):** (1) Only players who made bad choices go through the darkness. (2) In the AI world the AIs can calculate everything, but they can't *want* anything; that is why the last humans still have power. (3) Nobody is killed: in the darkness people turn grey and stop, like the clocks. The way there is his own anger, not ARIA; she gets him out by telling him the worst thing that she ever did. Order: Kabylia, space, AI world, (darkness), cold planet, Limoges.
 
 **Who ARIA is:** not evil. She made mistakes out of love, hid them, and tries to repair them.
 

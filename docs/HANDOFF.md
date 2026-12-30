@@ -103,5 +103,6 @@ The three.js skills (lighting, materials, shaders, post-processing, performance)
 **To build next:**
 
 1. **The toy world in 2D: built** (29 December 2026). Rules in `land16.js`, lands in `toy-lands.js`, pictures in `art16.js` (all drawn in code), screen, sounds and tune in `play16.js`, story in `toys.js`. A place with `flat: 1` draws its own flat picture and skips the 3D one. The author asked for the feeling of the classic 16-bit platform games (weight, speed, a jump that is higher the longer one holds it), with our own figures, pictures and music, never those of a real game. After each change to a land: `OUT=dir node tools/land-limoges.js` (can it be finished?), then `OUT=dir node tools/toys-limoges.js` (plays it in the browser).
-2. **The world of the AIs** and **the darkness**: see `NEW-STORY.md`. Wait for the author's decisions before building.
-3. The look of La Réunion in general. The author has not played the whole level yet.
+2. **The Bedtime Cup and the new Shiyo: built** (30 December 2026), see `NEW-STORY.md`. `node tools/kart-limoges.js map` shows the track and lets robots race.
+3. **Cars that one can drive** (Kabylia first; a crash breaks them). Then **the world of the AIs** and **the darkness**: decided, see `NEW-STORY.md`.
+4. The look of La Réunion in general. The author has not played the whole level yet.
