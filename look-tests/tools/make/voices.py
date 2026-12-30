@@ -23,6 +23,7 @@ CAST = {
  'Nna Ouardia': ('2*0.7+1*0.3', .86, -2.2, 'en', ''), 'Lila': ('3*0.75+1*0.25', 1.12, .8, 'en', ''), 'Dda Meziane': ('9*0.7+6*0.3', .86, -2.4, 'en', ''), 'Arezki': ('5*0.5+6*0.5', 1.0, -.8, 'en', ''), 'Yanis': ('3*0.55+0*0.45', 1.12, 3.4, 'en', ''),
  'Awa': ('0*0.7+3*0.3', 1.10, .4, 'en', ''), 'Modou': ('1*0.6+3*0.4', 1.16, 3.0, 'en', ''), 'Ibou': ('5*0.7+7*0.3', 1.14, -.4, 'en', ''), 'Tonton': ('7*0.6+9*0.4', .94, -1.4, 'en', ''), 'Madame Sarr': ('0*0.5+2*0.5', .92, -1.6, 'en', ''),
  'Elie': ('6*0.7+9*0.3', .90, -1.0, 'fr', ''), 'Lina': ('2*0.6+0*0.4', 1.12, .3, 'fr', ''),
+ 'Noon': ('3*0.6+5*0.4', .98, .6, 'en', ''), 'Oda': ('2*0.6+0*0.4', .84, -2.0, 'en', ''), 'Twelve': ('0*0.5+3*0.5', .92, 1.2, 'en', ''),
  'Shiyo': ('1*0.5+0*0.5', 1.12, 2.2, 'en', ''),
  'Sir Tock': ('6*0.5+9*0.5', .96, -.6, 'en', 'iron'), 'Ladybird': ('2*0.5+0*0.5', 1.16, 1.4, 'en', ''),
  'F': ('0', 1.08, 0, 'fr', ''), 'M': ('7*0.5+9*0.5', 1.06, 0, 'fr', ''), 'CF': ('0*0.5+2*0.5', 1.06, 0, 'en', ''), 'CM': ('6*0.5+7*0.5', 1.06, -.5, 'en', '') }
@@ -61,7 +62,7 @@ def key(who, s):  # the same small sum as in story.js
 def lines():
     global BY; BY = {}
     L, S = [], r"'((?:[^'\\]|\\.)*)'"; un = lambda t: t.replace("\\'", "'")
-    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'ride.js', 'rapids.js', 'newyork.js', 'toys.js', 'bedtime.js', 'stage.js', 'reunion.js', 'dakar.js', 'wave.js', 'terrace.js', 'village-story.js', 'liftoff.js', 'orbit.js', 'glacius.js', 'last-story.js', 'london.js', 'home.js', 'main.js'):
+    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'ride.js', 'rapids.js', 'newyork.js', 'toys.js', 'bedtime.js', 'stage.js', 'reunion.js', 'dakar.js', 'wave.js', 'terrace.js', 'village-story.js', 'liftoff.js', 'orbit.js', 'wish-story.js', 'glacius.js', 'last-story.js', 'london.js', 'home.js', 'main.js'):
         s = open(os.path.join(G, f), encoding='utf8').read(); n0 = len(L)
         for who, t in re.findall(r"\['(" + '|'.join(re.escape(k) for k in CAST if len(k) > 2) + r")', " + S, s): re.search(r'\w', un(t)) and L.append((who, un(t)))
         L += [(w, un(t)) for w, t in re.findall(r"(?:say\(|, )'(You|ARIA|Kaz)', " + S, s)] + [('ARIA', un(x)) for m in re.findall(r"'ARIA', touch \? " + S + ' : ' + S, s) for x in m] if 'tokyo' in f else []
