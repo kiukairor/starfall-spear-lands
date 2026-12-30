@@ -178,3 +178,15 @@ He likes the story in general. What is missing: **small adventures and enemies o
 44. **Assist in all races** (the author's exact wish): it goes ahead by itself as if the up arrow were held; ALL left keys go left, ALL right keys go right, Space drifts, Enter throws (Tokyo: boost), the down arrow goes back. **No help with the steering.** On from the beginning, the button at the top switches it off (`localStorage starfall-assist`). `two.as` in `limoges/main.js`, `aid` in `tokyo/main.js`. In the toy world the two-hand keys stay as they are (point 41).
 
 **Next:** 8 the wrestling (point 7), 32 to 34 (La Réunion), 23 the cellar, 29 the music, then and wrestling, 5 Mafate, 14 Kabylia, 15 Lille, 18 clothes, the football match, the AI world, liftoff (3.7 in the review), then 17 over the whole story.
+
+## Helper report: Kabylia, a walk up the mountain (point 14)
+
+**Built:** an optional chapter between two moments of the village. New files: `mountain.js` (the place), `mountain-story.js` (what happens), `mountain-kit.js` (land, limestone, cedars, prints, the wide land down to the sea), `fur.js` (a Barbary macaque and a kid with bones and real fur), `data/mountain-photo.jpg` (made by `tools/make/mountain-photo.js` and `.py`).
+
+- **The way:** in the free part of the village Yanis calls that Director, the smallest goat, is gone again. "Talk to Yanis", then "Not now" or "Go and look for Director". Tracks in the snow; a monkey takes the headphones, with ARIA in them; balance over a fallen cedar; climb a wall; do nothing until the monkey is bored; its cupboard in the rock with an old tin behind a stone; fog, where one shouts and the echo shows where rock is; carry Director up; the fog sinks and shows the land down to the sea; the photograph; the last echo. Then back to the village with everything collected so far (`globalThis.__walk = { have, done }`).
+- **The find:** five friends without faces (hammer, letter, spoon, white clay, something golden) and a sixth on a kitchen chair, in the hero's hoodie, with a line of gold on the headphones. It names nobody. In the case file as `photo`.
+- **What it gives:** the skill `wind` ("Second wind": once in every fight one gets up again, `fight.js`), and Tonton knows the photograph in the last chapter. The chair belongs to Nna Ouardia, and she wants it back.
+- **The avoid-list:** no weapons, no magic friendship: the monkey is wild, a thief, and only bored. The one Kabyle word (tizi) was left out.
+- **Another hero:** no "boy" in the lines. The photograph must be taken again with the other body (one command, see the top of `mountain-photo.js`).
+- **For tests:** `W.robotAt` starts in the middle: `tracks, hands, voice, log, wall, spring, hole, fog, kid, view, tin, echo`. The fog is one number, `fogTo(metres)` in the story: how high it stands in the valley.
+- **Open:** no voices yet (new speaker `Echo`). Never measured on a real graphics card (about 4 million triangles with shadows, like the village), never played by hand or on a phone. The sun stands over the sea, which is not right for winter there; it was chosen for the light.

@@ -55,3 +55,5 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 **The last key and London:** Microsoft Rocketbox Business_Male_01, Female_Adult_11, Male_Adult_13 (in new colours), MIT. The kitchen, the room and the newspaper are our own; no real newspaper is shown.
 
 **The darkness:** the two policemen are one Microsoft Rocketbox body (Police_Male_01, MIT) in a plain uniform that we painted, without flags, badges or weapons. The street in Tokyo and the cell are made here in code.
+
+**The mountain in Kabylia:** land, limestone, cedars, the monkey, the little goat, the tin and all prints are our own code. The rock face, bark and snowy branches come from pictures that are already in this game (Poly Haven, CC0, and the pines of the samurai duel). The old photograph (`data/mountain-photo.jpg`) was taken inside our own game (`tools/make/mountain-photo.js`) with Microsoft Rocketbox bodies (MIT); it shows no real person.
