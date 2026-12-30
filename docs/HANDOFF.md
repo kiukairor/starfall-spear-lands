@@ -230,3 +230,14 @@ He likes the story in general. What is missing: **small adventures and enemies o
 - The photo `data/friends.jpg` was taken inside our own game.
 - **To record:** all of `cellar-story.js`, most of `after-story.js`, and single lines in `museum.js`, `home.js`, `garage.js`, `glacius.js`, `last-story.js`. `voices.py` knows the two new files and one new person, Émile (19, carried the coal). ARIA laughs for the first time in the whole game: check by ear how the voice says "Ha ha ha ha!".
 - **Open:** never seen on a real graphics card; the sounds were never heard; the cap looks a little like a plate from above.
+
+51. **La Réunion, played by the author (30 December)**: he could not go on after the first fight. Reasons, all fixed: the scene at the lava began only in one small circle on the road (now along the whole edge); one could be killed by the lava before anybody had said that wet clothes help; between x = -2 and x = 10 an invisible wall stood before the water, so that one could not get wet; "Get wet" worked at one place only (now one simply runs into the sea, anywhere). After three falls into the lava ARIA offers help. Shiyo is now half as big (7 cm) and lives in the front pocket of the trousers.
+
+## Not urgent, but important (the author, 30 December): the fights
+
+The author played them by hand and finds them awkward. To be worked through as one block, not in between:
+- **La Réunion, the first two men**: the fight feels very awkward. Fists, distance, camera, and that two attack at once.
+- **The fighting school (`school.js`), first fighter**: the balance is not right (to be asked: too easy, or impossible to win?).
+- **The school, second fighter**: his hammer goes through the hero's body.
+- **In the school nobody is thrown on the floor**: it is like a school of samurai. Whoever has lost stops, lowers his weapon and **bows**, and the winner bows too. (Everywhere else beaten people lie down, as decided before.)
+
