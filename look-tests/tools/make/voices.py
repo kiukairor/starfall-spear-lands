@@ -25,6 +25,7 @@ CAST = {
  'Assane': ('1*0.5+0*0.5', 1.10, 1.4, 'en', ''), 'Pape': ('7*0.5+9*0.5', 1.0, -1.6, 'en', ''),
  'Elie': ('6*0.7+9*0.3', .90, -1.0, 'fr', ''), 'Lina': ('2*0.6+0*0.4', 1.12, .3, 'fr', ''),
  'Noon': ('3*0.6+5*0.4', .98, .6, 'en', ''), 'Oda': ('2*0.6+0*0.4', .84, -2.0, 'en', ''), 'Twelve': ('0*0.5+3*0.5', .92, 1.2, 'en', ''),
+ 'Manny': ('5*0.6+7*0.4', 1.12, -.4, 'en', ''), 'Mori': ('3*0.5+2*0.5', .94, -.6, 'en', ''), 'Ndiaye': ('9*0.4+6*0.6', .92, -1.0, 'en', ''), 'Sal': ('9*0.6+5*0.4', 1.08, -1.0, 'en', ''), 'Hiro': ('6*0.4+7*0.6', .94, -1.4, 'en', ''), 'Khady': ('0*0.4+2*0.6', 1.10, -.6, 'en', ''), 'Ginette': ('1*0.4+2*0.6', 1.0, -1.6, 'en', ''),
  'Officer': ('5*0.4+9*0.6', .92, -1.2, 'en', ''), 'Cabbie': ('5*0.5+7*0.5', 1.14, -.8, 'en', ''),
  'Shiyo': ('9*0.7+7*0.3', 1.08, -.5, 'en', 'dragon'), 'Shiyo (big)': ('9*0.7+7*0.3', .98, -4.0, 'en', 'dragon'),  # a gruff little dragon, and the same one very big (dragon.py). The author on 30 December 2026: never again the voice of a small child
  'Sir Tock': ('6*0.5+9*0.5', .96, -.6, 'en', 'iron'), 'Ladybird': ('2*0.5+0*0.5', 1.16, 1.4, 'en', ''),
@@ -66,7 +67,7 @@ def key(who, s):  # the same small sum as in story.js
 def lines():
     global BY; BY = {}
     L, S = [], r"'((?:[^'\\]|\\.)*)'"; un = lambda t: t.replace("\\'", "'")
-    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'ride.js', 'rapids.js', 'newyork.js', 'toys.js', 'bedtime.js', 'stage.js', 'skyride.js', 'reunion.js', 'dakar.js', 'wave.js', 'laamb.js', 'terrace.js', 'village-story.js', 'liftoff.js', 'orbit.js', 'wish-story.js', 'darkkit.js', 'dark.js', 'darkyork.js', 'darkhome.js', 'cell.js', 'glacius.js', 'last-story.js', 'london.js', 'home.js', 'main.js'):
+    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'ride.js', 'rapids.js', 'newyork.js', 'toys.js', 'bedtime.js', 'stage.js', 'skyride.js', 'reunion.js', 'dakar.js', 'wave.js', 'laamb.js', 'terrace.js', 'village-story.js', 'liftoff.js', 'orbit.js', 'wish-story.js', 'darkkit.js', 'dark.js', 'darkyork.js', 'darkhome.js', 'cell.js', 'glacius.js', 'last-story.js', 'london.js', 'home.js', 'shop.js', 'shop-help.js', 'pieces.js', 'food.js', 'pocket-money.js', 'main.js'):
         s = open(os.path.join(G, f), encoding='utf8').read(); n0 = len(L)
         for who, t in re.findall(r"\['(" + '|'.join(re.escape(k) for k in CAST if len(k) > 2) + r")', " + S, s): re.search(r'\w', un(t)) and L.append((who, un(t)))
         for m in re.finditer(r"\['(" + '|'.join(re.escape(k) for k in CAST if len(k) > 2) + r")', [^'\[\]]+\? " + S + r" : (?:[^'\[\]]+\? " + S + r" : )?" + S + r"\]?", s): L += [(m[1], un(t)) for t in m.groups()[1:] if t and re.search(r'\w', un(t))]  # one of two or three, as it happened
