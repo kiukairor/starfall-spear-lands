@@ -724,19 +724,21 @@ The clocks (Limoges), the empty armour (China, Japan), "Then who did I teach?" (
 - The adventure was real. Decided. The cup is the proof.
 - Old saved games: the story changes too much. A new game is the honest choice.
 
-## Parked: ten races and more lands for Shiyo (the author, 30 December 2026)
+## The races know where he goes (the author, 30 December 2026)
 
-The toy world helps the story, but one should be able to come back and play on. About ten races in the end, each tied to a place one has already seen, each with its own things to throw:
+The toy world helps the story, but one should be able to come back and play on. About ten races in the end. **Each race is a place of the journey**, seen by a toy, and each has its own things to throw:
 
-| Race | Where | What is special | What one throws |
+| Race | Place | What is special | What one throws |
 |---|---|---|---|
-| 1 to 3 | Bedroom, kitchen, bathroom | **Built** | Key, marbles, soap, umbrella ... |
-| 4 | The sewer under New York | **Built.** Walls one can drive on, slime, rats, an alligator | Slime, tin rat, flies, bin lid ... |
-| 5 | A workshop of clocks | Wheels that turn under the road, a pendulum | Springs, oil, a hand of a clock |
-| 6 | The porcelain oven, Limoges | Fragile shelves that break after each round | Glaze, gold dust, straw |
-| 7 | A table in Kabylia after lunch | Oil that slides, a wind from the mountain | Olives, a fig, couscous |
-| 8 | A beach in Dakar at night | Sand, waves that wash the road away | A flip-flop, a crab, a ball |
-| 9 | Lava and rain, La Réunion | The road gets shorter each round | Vanilla, a chilli, a cloud |
-| 10 | The toy shop of the little professor | He turns time back once in each round | Everything |
+| 1 to 3 | The house: bedroom, kitchen, bathroom | **Built** | Key, marbles, soap, umbrella ... |
+| 4 | New York: the sewer | **Built.** Walls one can drive on, slime, rats, an alligator | Slime, tin rat, flies, bin lid ... |
+| 5 | Limoges: shelves in a porcelain oven | Fragile shelves that break after each round, heat | Glaze, gold dust, straw |
+| 6 | China, 1650: a town of kilns | Bridges of bamboo, lanterns, a dragon of paper over the road | Firecracker, teacup, silk |
+| 7 | Japan: a shelf of clocks, neon | Wheels that turn under the road, a pendulum | Paper crane, spring, hand of a clock |
+| 8 | Georgia, 1829: the river | Rapids, logs, gold in the water | Pine cone, nugget, frying pan |
+| 9 | Senegal: the beach at night | Sand, waves that wash the road away, drums | Flip-flop, crab, ball |
+| 10 | Space | Hardly any weight: one flies far after each jump | Star, magnet, a sock |
 
-New lands for Shiyo open the same way: one for each side quest that is finished.
+La Réunion (lava, rain) and Kabylia (olives, snow) can follow. New lands for Shiyo open in the same way: one for each side quest that is finished.
+
+**He tries to work it out (his words, by the author).** At each race he recognises the place: "Oh, I know this one! That's the river!" He counts: New York, the sewer. Japan. China. "It's all the places I've been to!" Then there are places he does NOT know yet (a beach with painted boats, an island that burns): "Hm. I've never been there." And then the race in space: "Space? Okay, but I've never been to space. So that must be wrong. There's no point in going to space. It's not possible." Shiyo says nothing, or: "Hm." **It pays off later:** when he really arrives in each place, and most of all in orbit: "Wait. I know this one. ... The RACE! It was right!" So the toy world has known the whole journey from the beginning (who made it knew it: the older hero). Never explain it aloud.
