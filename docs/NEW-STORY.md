@@ -636,6 +636,7 @@ In the eleventh turn the older you understood this, and asked her to let you go.
 - **Each time, some people fall out of time,** and nobody remembers them. The first time he didn't know it. Then he knew, and went on. That is his guilt.
 - **ARIA** was built by Voss: the part of the machine that counts. (*Added by Claude, to be confirmed by the author.*) She counted the missing people, told him, and he did it again. So she took the ship and left. She keeps **the list of the names**.
 - To bring everybody back she started the whole world again, eleven times. He pulls, she pushes, and time cracked like porcelain. That is why the clocks stop.
+- **The first Voss one beats is a toy:** the last enemy of the toy world is a wind-up professor who says "Once more" and turns time back. That is why Shiyo has said hello eleven thousand times. The hero says that he reminds him of somebody (the man with the watch in New York), but nobody names him. His key is still warm: somebody wound him up.
 - **Why she lied:** in the first turn she told the hero everything, and he ran straight to Voss and was gone. The next time she told him half, with the same end. So she learned to say "the light is bad in here". She was afraid for him, and ashamed: she decided for the whole world and never asked anybody.
 
 **Who disappears (not more than this, or nobody feels it any more):** `gone.js`, `gone(person, 0..1)` and `pulled(...)`. Left hand first, then the arm, the legs, the coat; the face last. Dust in light, no pain, no blood; never only a floating head.
