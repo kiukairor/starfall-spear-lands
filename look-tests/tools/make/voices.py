@@ -17,7 +17,7 @@ CAST = {
  'Potter': ('6*0.6+8*0.4', .95, -.5, 'en', ''), 'Painter': ('3*0.5+4*0.5', .94, -.5, 'en', ''), 'Old man': ('9*0.5+6*0.5', .88, 0, 'en', ''), 'Papi': ('6', .92, 0, 'en', ''),
  'Uncle': ('8*0.4+9*0.6', .90, .3, 'en', ''), 'Tomoe': ('9', .88, -.4, 'en', ''), 'Goro': ('9*0.7+7*0.3', .94, -1.8, 'en', ''), 'Aki': ('0', 1.05, 0, 'en', ''), 'Yuki': ('0*0.6+1*0.4', 1.08, .5, 'en', ''), 'Ren': ('7*0.5+5*0.5', 1.02, 0, 'en', ''),
  'Sarah': ('2', 1.04, 0, 'en', ''), 'Mr. Waters': ('5*0.6+6*0.4', .96, 0, 'en', ''), 'Boss': ('9*0.5+7*0.5', .90, -1.2, 'en', ''), 'Digger': ('5', 1.02, -.4, 'en', ''),
- 'Rosa': ('2*0.5+1*0.5', 1.10, -.4, 'en', ''), 'Walt': ('6*0.5+5*0.5', .98, -.8, 'en', ''), 'Man': ('7*0.6+5*0.4', 1.06, -.4, 'en', ''),
+ 'Émile': ('7*0.7+5*0.3', 1.08, .8, 'en', ''), 'Rosa': ('2*0.5+1*0.5', 1.10, -.4, 'en', ''), 'Walt': ('6*0.5+5*0.5', .98, -.8, 'en', ''), 'Man': ('7*0.6+5*0.4', 1.06, -.4, 'en', ''),
  'The Professor': ('5*0.6+6*0.4', .90, -.5, 'en', 'helmet'), 'Voss': ('5*0.6+6*0.4', .92, -1.9, 'en', ''), 'Inès': ('1*0.5+3*0.5', 1.16, 4.2, 'en', ''), 'Mum': ('2*0.6+1*0.4', 1.08, -.4, 'en', ''), 'Dad': ('7*0.5+6*0.5', .98, -1.5, 'en', ''),
  'ARIA (record)': ('4', 1.0, 0, 'en', 'helmet'), 'The man': ('7*0.6+9*0.4', .94, -1.4, 'en', 'helmet'),
  'Nna Ouardia': ('2*0.7+1*0.3', .86, -2.2, 'en', ''), 'Lila': ('3*0.75+1*0.25', 1.12, .8, 'en', ''), 'Dda Meziane': ('9*0.7+6*0.3', .86, -2.4, 'en', ''), 'Arezki': ('5*0.5+6*0.5', 1.0, -.8, 'en', ''), 'Yanis': ('3*0.55+0*0.45', 1.12, 3.4, 'en', ''),
@@ -66,7 +66,7 @@ def key(who, s):  # the same small sum as in story.js
 def lines():
     global BY; BY = {}
     L, S = [], r"'((?:[^'\\]|\\.)*)'"; un = lambda t: t.replace("\\'", "'")
-    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'ride.js', 'rapids.js', 'newyork.js', 'toys.js', 'bedtime.js', 'stage.js', 'skyride.js', 'reunion.js', 'dakar.js', 'wave.js', 'laamb.js', 'terrace.js', 'village-story.js', 'liftoff.js', 'orbit.js', 'wish-story.js', 'darkkit.js', 'dark.js', 'darkyork.js', 'darkhome.js', 'cell.js', 'glacius.js', 'last-story.js', 'london.js', 'home.js', 'main.js'):
+    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'ride.js', 'rapids.js', 'newyork.js', 'toys.js', 'bedtime.js', 'stage.js', 'skyride.js', 'reunion.js', 'dakar.js', 'wave.js', 'laamb.js', 'terrace.js', 'village-story.js', 'liftoff.js', 'orbit.js', 'wish-story.js', 'darkkit.js', 'dark.js', 'darkyork.js', 'darkhome.js', 'cell.js', 'glacius.js', 'last-story.js', 'cellar-story.js', 'after-story.js', 'london.js', 'home.js', 'main.js'):
         s = open(os.path.join(G, f), encoding='utf8').read(); n0 = len(L)
         for who, t in re.findall(r"\['(" + '|'.join(re.escape(k) for k in CAST if len(k) > 2) + r")', " + S, s): re.search(r'\w', un(t)) and L.append((who, un(t)))
         for m in re.finditer(r"\['(" + '|'.join(re.escape(k) for k in CAST if len(k) > 2) + r")', [^'\[\]]+\? " + S + r" : (?:[^'\[\]]+\? " + S + r" : )?" + S + r"\]?", s): L += [(m[1], un(t)) for t in m.groups()[1:] if t and re.search(r'\w', un(t))]  # one of two or three, as it happened

@@ -1,10 +1,10 @@
 // People who fall out of time. First a hand is missing, then an arm, the legs, the coat; the face goes last. No pain, no blood: they don't notice it.
-// gone(person, k): k = 0 whole, .30 the left arm, .66 the legs too, .90 only the shoulders and the face, 1 nobody. Works on every body, with its clothes and what it wears.
+// gone(person, k): k = 0 whole, .30 the left arm, .66 the legs too, .86 only the shoulders, the right arm and the face, 1 nobody. Works on every body, with its clothes and what it wears.
 import * as T from './lib/three.module.min.js'; import { clamp, mix, smooth } from './kit.js';
 const kept = new WeakMap();
 // where a point stands in the row: small numbers go first
 const rows = b => { const at = n => b.bone(n).pos, sL = at('L_UpperArm'), hL = at('L_Hand'), fL = at('L_Finger2'), len = sL.distanceTo(hL) + hL.distanceTo(fL) + .09, sR = at('R_UpperArm'), hR = at('R_Hand'), lenR = sR.distanceTo(hR) + .18, hip = at('Pelvis').y, neck = at('Neck').y, v = new T.Vector3();
-  return (x, y, z, w) => { v.set(x, y, z); const arm = 1 - clamp(v.distanceTo(sL) / len), armR = 1 - clamp(v.distanceTo(sR) / lenR), leg = clamp(y / hip), up = clamp((y - hip) / (neck - hip)), o = { L: mix(.02, .32, arm), R: mix(.70, .82, armR), leg: mix(.36, .64, leg), torso: mix(.62, .90, up), head: mix(.90, .985, clamp((y - neck) / .28)) }; return w.L * o.L + w.R * o.R + w.leg * o.leg + w.torso * o.torso + w.head * o.head; }; };
+  return (x, y, z, w) => { v.set(x, y, z); const arm = 1 - clamp(v.distanceTo(sL) / len), armR = 1 - clamp(v.distanceTo(sR) / lenR), leg = clamp(y / hip), up = clamp((y - hip) / (neck - hip)), o = { L: mix(.02, .32, arm), R: mix(.865, .935, armR), leg: mix(.36, .64, leg), torso: mix(.62, .90, up), head: mix(.90, .985, clamp((y - neck) / .28)) }; return w.L * o.L + w.R * o.R + w.leg * o.leg + w.torso * o.torso + w.head * o.head; }; };
 const kind = n => /^L_(Hand|Finger|Fore|Upper)/.test(n) ? 'L' : /^R_(Hand|Finger|Fore|Upper)/.test(n) ? 'R' : /(Thigh|Calf|Foot|Toe)/.test(n) ? 'leg' : /^(Head|Neck|Face|Jaw|Eye|Lid|Lip|M[A-Z])/.test(n) || !/^(Pelvis|Spine|[LR]_Clav)/.test(n) ? 'head' : 'torso';
 const HEAD = `
 varying float vGn; varying vec3 vGp; uniform float uGn;

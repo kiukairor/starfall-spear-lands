@@ -1,0 +1,7 @@
+// Beaubreuil again, one minute later. The same yard as in the last chapter, but now the ball may fall.
+import last from './last.js'; import { V } from './kit.js'; import { whole } from './gone.js';
+const HZ = 3, LU = V(-14.2, 0, -12.4), CT = V(4.2, 0, -8.6), DOOR = V(23.0, 0, HZ + 1.0);
+export default { ...last, name: 'Thirteen Minutes Past', line: 'Limoges, between the blocks of Beaubreuil. It’s thirteen minutes past four. Nobody has ever been here before.', start: { x: 21.6, z: HZ + 1.0, yaw: -Math.PI / 2 },
+  async make(renderer, scene, Q) { const W = await last.make(renderer, scene, Q); W.lum.userData.power.value = .3; W.robot = (g, c, me) => /door/i.test(g) ? (me.x < 14 ? V(15, 0, -2) : me.z < HZ + .2 && me.x < 19 ? V(18, 0, HZ + 1) : V(DOOR.x, 0, DOOR.z)) : /papi/i.test(g) ? (me.x > 18.6 ? V(18, 0, HZ + 1) : me.x > 14.6 && me.z > -1 ? V(14.4, 0, -2.4) : V(CT.x + 1.6, 0, CT.z + 1.6)) : null; return W; },
+  people(W, c, me) { last.people(W, c, me); const crew = globalThis.__crew; whole(Object.values(crew)); Object.assign(crew.old, { x: 20.2, z: HZ + 2.1, yaw: -Math.PI / 2 }); Object.assign(c.voss, { x: CT.x + 1.2, z: CT.z + .4, yaw: -1.8 }); c.voss.root.visible = true; Object.assign(c.tonton, { x: -5.0, z: CT.z + 1.0, yaw: 1.4 }); c.tonton.root.visible = true; },
+  async begin(W, tools) { tools.snd.chapter('after-story'); const { after } = await import('./after-story.js'); return after(W, tools, { LU, CT, DOOR, HZ }); } };
