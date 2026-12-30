@@ -241,3 +241,15 @@ The author played them by hand and finds them awkward. To be worked through as o
 - **The school, second fighter**: his hammer goes through the hero's body.
 - **In the school nobody is thrown on the floor**: it is like a school of samurai. Whoever has lost stops, lowers his weapon and **bows**, and the winner bows too. (Everywhere else beaten people lie down, as decided before.)
 
+## Helper report: Kabylia, a walk up the mountain (point 14)
+
+**Built:** an optional chapter between two moments of the village. New files: `mountain.js` (the place), `mountain-story.js` (what happens), `mountain-kit.js` (land, limestone, cedars, prints, the wide land down to the sea), `fur.js` (a Barbary macaque and a kid with bones and real fur), `data/mountain-photo.jpg` (made by `tools/make/mountain-photo.js` and `.py`).
+
+- **The way:** in the free part of the village Yanis calls that Director, the smallest goat, is gone again. "Talk to Yanis", then "Not now" or "Go and look for Director". Tracks in the snow; a monkey takes the headphones, with ARIA in them; balance over a fallen cedar; climb a wall; do nothing until the monkey is bored; its cupboard in the rock with an old tin behind a stone; fog, where one shouts and the echo shows where rock is; carry Director up; the fog sinks and shows the land down to the sea; the photograph; the last echo. Then back to the village with everything collected so far (`globalThis.__walk = { have, done }`).
+- **The find:** five friends without faces (hammer, letter, spoon, white clay, something golden) and a sixth on a kitchen chair, in the hero's hoodie, with a line of gold on the headphones. It names nobody. In the case file as `photo`.
+- **What it gives:** the skill `wind` ("Second wind": once in every fight one gets up again, `fight.js`), and Tonton knows the photograph in the last chapter. The chair belongs to Nna Ouardia, and she wants it back.
+- **The avoid-list:** no weapons, no magic friendship: the monkey is wild, a thief, and only bored. The one Kabyle word (tizi) was left out.
+- **Another hero:** no "boy" in the lines. The photograph must be taken again with the other body (one command, see the top of `mountain-photo.js`).
+- **After every change of the mountain** (land, stones, trees) take the photograph again, or it no longer fits when one holds it up. The stones are thrown with a fixed row of random numbers: one stone more or less moves all the next ones.
+- **For tests:** `W.robotAt` starts in the middle: `tracks, hands, voice, log, wall, spring, hole, fog, kid, view, tin, echo`. The fog is one number, `fogTo(metres)` in the story: how high it stands in the valley.
+- **Open:** no voices yet (new speaker `Echo`). Never measured on a real graphics card (about 4 million triangles with shadows, like the village), never played by hand or on a phone. The sun stands over the sea, which is not right for winter there; it was chosen for the light.
