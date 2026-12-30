@@ -21,6 +21,8 @@ export class Person {
       const ang = q * mix(.30, .44, clamp((v - .8) / 1)) + .05, len = a * (1.0 - .004 * (1 - k) - .034 * f + .01 * bk); let side = sd * (Math.abs(sh.x) - .012 - .035 * f), y = sh.y - Math.cos(ang) * len + base, z = .012 + Math.sin(ang) * len;
       if (r > .01) { const up = this.leg * 1.02 + .06 + f * .24 - bk * .02, R = [sd * (Math.abs(sh.x) - .01 - .10 * f), up + base, .13 + q * .22]; side = mix(side, R[0], r); y = mix(y, R[1], r); z = mix(z, R[2], r); }
       const h = this.hands?.[s]; if (h) { const e = h(t, this); side = e[0]; y = e[1] * this.tall / 1.6 + (sit ? base : 0); z = e[2]; S.elbow[s] = null; } put(o, side, z); o.y = y; }
+    // in the air: one knee goes up, the other leg stays behind. low: he crouches
+    if (this.airLegs) { const a = this.airLegs; for (const s of 'LR') { const f = S.feet[s], l = s === 'L'; f.x = this.x + fx * (l ? .26 : -.24) * a - rx * (l ? .10 : -.10); f.z = this.z + fz * (l ? .26 : -.24) * a - rz * (l ? .10 : -.10); f.y = (l ? .36 : .20) * a; f.pitch = (l ? .15 : .95) * a; } S.kneeUp = .3 * a; S.spPitch += .10 * a; } if (this.low) { S.hipY *= .60; S.spPitch += .45; S.headPitch -= .35; S.kneeOut = .45; }
     this.body.pose(S); inHand(this, null);
   }
   // ---- what this person does: walk and run clips, and a list of things to do when standing
