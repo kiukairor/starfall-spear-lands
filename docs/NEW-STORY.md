@@ -753,3 +753,9 @@ What this means for everything built from now on:
 - Things that will need a second version: the hero's voice and the voice of the older hero, the toy hero, the clothes from the shops, the photograph with the sixth person, Papi's "my boy", Awa's and Lina's lines about him.
 - To be decided by the author: does the name stay open (as today), and does the older self keep the same lines?
 
+## The end as it is built now (30 December 2026). It replaces what "Step 11" and "The end" say about the five locks
+
+`last` (Voss gives up his watch, the fifth key; Papi's last hand points at the house) → `cellar` (the door was never locked, the sign "PAS ENCORE"; the porcelain clock that Papi baked for Voss, stopped at 4:12; five friends, five locks, five keys of iron, paper, wood, clay and gold; with each key somebody comes back; Papi forms again out of the dust: "This time you didn't ask."; the lever: 4:13; ARIA: "Four thirteen ... I've never seen it.") → `after` (pigeons, Inès's message, the soup, the goodbye at the blue door, the very last question, and ARIA laughs for the first time) → home → end card.
+
+**Invented while building, still to be confirmed by the author:** Émile, 19, who carried the coal, is the first name on ARIA's list (iron key). On the back of the sign is "MAINTENANT". Six small cups with labels, one for each summer he asked, and an empty seventh saucer. A photograph of the five friends; Voss took it, only his shadow is seen. ARIA was once a part of this machine: "It explains why my first memory is soup."
+
