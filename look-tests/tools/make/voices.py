@@ -3,7 +3,7 @@
    python3 voices.py MODEL_FOLDER [only this name]      MODEL_FOLDER: sherpa-onnx-supertonic-3-tts-int8-2026-05-11 from the sherpa-onnx releases (tts-models)
 Lines are read out of the chapters, so there is no second list. Only new or changed lines are recorded. Result: limoges/data/voice-<chapter>.json (mp3 as text, by id) and voice-index.json
 Then listen, or at least let a recogniser listen: python3 hear.py WHISPER_FOLDER"""
-import base64, re, sys, os, json, subprocess, hashlib, numpy as np
+import base64, re, sys, os, json, subprocess, hashlib, numpy as np, dragon
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); G = os.path.join(HERE, '..', '..', 'limoges'); DATA = os.path.join(G, 'data'); OUT = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'starfall-voices'); M = sys.argv[1]; ONLY = sys.argv[2] if len(sys.argv) > 2 else None
 TMP = os.environ.get('TMPDIR', '/tmp')
@@ -25,7 +25,7 @@ CAST = {
  'Elie': ('6*0.7+9*0.3', .90, -1.0, 'fr', ''), 'Lina': ('2*0.6+0*0.4', 1.12, .3, 'fr', ''),
  'Noon': ('3*0.6+5*0.4', .98, .6, 'en', ''), 'Oda': ('2*0.6+0*0.4', .84, -2.0, 'en', ''), 'Twelve': ('0*0.5+3*0.5', .92, 1.2, 'en', ''),
  'Officer': ('5*0.4+9*0.6', .92, -1.2, 'en', ''), 'Cabbie': ('5*0.5+7*0.5', 1.14, -.8, 'en', ''),
- 'Shiyo': ('1*0.5+0*0.5', 1.12, 2.2, 'en', ''),
+ 'Shiyo': ('9*0.6+7*0.4', 1.10, 1.0, 'en', 'dragon'), 'Shiyo (big)': ('9*0.6+7*0.4', 1.0, 0, 'en', 'dragon'),  # a gruff little dragon, and the same one very big (dragon.py). The author on 30 December 2026: never again the voice of a small child
  'Sir Tock': ('6*0.5+9*0.5', .96, -.6, 'en', 'iron'), 'Ladybird': ('2*0.5+0*0.5', 1.16, 1.4, 'en', ''),
  'F': ('0', 1.08, 0, 'fr', ''), 'M': ('7*0.5+9*0.5', 1.06, 0, 'fr', ''), 'CF': ('0*0.5+2*0.5', 1.06, 0, 'en', ''), 'CM': ('6*0.5+7*0.5', 1.06, -.5, 'en', '') }
 # how it is said, where the words alone are not enough: speed, and a sound before it
@@ -78,6 +78,8 @@ def lines():
         for m in re.finditer(r"of \[((?:'[^']*'(?:, )?)+)\]\.entries\(\)\)", s): L += [('You', un(t)) for t in re.findall(S, m[1])]  # a row of lines, said one after the other
         m = re.search(r"(?:const SAY = |say: )\{ run: \[(.*?)\], bump: \[(.*?)\] \}", s)
         if m: L += [(w, un(t)) for g in (1, 2) for t in re.findall(S, m[g]) for w in (('F', 'M') if f == 'main.js' else ('CF', 'CM'))]
+        big = s.find('snd.deep = 1') if f == 'stage.js' else 0 if f in ('newyork.js', 'skyride.js') else -1  # from here on he is very big: a second recording
+        if big >= 0: L += [('Shiyo (big)', t) for w, t in L[n0:] if w == 'Shiyo' and "'Shiyo', '" + t in s[big:]]
         BY['race' if 'tokyo' in f else f[:-3]] = [key(*x) for x in dict.fromkeys(L[n0:])]
     return list(dict.fromkeys(L))
 def main():
@@ -98,7 +100,7 @@ def main():
         g = sherpa_onnx.GenerationConfig(); g.sid = sid; g.speed = speed; g.num_steps = 16; g.extra = {'lang': lang}; return np.array(eng.generate(text, g).samples, np.float32)
     jobs = []
     for who, t in want:
-        c = CAST[who]; k = key(who, t); sig = hashlib.md5(json.dumps([c, (KREOL.get(t) if c[3] == 'fr' and t in KREOL else SAID.get(t, names(t) if c[3] == 'en' else t)), HOW.get(t), 5]).encode()).hexdigest()[:8]
+        c = CAST[who]; k = key(who, t); sig = hashlib.md5(json.dumps([c, (KREOL.get(t) if c[3] == 'fr' and t in KREOL else SAID.get(t, names(t) if c[3] == 'en' else t)), HOW.get(t), 5] + ([dragon.VERSION] if c[4] == 'dragon' else [])).encode()).hexdigest()[:8]
         if ONLY and who != ONLY or made.get(k) == sig and os.path.exists(f'{OUT}/{k}.mp3'): continue
         v, speed, pitch, lang, fx = c; f = 2 ** (pitch / 12); parts = []; w = f'{TMP}/vo-{k}-{sig}.wav'
         if os.path.exists(w): jobs.append((k, w, f, fx, sig, who, t)); continue
@@ -111,6 +113,8 @@ def main():
         sf.write(w, x, R); jobs.append((k, w, f, fx, sig, who, t))
     def enc(j):
         k, w, f, fx, sig, who, t = j; af = [f'asetrate={int(44100 * f)}', 'aresample=44100', 'highpass=f=70']
+        if fx == 'dragon':
+            x = np.frombuffer(subprocess.check_output(['ffmpeg', '-v', 'error', '-i', w, '-af', ','.join(af), '-ar', '44100', '-ac', '1', '-f', 'f32le', '-']), np.float32); sf.write(w, dragon.voice(x, 'big' in who), 44100); af = ['anull']
         if fx == 'iron': af += ['flanger=delay=3:depth=1:regen=30:speed=.18', 'aecho=.9:.8:19|31:.28|.18', 'highpass=f=120', 'lowpass=f=5200']
         if fx == 'helmet': af += ['highpass=f=170', 'lowpass=f=3400', 'aecho=.9:.7:9|14:.26|.16']
         if fx == 'door': af += ['aecho=.8:.75:90|170|290:.34|.22|.13', 'lowpass=f=6500']
