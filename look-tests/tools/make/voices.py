@@ -32,7 +32,7 @@ CAST = {
 HOW = {'... Papi?': (.84, ''), 'Papi. No. No, no. It’s me!': (1.0, ''), 'I didn’t look. I didn’t even look.': (.88, ''), 'I hurt people.': (.86, ''), 'So I called you. I said that I was in danger.': (.90, ''), 'You came at once. You always come. And at twelve minutes past four it was over.': (.90, ''), 'Nobody had attacked me. Nobody made me do it. It was only too quiet.': (.88, ''), 'Papi. I didn’t look. I should have looked. I’m so sorry.': (.90, ''), 'It was too quiet.': (.86, ''), 'And it was easy. I liked it that it was easy.': (.88, ''), 'I can’t ... I can’t win.': (.88, ''), 'Excuse me. Do you read Japanese?': (.90, ''), 'No. It’s not.': (.80, ''), 'No. Good. I’m glad.': (.86, ''), 'Two hundred clocks?': (.88, ''), 'He’s cold.': (.86, ''), 'Kaz. I’m so sorry.': (.88, ''), 'Grandfather?': (.95, ''), 'Why can’t I hear the clocks?': (.92, ''), '... I’m so sorry.': (.88, '<breath> '), 'You don’t sound glad.': (.95, ''), 'ARIA. It wasn’t him.': (.92, ''), 'Two cups. Both are empty. And both are still a little warm.': (.98, '')}
 NAMES = {'Limoges': 'Leemozh', 'Beaubreuil': 'Bobroy'}  # French names: written so that an English voice says them the French way (measured against the same voice speaking French; the author asked for it)
 names = lambda t: re.sub('|'.join(NAMES), lambda m: NAMES[m[0]], t)
-SAID = {'Please do not say it so close to the d...': 'Please do not say it so close to the door'}  # what is spoken, where it is not what is written
+SAID = {'Please don’t say it so close to the d...': 'Please don’t say it so close to the door'}  # what is spoken, where it is not what is written
 # Réunion Creole: what Elie and Lina say. The subtitle stays in English. Written so that a French voice reads it well; not an official spelling. To be checked by somebody from the island
 KREOL = {
  'Oté! Nobody comes that way! Are you crazy?': 'Oté ! Pèrsone i vien pa par laba ! Ou lé fou, ou koué ?',
@@ -109,7 +109,8 @@ def main():
             if i: parts.append(np.zeros(int(R * (.42 if parts else .15)), np.float32))
             if re.search(r'\w', p): x = tts(first + p.strip(), mixes[v], speed * slow / f, lang); first = ''; loud = np.where(np.abs(x) > .012)[0]; parts.append(x[max(0, loud[0] - 900):loud[-1] + 3600])
         x = np.concatenate(parts); 
-        if t in SAID: x = x[:len(x) - int(R * .30)]; x[-300:] *= np.linspace(1, 0, 300)
+        if t in SAID:  # the last word is cut off in the middle, as if somebody had closed a door on it: one hears "doo", never the letter
+            e = np.convolve(np.abs(x), np.ones(700) / 700, 'same'); a, b = len(x) - int(R * .75), len(x) - int(R * .28); q = a + int(e[a:b].argmin()); x = x[:q + int(R * .185)]; x[-260:] *= np.linspace(1, 0, 260)
         sf.write(w, x, R); jobs.append((k, w, f, fx, sig, who, t))
     def enc(j):
         k, w, f, fx, sig, who, t = j; af = [f'asetrate={int(44100 * f)}', 'aresample=44100', 'highpass=f=70']
