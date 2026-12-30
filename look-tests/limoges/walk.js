@@ -1,6 +1,6 @@
 // How people stand, walk and sit. Numbers go to the body; a foot on the ground stays where it is.
 import { makeBody, still } from './folk.js';
-import { V, clamp, mix, smooth, noise } from './kit.js'; import { M, loadMoves, blank, add, clear } from './moves.js'; export { loadMoves }; import { hold as inHand } from './hands.js';
+import { V, clamp, mix, smooth, noise } from './kit.js'; import { M, loadMoves, blank, add, clear } from './moves.js'; export { loadMoves }; import { sprawl } from './fighter.js'; import { hold as inHand } from './hands.js';
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Person {
   static async make(kind) { const p = new Person(); p.body = await makeBody(kind); p.root = p.body.root; p.S = still(); p.S.hold = { L: 0, R: 0 }; p.S.handOff = { L: V(), R: V() }; const g = p.body.bone; p.leg = g('Pelvis').pos.y; p.tall = g('Head').pos.y; p.sh = { L: g('L_UpperArm').pos.clone(), R: g('R_UpperArm').pos.clone() }; p.arm = g('L_UpperArm').pos.distanceTo(g('L_Forearm').pos) + g('L_Forearm').pos.distanceTo(g('L_Hand').pos); Object.assign(p, { x: 0, z: 0, yaw: 0, v: 0, ph: Math.random() * 6, w: 0, t: Math.random() * 50, look: 0, lookY: 0, nod: 0, mode: 'stand', seed: Math.random() * 90, lean: 0, onStep: null }); return p; }
@@ -28,6 +28,7 @@ export class Person {
   act(name, back = .5) { if (this.now.name === name) return; this.was = this.now; this.now = { c: M.c[name], t: 0, name }; this.fade = 0; this.fk = 1 / back; }
   tick(dt) {
     if (this.fighter) return this.fighter.show(dt);
+    if (this.fallen && this.asleep) { this.t += dt; const S = this.S; S.x = this.x; S.z = this.z; S.yaw = this.yaw; S.hold = { L: 0, R: 0 }; S.elbow = null; sprawl(S, this, this.leg, 1, 99, this.side || 1); this.body.pose(S); return; } // still lies where the fight has left him
     if (!this.mocap || this.hands) return this.hold(dt); this.t += dt; const o = this.o, L = this.body.legL, v = this.v / L, W = M.c[this.walkC], F = M.c[this.fastC], Rn = M.c[this.runC];
     // things to do while standing: when one ends, the next begins, softly
     const n = this.now; if (!this.asleep) n.t += dt; if (this.was) { this.was.t += dt; this.fade += dt * (this.fk || 2); if (this.fade >= 1) this.was = null; } if (!this.was && n.t > n.c.dur - .6) { const l = this.idle, k = l[Math.random() * l.length | 0]; this.was = n; this.now = { c: M.c[k], t: 0 }; this.fade = 0; this.fk = 1.8; }
