@@ -1,0 +1,34 @@
+// Living faces. Every body has small bones for the eyes, the lids, the brows and the lips: here they are used.
+// Blinks, eyes that look at somebody, lids that follow the eyes, lips that shape words, and a few quiet moods.
+import { V, clamp, mix, noise } from './kit.js'; import * as T from './lib/three.module.min.js';
+const Qn = T.Quaternion, X = V(1, 0, 0), Y = V(0, 1, 0), qa = new Qn(), qb = new Qn(), hi = new Qn(), va = V(), vb = V();
+// millimetres and small angles. up: corners of the mouth up. wide: apart. cheek: up. in, out, mid: the brows up. knit: the brows together. lid, low: how far the lids close. part: the lips open a little
+const MOOD = { calm: {}, smile: { up: 4.5, wide: 3.5, cheek: 3, low: .10, out: .6 }, sad: { up: -3.2, in: 4.5, out: -1.4, mid: 2, knit: 1.2, lid: .10 }, angry: { up: -1.6, wide: -1, in: -4, mid: -3, knit: 2.4, out: .8, lid: .10, low: .08 }, fear: { in: 5, out: 3.4, mid: 3, knit: 1, lid: -.14, low: -.04, wide: 1.5, part: .05 }, pain: { in: -2.5, mid: -2.5, knit: 2.6, lid: .42, low: .20, wide: 3, up: -1.5, cheek: 2.5, part: .05 }, tired: { lid: .20, in: 1, up: -1.4 }, ask: { in: 1.6, out: 3, mid: 1.6, lid: -.05 }, hard: { in: -1.8, mid: -1.6, knit: 1.2, lid: .08, low: .06 } };
+const KEYS = ['up', 'wide', 'cheek', 'in', 'out', 'mid', 'knit', 'lid', 'low', 'part'];
+export const newFace = () => ({ m: Object.fromEntries(KEYS.map(k => [k, 0])), jaw: 0, round: 0, beat: 0, off: false, who: null, next: 0, lidT: 1 + Math.random() * 4, blink: 9, lid: 0, ex: 0, ey: 0, sx: 0, sy: 0, st: 0, at: null, seed: Math.random() * 60, t: 0, asleep: 0 });
+// what a line of the story does to the face of the one who says it
+export const tone = s => /^(\(|\[)/.test(s) ? null : /!\s*$/.test(s) ? 'hard' : /\?\s*$/.test(s) ? 'ask' : /\.\.\.|…|sorry|alone|miss(ed)? /i.test(s) ? 'sad' : /thank|good|well done|happy|welcome|laugh|ha ha/i.test(s) ? 'smile' : null;
+const head = p => p.body.B[p.body.ix.Head];
+// once a frame, for everybody: who looks at whom, blinks, mouth, mood
+export function faces(all, dt, eye) {
+  if (!dt) return; const seen = all.filter(p => p.root?.visible && p.body?.face); let talker = null; for (const p of seen) if (p.speak > 0) talker = p;
+  for (const p of seen) { const F = p.body.face, H = head(p); if (p.stone?.k > .55) continue; F.t += dt; const slow = eye && Math.hypot(H.P.x - eye.x, H.P.z - eye.z) > 14; F.off = slow; if (slow) { p.speak > 0 && (p.speak -= dt); continue; } F.jaw = p.mouth(dt); F.asleep = p.asleep || 0;
+    // somebody to look at: the one who speaks, or the nearest one in front. People who speak look away now and then
+    if (!F.next || (F.next -= dt) <= 0 || (talker && talker !== p && F.who !== talker)) { F.next = .7 + Math.random() * 1.6; let b = null, bd = 4.2; if (p.watch !== undefined) b = p.watch; else if (talker && talker !== p && head(talker).P.distanceTo(H.P) < 7) b = talker; else for (const q of seen) { if (q === p) continue; const h = head(q).P, d = h.distanceTo(H.P); if (d > bd) continue; va.subVectors(h, H.P).applyQuaternion(hi.copy(H.D).invert()); if (va.z < d * .45) continue; b = q; bd = d; } if (b && b !== talker && p.watch === undefined && Math.random() < (p.speak > 0 ? .34 : .30)) b = null; F.who = b; }
+    let x = 0, y = 0; hi.copy(H.D).invert(); if (F.who) { const w = F.who.isVector3 ? F.who : vb.copy(head(F.who).P).addScaledVector(Y, .085); va.copy(w).sub(H.P).addScaledVector(Y, -.085).applyQuaternion(hi); x = Math.atan2(va.x, va.z); y = -Math.atan2(va.y, Math.hypot(va.x, va.z)); if (Math.abs(x) > .95) { x = 0; y = 0; } } else { va.set(0, 0, 1).applyQuaternion(H.D); y = Math.asin(clamp(va.y, -1, 1)) * .55; }
+    if ((F.st -= dt) <= 0) { F.st = .35 + Math.random() * (F.who ? 1.5 : 2.6); const a = F.who ? .035 : .20; F.sx = (Math.random() - .5) * 2 * a; F.sy = (Math.random() - .5) * a; if (Math.abs(F.sx) > .13 && Math.random() < .5) F.lidT = 0; }
+    const k = 1 - Math.exp(-dt * 26); F.ex += (clamp(x + F.sx, -.52, .52) - F.ex) * k; F.ey += (clamp(y + F.sy, -.30, .34) - F.ey) * k;
+    if ((F.lidT -= dt) <= 0 && F.blink > .3) { F.blink = 0; F.lidT = Math.random() < .14 ? .32 : 1.8 + Math.random() * 3.8; } F.blink += dt; const b = F.blink; F.lid = b < .07 ? b / .07 : b < .10 ? 1 : b < .24 ? 1 - (b - .10) / .14 : 0;
+    const M = MOOD[p.mood || (p.speak > 0 && p.tone) || 'calm'] || MOOD.calm, km = 1 - Math.exp(-dt * (p.mood === 'pain' || p.mood === 'fear' ? 14 : 5)); for (const q of KEYS) F.m[q] += ((M[q] || 0) - F.m[q]) * km; F.round += (((noise(F.t * 7.3, F.seed) - .5) * 2) * Math.min(1, F.jaw * 9) - F.round) * Math.min(1, dt * 18); F.beat = (F.beat || 0) + ((p.speak > 0 ? Math.max(0, noise(F.t * 1.7, F.seed + 9) - .45) * 3.4 : 0) - (F.beat || 0)) * Math.min(1, dt * 7); }
+}
+// after the pose: the small bones, from the head
+export function put(B, ix, F) {
+  if (F.off) return; const H = B[ix.Head], m = F.m, k = (H.pos.y > 0 ? 1 : 1) / 1000, set = (n, x, y, z, D) => { const b = B[ix[n]]; if (!b) return; b.P.set(b.pos.x - H.pos.x + x * k, b.pos.y - H.pos.y + y * k, b.pos.z - H.pos.z + z * k).applyQuaternion(H.D).add(H.P); b.D.copy(H.D); if (D) b.D.multiply(D); };
+  const jaw = F.jaw + m.part, open = clamp(jaw / .16), J = B[ix.MJaw]; if (J) { set('MJaw', 0, 0, 0, qa.setFromAxisAngle(X, jaw)); for (const n of ['MBottomLip', 'LMouthBottom', 'RMouthBottom']) { const b = B[ix[n]]; if (!b || B[b.p] !== J) { if (b) set(n, 0, -open * 3, 0, qa.setFromAxisAngle(X, jaw * .8)); continue; } b.P.subVectors(b.pos, J.pos); if (n === 'MBottomLip') b.P.z += Math.max(0, -F.round) * .0016 * open; b.P.applyQuaternion(J.D).add(J.P); b.D.copy(J.D); } }
+  set('MUpperLip', 0, open * 1.6 + m.up * .12, Math.max(0, -F.round) * 1.6); const cl = clamp(F.asleep) , lidK = Math.max(F.lid, cl);
+  for (const s of 'LR') { const sd = s === 'L' ? 1 : -1, w = m.wide + F.round * 2.6; set(s + 'MouthCorner', sd * w * 1.5, m.up * 1.6 - open * 2.2, -Math.abs(w) * .5); set(s + 'Cheek', sd * m.cheek * .3, m.cheek * 1.4, m.cheek * .4); set(s + 'InnerEyebrow', -sd * m.knit * 1.3, (m.in + F.beat * 2.2) * 1.3, 0); set(s + 'OuterEyebrow', 0, (m.out + F.beat * 1.8) * 1.3, 0);
+    const e = B[ix[s + 'Eye']]; if (!e) continue; qa.setFromAxisAngle(Y, F.ex + sd * -.02).multiply(qb.setFromAxisAngle(X, F.ey * (1 - cl))); set(s + 'Eye', 0, 0, 0, qa);
+    for (const n of ['EyeBlinkTop', 'EyeBlinkBottom']) { const b = B[ix[s + n]]; if (!b) continue; const top = n === 'EyeBlinkTop', rest = top ? clamp(m.lid + F.ey * .55, -.2, .5) : -m.low + F.ey * .25, a = top ? mix(rest, LID, lidK) : mix(rest, -.30, lidK); qa.setFromAxisAngle(X, a); va.subVectors(b.pos, e.pos).applyQuaternion(qa); va.z += lidK * (top ? .0022 : .0008); set(s + n, (va.x + e.pos.x - b.pos.x) * 1000, (va.y + e.pos.y - b.pos.y) * 1000, (va.z + e.pos.z - b.pos.z) * 1000, qa); } }
+  set('MMiddleEyebrow', 0, (m.mid + F.beat * 1.4) * 1.2, 0);
+}
+export const LID = .66;

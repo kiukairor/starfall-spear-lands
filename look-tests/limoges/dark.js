@@ -3,7 +3,7 @@ import * as T from './lib/three.module.min.js';
 import { makeSite } from './site.js'; import { V, clamp, mix, smooth, noise, canvas, pic } from './kit.js'; import { floor } from './floor.js'; import { brick, paint, rubbish } from './wear.js'; import { drivers } from './drivers.js'; import { umbrella, baton, lay } from './fighter.js';
 import { Dark, colour, stony, still, whole, phones, film, keyLight, hum, holdLow, drop, blow, bout } from './darkkit.js';
 const Z0 = -17, Z1 = 14, HX = 2.75, UMB = V(-2.32, 0, 7.4), RED = V(2.05, 0, -15.2), SUN = V(.35, .55, -.75).normalize();
-export default { name: 'The Dark', line: 'You’ve taken off the headphones. It’s very quiet. This is a street that you know, but not like this.', goal: '', floor: 'stone', echo: .42, area: [-4, 4, -20, 16], expo: 1.55, near: 0, bell: false, quiet: 1, air: { cool: [.055, .065, .11], warm: [.16, .10, .10], dens: .013, rays: [.02, .02, .03] },
+export default { under: ['wet', .16], name: 'The Dark', line: 'You’ve taken off the headphones. It’s very quiet. This is a street that you know, but not like this.', goal: '', floor: 'stone', echo: .42, area: [-4, 4, -20, 16], expo: 1.55, near: 0, bell: false, quiet: 1, air: { cool: [.055, .065, .11], warm: [.16, .10, .10], dens: .013, rays: [.02, .02, .03] },
   start: { x: .3, z: 11.6, yaw: Math.PI }, pitch: .02, goalAt: () => null, goalR: 1, title(t) { return { p: V(1.5 + Math.sin(t * .05) * .3, 1.35, 9.4), q: V(-.7, 2.0, -8), f: 50, ap: .012, focus: 7 }; },
   cast: drivers, free(p) { p.x = clamp(p.x, -HX + .45, HX - .45); p.z = clamp(p.z, Z0 + .6, Z1 - 1.2); }, eye(w) { w.x = clamp(w.x, -HX + .3, HX - .3); w.z = clamp(w.z, Z0, Z1 + .4); },
   async make(renderer, scene, Q) {

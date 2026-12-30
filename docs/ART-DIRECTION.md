@@ -96,6 +96,20 @@ Water also needs light patterns on its bed (caustics): not built. Fine bright ed
 
 **Life in a street**, from two videos of a new open-world game (StP06NrDXP8, Cl4lkmS_iz4): many people in **groups** who do things (talk, carry, wait, sit); things that belong to them on the ground; footprints; wires, poles, bins and signs in every view. Each person reacts in a different way: one is angry, one is afraid, one films with a phone.
 
+## Life and edges (30 December 2026)
+
+From eight more videos the author chose. What was missing most is built, for all places at once:
+
+- **Living faces** (`face.js`): the bodies always had 20 small bones in the face and nobody used them. Now everybody blinks, eyes look at the one who speaks or at the nearest person, lids follow the eyes, lips shape words, brows move. `person.mood`: `smile`, `sad`, `angry`, `fear`, `pain`, `tired`, `ask`, `hard`. Without a mood, the line itself gives a small one (`tone()`: a question lifts the brows, three dots make sad). `person.watch` = a person, a point, or null: whom the eyes follow. Beyond 14 metres faces rest.
+- **Soft edges** (`Build.box` in `kit.js`): every box near the ground has rounded edges of a few millimetres. No extra points, only a few triangles more (New York: 12%). `Build.soft = false` turns it off.
+- **Rubbed edges, dirt at the foot of walls** (`rubbed.js`): written into the light of three.js itself, for everything built from photographs. A place says `wear: [rub, dirt]` (0 to 1) or `wear: 0` when it is new and clean.
+- **Feet that stay** (`lock` in `folk.js`): a foot that carries weight does not move. Too far away, it takes a small step. Measured: walking slid 12 cm a second, now 0. The body leans when it speeds up and brakes.
+- **What feet and wheels throw up** (`underfoot.js`): a place says `under: ['wet' or 'dust', how bright, colour]`.
+
+All of it together costs about 5% more time for a picture (measured in software, not on a real graphics card).
+
+Still open from those videos: more real parts on simple things (hinges, gaps, handles, gutters), scanned plants and rocks near the camera (Poly Haven, CC0; the site must be allowed first), loose ends of cloth that swing, simpler shapes far away for speed. Method that worked: the same camera before and after, side by side, and a look from close.
+
 ## Marks from an independent look (29 December 2026)
 
 A second pair of eyes took its own pictures of 22 levels and gave marks (10 = a big-budget game of today). Before the work of that day:

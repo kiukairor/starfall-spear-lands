@@ -15,15 +15,17 @@ export function relief(c, k = 2) {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let a = (H(x - 1, y) - H(x + 1, y)) * k, b = (H(x, y + 1) - H(x, y - 1)) * k; const l = 1 / Math.hypot(a, b, 1), i = (y * w + x) * 4; o.data[i] = (a * l * .5 + .5) * 255; o.data[i + 1] = (b * l * .5 + .5) * 255; o.data[i + 2] = (l * .5 + .5) * 255; o.data[i + 3] = 255; } g.putImageData(o, 0, 0); });
 }
 export class Build {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.m = new T.Matrix4(); this.nm = new T.Matrix3(); this.col = [1, 1, 1]; }
+  static soft = true; constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.m = new T.Matrix4(); this.nm = new T.Matrix3(); this.col = [1, 1, 1]; }
   at(x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) { this.m.compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1)); this.nm.getNormalMatrix(this.m); return this; }
   color(r, g, b) { this.col = [r, g ?? r, b ?? r]; return this; }
   v(x, y, z, nx, ny, nz, u, w) { const a = V(x, y, z).applyMatrix4(this.m), b = V(nx, ny, nz).applyMatrix3(this.nm).normalize(); this.p.push(a.x, a.y, a.z); this.n.push(b.x, b.y, b.z); this.u.push(u, w); this.c.push(...this.col); return this.p.length / 3 - 1; }
   quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
-  // box, centre at x y z, photograph laid in metres along the longest side
+  // box, centre at x y z, photograph laid in metres along the longest side. Nothing real has a perfectly sharp edge: the six sides stop a few millimetres early, and the same 24 points close the gap, so the light rolls round the edge
   box(w, h, d, x = 0, y = 0, z = 0, s = 1) {
-    const L = [w, h, d], long = L.indexOf(Math.max(w, h, d)), ou = Math.random() * 7, ov = Math.random() * 7;
-    for (let ax = 0; ax < 3; ax++) for (const sg of [-1, 1]) { const a = (ax + 1) % 3, b = (ax + 2) % 3, q = []; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const P = [0, 0, 0], N = [0, 0, 0]; P[ax] = sg * L[ax] / 2; P[a] = i * L[a] / 2; P[b] = j * L[b] / 2; N[ax] = sg; let uu = P[a], vv = P[b]; if (a === long) [uu, vv] = [vv, uu]; q.push(this.v(P[0] + x, P[1] + y, P[2] + z, ...N, uu * s + ou, vv * s + ov)); } sg > 0 ? this.quad(...q) : this.quad(q[3], q[2], q[1], q[0]); }
+    const L = [w, h, d], long = L.indexOf(Math.max(w, h, d)), ou = Math.random() * 7, ov = Math.random() * 7, lo = Math.min(w, h, d), e = this.m.elements, r = Build.soft && lo > .012 && e[13] + e[5] * y - h / 2 < 4.2 ? Math.min(lo * .16, .003 + L[long] * .005, .016) : 0, id = [{}, {}, {}];
+    for (let ax = 0; ax < 3; ax++) for (const sg of [-1, 1]) { const a = (ax + 1) % 3, b = (ax + 2) % 3, q = []; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const P = [0, 0, 0], N = [0, 0, 0]; P[ax] = sg * L[ax] / 2; P[a] = i * (L[a] / 2 - r); P[b] = j * (L[b] / 2 - r); N[ax] = sg; let uu = P[a], vv = P[b]; if (a === long) [uu, vv] = [vv, uu]; q.push(this.v(P[0] + x, P[1] + y, P[2] + z, ...N, uu * s + ou, vv * s + ov)); if (r) { const S = [0, 0, 0]; S[ax] = sg; S[a] = i; S[b] = j; id[ax][S.join()] = q[q.length - 1]; } } sg > 0 ? this.quad(...q) : this.quad(q[3], q[2], q[1], q[0]); }
+    if (r) { for (let ax = 0; ax < 3; ax++) { const a = (ax + 1) % 3, b = (ax + 2) % 3, at = (f, x, y, z) => { const S = [0, 0, 0]; S[ax] = x; S[a] = y; S[b] = z; return id[f][S.join()]; }; for (const i of [-1, 1]) for (const j of [-1, 1]) { const q = [at(a, -1, i, j), at(a, 1, i, j), at(b, 1, i, j), at(b, -1, i, j)]; i * j > 0 ? this.quad(q[3], q[2], q[1], q[0]) : this.quad(...q); } }
+      for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const k = [x, y, z].join(), q = [id[0][k], id[1][k], id[2][k]]; x * y * z > 0 ? this.i.push(q[0], q[1], q[2]) : this.i.push(q[2], q[1], q[0]); } }
     return this;
   }
   // surface from a function f(u,v)->[x,y,z], normals worked out

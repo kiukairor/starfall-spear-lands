@@ -5,7 +5,7 @@ const h1 = 2.31, h2 = 2.145, LV = h1 * 2 + h2, CE = 3.6, face = (p, q) => Math.a
 // height above the floor of this level, and which part of the round one is in
 const where = (x, z) => z > 2 ? ['H', 0] : x > 2 ? (z > -2.2 ? ['E', (2 - z) / 4.2 * h1] : ['e', h1]) : x < -2 ? (z > -2.2 ? ['W', h1 + h2 + (z + 2.2) / 4.2 * h1] : ['w', h1 + h2]) : ['N', h1 + (2 - x) / 4 * h2];
 const WALLS = [[-6.6, 6.6, 8.5, 9.2], [6, 6.6, 1.7, 9], [-6.6, -6, 1.7, 9], [4.2, 6.6, 1.6, 2], [-6.6, -4.2, 1.6, 2], [4.2, 4.8, -5, 2], [-4.8, -4.2, -5, 2], [-5, 5, -5, -4.4], [-2, 2, -2.2, 2]], GATE = { W: [-4.2, -2, 1.5, 1.96], E: [2, 4.2, 1.5, 1.96] };
-export default { name: 'Out of Order', line: 'The tower, ten minutes to midnight. The plane is on the roof. The elevator is not on your side.', goal: '', floor: 'marble', echo: .55, area: [-7, 7, -6, 10], expo: 1.5, near: 2.35, bell: false, quiet: 1, air: { cool: [.10, .13, .21], warm: [.40, .26, .34], dens: .008 },
+export default { wear: 0, name: 'Out of Order', line: 'The tower, ten minutes to midnight. The plane is on the roof. The elevator is not on your side.', goal: '', floor: 'marble', echo: .55, area: [-7, 7, -6, 10], expo: 1.5, near: 2.35, bell: false, quiet: 1, air: { cool: [.10, .13, .21], warm: [.40, .26, .34], dens: .008 },
   start: { x: 0, z: 7.7, yaw: Math.PI }, pitch: .06, goalAt: () => null, goalR: 1, title(t) { return { p: V(-4.6 + Math.sin(t * .05) * .15, 1.3, 7.6), q: V(1.0, 1.35, 2), f: 50, ap: .02, focus: 6 }; },
   cast: drivers, free() { }, eye(w, W) { const [r] = where(w.x, w.z); if (r === 'H') w.y = Math.min(w.y, CE - .3); },
   async make(renderer, scene, Q) {

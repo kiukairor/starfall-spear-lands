@@ -2,7 +2,7 @@
 import * as T from './lib/three.module.min.js';
 import { makeSite, C } from './site.js'; import { V, clamp, mix, noise, pic, canvas } from './kit.js'; import { things } from './things.js'; import { drivable } from './drivable.js';
 const SUN = V(-.62, .40, .68).normalize(), face = (p, q) => Math.atan2(q.x - p.x, q.z - p.z), HZ = 3; // HZ: the house, along the lane
-export default { name: 'Beaubreuil', line: 'Line 10 stops here. Behind the blocks, in the small lane, is the house of your grandparents.', green: 1, floor: 'stone', echo: 0.12, goal: 'The blue door. Papi and Mamie live here. Come in whenever you need a rest.', bell: false, expo: 1.2,
+export default { under: ['wet', .55], name: 'Beaubreuil', line: 'Line 10 stops here. Behind the blocks, in the small lane, is the house of your grandparents.', green: 1, floor: 'stone', echo: 0.12, goal: 'The blue door. Papi and Mamie live here. Come in whenever you need a rest.', bell: false, expo: 1.2,
   start: { x: -2.4, z: 27.6, yaw: 3.02 }, pitch: -.06, goalAt: W => W.goal, goalR: 3.0, from: { home: { x: 21.5, z: HZ + 1.0, yaw: -Math.PI / 2 } },
   title(t) { return { p: V(-4.4 + Math.sin(t * .05) * .8, 1.30, 33.5), q: V(5.2, 5.2, -28), f: 52, ap: .02, focus: 9 }; },
   free(p, W) { p.x = clamp(p.x, -28.6, 33); p.z = clamp(p.z, -40, 38.6); for (const [a, b, r] of W.solid) { const d = Math.hypot(p.x - a, p.z - b), R = r + .26; if (d < R && d > 1e-4) { p.x = a + (p.x - a) / d * R; p.z = b + (p.z - b) / d * R; } } for (const [x0, x1, z0, z1] of W.beds) if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) { const d = [p.x - x0, x1 - p.x, p.z - z0, z1 - p.z], i = d.indexOf(Math.min(...d)); if (i === 0) p.x = x0; else if (i === 1) p.x = x1; else if (i === 2) p.z = z0; else p.z = z1; } },

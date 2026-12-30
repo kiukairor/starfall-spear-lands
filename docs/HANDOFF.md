@@ -56,6 +56,8 @@ For any agent that continues this work without the first conversation. Last upda
 
 ## Lessons
 
+- A number that starts as `undefined` becomes NaN and makes a part of a body disappear: a forehead was missing. After a change to bodies, open every place and check all bones for NaN.
+- `Person.hold()` (hands given by numbers) does not know `base`: something that carries the hero up must set `me.root.position.y`.
 - The author looks at **hands** first. Fingers must close around what they hold.
 - Smoke and steam: thin, pale, never coloured by the brake lights.
 - Milky night pictures came from too much lamp light and haze. Dark walls and more contrast fixed it.
@@ -107,4 +109,6 @@ The three.js skills (lighting, materials, shaders, post-processing, performance)
 3. **Cars that one can drive: built** for Kabylia (3) and Beaubreuil (9), 30 December 2026: `drivable.js`; a place calls `drivable(W, scene, [[kind, x, z, yaw, colour]], { box, crashed })` and nothing else. E gets in and out, a hard crash into a wall or a tree breaks the car for good, cars stop by themselves for people. Test: `node tools/cars-limoges.js village`. Also new: feet find the ground that is drawn (`W.treads`, `tread()` in `solid.js`, `plant()` in `folk.js`), and footsteps are much quieter.
 4. **The world of the AIs: built** (30 December 2026), see `NEW-STORY.md`. **The darkness: built** on the same day, see `NEW-STORY.md`. Only for players with bad choices (`starfall-anger`); all four parts are also in the menu. A place that exists can be built by night: set `Night.on` in `site.js` before its `make()`. `stony(person).k` (0 to 1) turns anybody to stone. To test: `LS='{"starfall-dark":"{\"hits\":[\"driver\",\"papi\"],\"sorry\":1}"}' node walk-limoges.js darkhome` is the morning; `PICK=2,1` gives the answers one after the other.
 5. **Next:** the author plays the darkness; then his wishes below. **Wishes for later:** Brazilian jiu-jitsu (a fight on the ground: position, hold, tap out), and a proper football game (the author doesn't like the small one in Kabylia yet).
-6. The look of La Réunion in general. The author has not played the whole level yet.
+6. **The Bedtime Cup, wishes after playing it** (the author likes how the race feels): at least **3 tracks**, a **wider road** (one should overtake without driving on the slow edge), more opponents, more items, and a **championship**: whoever wins it gets something big for the story, a clue or a key. Fixed: the hero stayed on the floor when his car climbed, so the car looked empty.
+7. **The theatre:** when the scene with the old man and the cups is played again, the iron man walks through the table. That entrance should be different.
+8. The look of La Réunion in general. The author has not played the whole level yet.
