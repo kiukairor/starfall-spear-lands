@@ -196,3 +196,15 @@ He likes the story in general. What is missing: **small adventures and enemies o
 - **Shared files:** `fight.js` (`y0`: height of the ground; `near` and `reach` of a weapon), `fighter.js` (`bare()`: two fists), `drivers.js` (`driver()` makes one man), `dress.js` (`print: 1`: a flower shirt).
 
 **Open:** the lines have no recorded voices yet (three new speakers in `voices.py`: Coconut, Mango, Papaya). Never played by hand, nor on a phone or a real graphics card. How hard the fights and the sixty seconds feel must be judged by somebody who plays.
+
+## Helper report: shops, purse, food (points 18 and 37)
+
+**Built:** `purse.js` (one purse, counted in buttons; coins and names of money for each country), `pocket-money.js` (the buttons in the hand turn into coins), `wardrobe.js` (clothes cut from the body itself, two versions: over the hoodie, and for warm places), `pieces.js` (all pieces, prices, patterns, ARIA's comments; all our own designs), `shop.js` + `shop-kit.js` (one place `shop`, dressed as New York, Tokyo or Dakar, with a real mirror), `shop-help.js` (no money: catch caps, fold shirts in rhythm, dress a dummy), `food.js` (`foodStand()`: hot dog, ramen, fataya, samoussa; one more life in the next fight, `Fed`).
+
+- **To go in:** `if (await wantShop(tools, 'dakar')) return visit(next, 'dakar', 'where he goes afterwards');`. Connected: New York after the toy world (`spend()` in `newyork.js`), Tokyo between the roof and the ship.
+- **A new piece** is one entry in `PIECES`; `slot`, `cold`, `warm`. It works on every body with the same bones: `outfit(person, { top: 'kaftan' }, { warm: 1 })`.
+- A place with clothes of its own says `dress: 0`. When the swim shorts are on (`body.surf`), new trousers, shoes and long shirts disappear by themselves.
+- **Kept in the browser:** `starfall-purse`, `starfall-buttons` (still buttons, not money yet), `starfall-wardrobe`, `starfall-fed`.
+- **Open:** Kabylia has no shop yet; Dakar and La Réunion are built but not connected; the lines have no voices yet.
+
+50. **Shops and food, connected in Senegal**: Khady's fataya stand in `dakar.js` (`ST`, `cook`, `wax`: a dress of wax print painted on the body) and the tailor after the wrestling (`laamb.js`; whoever goes in misses Awa's "Dinner! Run!"). La Réunion has no stand on purpose: Lina says that the whole village has left except Elie. `food.js` still knows the samoussa for later.
