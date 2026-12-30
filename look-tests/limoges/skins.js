@@ -43,6 +43,7 @@ export async function makeSkins(renderer, Q) {
   S.lawn = low(std({ roughness: .95 }), `{ float a=fb(vW.xz*.7), b=vn(vW.xz*38.), c=vn(vW.xz*vec2(90.,70.)); diffuseColor.rgb*=(.45+.75*b*.6+.55*c)*(.65+.7*a); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.13,.05),smoothstep(.60,.80,fb(vW.xz*1.7+9.))*.5); }`, { key: 'lawn' });
   S.copper = low(std({ roughness: .52, metalness: .30 }), `{ float a=fb(vec2(vW.x+vW.z,vW.y*.25)*1.6), b=fb(vec2((vW.x-vW.z)*3.,vW.y*.5)); diffuseColor.rgb*=.70+.55*a; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.11,.075),smoothstep(.58,.80,b)*.55); }`, { key: 'copper' });
   S.burnt = low(std({ roughness: .93 }), `{ float a=fb(vec2(vW.x+vW.z,vW.y)*3.); diffuseColor.rgb*=.45+1.1*a; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.19,.18),smoothstep(.62,.75,fb(vec2(vW.x*2.-vW.z,vW.y*5.)))*.5); }`, { key: 'burnt' });
+  X.brick.wrapS = X.brick.wrapT = T.RepeatWrapping; X.brick.repeat.set(2, 2); // the photo shows 14 rows: one metre of wall. With .5 in the builders it has its real size
   S.brick = pack('brick', 1.0, `diffuseColor.rgb*=mix(.45,1.25,br);`, { r: .9 });
   S.slate = pack('slate', 1.2, `float g1=fb(vW.xz*.5+vW.y*.4); diffuseColor.rgb*=mix(.50,1.45,br)*(.72+.56*g1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.12,.045),smoothstep(.56,.74,fb(vW.xz*1.9+vW.y+3.))*.5);`, { r: .48 });
   // fine plaster: small grains, and the soft waves of the trowel. (Sand made every wall look like a beach)
