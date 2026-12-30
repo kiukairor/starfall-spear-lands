@@ -188,5 +188,6 @@ He likes the story in general. What is missing: **small adventures and enemies o
 - **What it gives:** the skill `wind` ("Second wind": once in every fight one gets up again, `fight.js`), and Tonton knows the photograph in the last chapter. The chair belongs to Nna Ouardia, and she wants it back.
 - **The avoid-list:** no weapons, no magic friendship: the monkey is wild, a thief, and only bored. The one Kabyle word (tizi) was left out.
 - **Another hero:** no "boy" in the lines. The photograph must be taken again with the other body (one command, see the top of `mountain-photo.js`).
+- **After every change of the mountain** (land, stones, trees) take the photograph again, or it no longer fits when one holds it up. The stones are thrown with a fixed row of random numbers: one stone more or less moves all the next ones.
 - **For tests:** `W.robotAt` starts in the middle: `tracks, hands, voice, log, wall, spring, hole, fog, kid, view, tin, echo`. The fog is one number, `fogTo(metres)` in the story: how high it stands in the valley.
 - **Open:** no voices yet (new speaker `Echo`). Never measured on a real graphics card (about 4 million triangles with shadows, like the village), never played by hand or on a phone. The sun stands over the sea, which is not right for winter there; it was chosen for the light.
