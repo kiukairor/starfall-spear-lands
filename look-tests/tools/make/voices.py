@@ -79,7 +79,7 @@ def lines():
         m = re.search(r"(?:const SAY = |say: )\{ run: \[(.*?)\], bump: \[(.*?)\] \}", s)
         if m: L += [(w, un(t)) for g in (1, 2) for t in re.findall(S, m[g]) for w in (('F', 'M') if f == 'main.js' else ('CF', 'CM'))]
         big = s.find('snd.deep = 1') if f == 'stage.js' else 0 if f in ('newyork.js', 'skyride.js') else -1  # from here on he is very big: a second recording
-        if big >= 0: L += [('Shiyo (big)', t) for w, t in L[n0:] if w == 'Shiyo' and "'Shiyo', '" + t in s[big:]]
+        if big >= 0: L += [('Shiyo (big)', t) for w, t in L[n0:] if w == 'Shiyo' and "'Shiyo', '" + t in s[big:s.find("next('newyork')", big) if f == 'stage.js' else None]]
         BY['race' if 'tokyo' in f else f[:-3]] = [key(*x) for x in dict.fromkeys(L[n0:])]
     return list(dict.fromkeys(L))
 def main():
