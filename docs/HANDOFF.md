@@ -178,3 +178,13 @@ He likes the story in general. What is missing: **small adventures and enemies o
 44. **Assist in all races** (the author's exact wish): it goes ahead by itself as if the up arrow were held; ALL left keys go left, ALL right keys go right, Space drifts, Enter throws (Tokyo: boost), the down arrow goes back. **No help with the steering.** On from the beginning, the button at the top switches it off (`localStorage starfall-assist`). `two.as` in `limoges/main.js`, `aid` in `tokyo/main.js`. In the toy world the two-hand keys stay as they are (point 41).
 
 **Next:** 8 the wrestling (point 7), 32 to 34 (La Réunion), 23 the cellar, 29 the music, then and wrestling, 5 Mafate, 14 Kabylia, 15 Lille, 18 clothes, the football match, the AI world, liftoff (3.7 in the review), then 17 over the whole story.
+
+## Helper report: shops, purse, food (points 18 and 37)
+
+**Built:** `purse.js` (one purse, counted in buttons; coins and names of money for each country), `pocket-money.js` (the buttons in the hand turn into coins), `wardrobe.js` (clothes cut from the body itself, two versions: over the hoodie, and for warm places), `pieces.js` (all pieces, prices, patterns, ARIA's comments; all our own designs), `shop.js` + `shop-kit.js` (one place `shop`, dressed as New York, Tokyo or Dakar, with a real mirror), `shop-help.js` (no money: catch caps, fold shirts in rhythm, dress a dummy), `food.js` (`foodStand()`: hot dog, ramen, fataya, samoussa; one more life in the next fight, `Fed`).
+
+- **To go in:** `if (await wantShop(tools, 'dakar')) return visit(next, 'dakar', 'where he goes afterwards');`. Connected: New York after the toy world (`spend()` in `newyork.js`), Tokyo between the roof and the ship.
+- **A new piece** is one entry in `PIECES`; `slot`, `cold`, `warm`. It works on every body with the same bones: `outfit(person, { top: 'kaftan' }, { warm: 1 })`.
+- A place with clothes of its own says `dress: 0`. When the swim shorts are on (`body.surf`), new trousers, shoes and long shirts disappear by themselves.
+- **Kept in the browser:** `starfall-purse`, `starfall-buttons` (still buttons, not money yet), `starfall-wardrobe`, `starfall-fed`.
+- **Open:** Kabylia has no shop yet; Dakar and La Réunion are built but not connected; the lines have no voices yet.
