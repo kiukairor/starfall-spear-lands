@@ -216,3 +216,17 @@ He likes the story in general. What is missing: **small adventures and enemies o
 - **Wrestling, not connected yet** (`laamb.js` belongs to somebody else): `const m = new Track(snd, 'laamb', { on: ['wait', 'calm'] }); m.start();` then `m.layer('fight', 1)`, `m.layer('win', 1)`, `m.layer('excited', W.loud)`, `m.once('ooh')`, `m.once('roar')`, and `m.stop()` when leaving.
 - **Make it again:** `pip install numpy sherpa-onnx pyworld`, then `python3 music.py OUT_FOLDER MODEL_FOLDER [name]` (3 to 8 minutes each), `python3 measure.py OUT_FOLDER [name]`.
 - **Open:** nobody has listened to it yet, it is only measured. The author decides if the rap voices are cool or silly; “no words” is ready in both cases.
+
+## Helper report: Papi's cellar and the new ending
+
+**Built and playable from the menu:** "The last key" (`last`) → "The cellar" (`cellar`) → "4:13" (`after`) → London → end card. Each part can also be opened alone. The five locks in the blue door are gone.
+
+- **`cellar.js`** is the place: a piece of the hall with the door, 21 steps, the workshop (oven, shelves, bench, lamp), the curtain, the big room. **`cellar-kit.js`** has the door with its sign (also used in `home.js`), the machine, the locks, the keys and the lever. **`cellar-story.js`** is the story. **`after.js`** is the yard of `last.js` one minute later, with its story in `after-story.js`.
+- **What the player does:** turns the sign (PAS ENCORE, on the back MAINTENANT), goes down, pulls the cord of the lamp, looks at three things (a cap, six small cups, a photo), pulls the curtain, wipes the dust off, turns five keys, says the names, pulls the lever twice. Everything heavy can be held (Space, E, Enter, touch) or tapped a few times.
+- **People come back as light through the porcelain:** a second small stage is drawn into a picture (`W.stage`), and the dial shows it as a lithophane. Walt and Modou finish the sentence in which they disappeared. Papi is formed out of the dust of the room (`W.gather`).
+- **`gone.js`:** the right arm now goes last, together with the face, so that Papi's last hand can point at the house. Nobody else changes, because the others disappear completely.
+- **The machine throws flowers on the walls** with a lamp that has a slide in it (`W.backL.map`), not with real shadows of the wheels: those were six times as slow.
+- **`main.js`:** `W.tell` is now there in every place, not only in places with cars.
+- The photo `data/friends.jpg` was taken inside our own game.
+- **To record:** all of `cellar-story.js`, most of `after-story.js`, and single lines in `museum.js`, `home.js`, `garage.js`, `glacius.js`, `last-story.js`. `voices.py` knows the two new files and one new person, Émile (19, carried the coal). ARIA laughs for the first time in the whole game: check by ear how the voice says "Ha ha ha ha!".
+- **Open:** never seen on a real graphics card; the sounds were never heard; the cap looks a little like a plate from above.
