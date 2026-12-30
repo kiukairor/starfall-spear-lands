@@ -10,7 +10,7 @@ export class Post {
     this.r = r; this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
     this.mesh = new T.Mesh(g); this.mesh.frustumCulled = false; this.sc = new T.Scene(); this.sc.add(this.mesh);
-    this.q = { ao: true, dof: true, samples: 4 }; this.set = { focus: 4, aperture: 0.5, fade: 0, exposure: 1, flash: 0, sat: 1 };
+    this.q = { ao: true, dof: true, samples: 4 }; this.set = { focus: 4, aperture: 0.5, fade: 0, exposure: 1, flash: 0, sat: 1, pix: 0 };  // pix: how many rows of big square points, 0 for a normal picture
     const M = (f, u, o = {}) => new T.ShaderMaterial({ vertexShader: V, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, ...o }), U = x => ({ value: x });
     this.shared = { tDepth: U(null), iP: U(new T.Matrix4()), near: U(.1), far: U(500) };
     this.ao = M(`varying vec2 v; uniform float proj; uniform vec2 px; ${DEPTH} ${NOISE}
@@ -39,11 +39,12 @@ export class Post {
         gl_FragColor=vec4(col/tot,1.); }`, { ...this.shared, tC: U(null), focus: U(4), ap: U(.5), maxR: U(.012), asp: U(new T.Vector2(1, 1)) });
     this.down = M(`varying vec2 v; uniform sampler2D tC; uniform vec2 px; uniform float first; void main(){ vec3 s=vec3(0.); float w=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec3 c=texture2D(tC,v+vec2(x,y)*px).rgb; float k=(x==0?2.:1.)*(y==0?2.:1.); if(first>.5){ c=min(c,vec3(14.)); float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.75,2.2,l); k/=1.+l*.35; } s+=c*k; w+=k; } gl_FragColor=vec4(s/w,1.); }`, { tC: U(null), px: U(new T.Vector2()), first: U(0) });
     this.up = M(`varying vec2 v; uniform sampler2D tC; uniform vec2 px; void main(){ vec3 s=vec3(0.); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++) s+=texture2D(tC,v+vec2(x,y)*px*1.2).rgb*(x==0?2.:1.)*(y==0?2.:1.); gl_FragColor=vec4(s/16.*.8,1.); }`, { tC: U(null), px: U(new T.Vector2()) }, { blending: T.AdditiveBlending, transparent: true });
-    this.fin = M(`varying vec2 v; uniform sampler2D tC,tB; uniform float t,fade,expo,flash,sat,aspect; ${NOISE}
+    this.fin = M(`varying vec2 v; uniform sampler2D tC,tB; uniform float t,fade,expo,flash,sat,aspect; uniform vec2 cells; uniform vec2 edge; ${DEPTH} ${NOISE}
       vec3 aces(vec3 c){ const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777), B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); c=A*c; vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.4329510)+.238081; return clamp(B*(a/b),0.,1.); }
-      void main(){ vec2 q=v-.5; float r2=dot(q*vec2(aspect,1.),q*vec2(aspect,1.)); vec2 ca=q*r2*.0010; vec3 c=vec3(texture2D(tC,v-ca).r,texture2D(tC,v).g,texture2D(tC,v+ca).b); c+=texture2D(tB,v).rgb*.06; c*=expo;
+      void main(){ vec2 q=v-.5; float r2=dot(q*vec2(aspect,1.),q*vec2(aspect,1.)); vec2 ca=q*r2*.0010; vec3 c=vec3(texture2D(tC,v-ca).r,texture2D(tC,v).g,texture2D(tC,v+ca).b); if(cells.y>0.){ vec2 o=(floor(v*cells)+.5)/cells; c=vec3(0.); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++) c+=min(texture2D(tC,o+vec2(x,y)/cells*.30).rgb,vec3(6.)); c/=9.; float z=lin(texture2D(tDepth,o).x), n=min(min(lin(texture2D(tDepth,o+vec2(1.,0.)/cells).x),lin(texture2D(tDepth,o-vec2(1.,0.)/cells).x)),min(lin(texture2D(tDepth,o+vec2(0.,1.)/cells).x),lin(texture2D(tDepth,o-vec2(0.,1.)/cells).x))); float e=smoothstep(1.15,1.30,z-n)*(1.-smoothstep(edge.y,edge.y*1.5,abs(n-edge.x))); c=mix(c,vec3(.020,.012,.035),e*.95); }
+        c+=texture2D(tB,v).rgb*.06; c*=expo;
         c=aces(c*1.12); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat*1.06); c+=vec3(-.010,.002,.016)*(1.-smoothstep(0.,.4,l)); c=mix(c,c*c*(3.-2.*c),.22); c*=1.-r2*.30; c=mix(c,vec3(1.,.93,.82),flash);
-        c=pow(max(c,0.),vec3(1./2.2)); c+=(ign(gl_FragCoord.xy+fract(t*7.13)*61.)-.5)*.022; gl_FragColor=vec4(c*(1.-fade),1.); }`, { tC: U(null), tB: U(null), t: U(0), fade: U(0), expo: U(1), flash: U(0), sat: U(1), aspect: U(1) });
+        c=pow(max(c,0.),vec3(1./2.2)); if(cells.y>0.){ vec2 k=mod(floor(v*cells),4.); float b=mod(k.x*2.+k.y*3.+floor(k.y*.5)*k.x,4.)/4.-.375; c=floor(c*22.+.5+b*.55)/22.; gl_FragColor=vec4(clamp(c,0.,1.)*(1.-fade),1.); return; } c+=(ign(gl_FragCoord.xy+fract(t*7.13)*61.)-.5)*.022; gl_FragColor=vec4(c*(1.-fade),1.); }`, { tC: U(null), tB: U(null), t: U(0), fade: U(0), expo: U(1), flash: U(0), sat: U(1), aspect: U(1), cells: U(new T.Vector2()), edge: U(new T.Vector2(1, 2)), ...this.shared });
   }
   size(w, h) {
     for (const k of ['main', 'aoT', 'rayT', 'A', 'B']) this[k] && this[k].dispose(); (this.mips || []).forEach(m => m.dispose()); if (this.main) this.main.depthTexture.dispose();
@@ -61,6 +62,6 @@ export class Post {
     let src = this.A; if (this.q.dof && S.aperture > .01) { const d = this.dof.uniforms; d.tC.value = src.texture; d.focus.value = S.focus; d.ap.value = S.aperture; d.asp.value.set(h / w, 1); this.pass(this.dof, this.B); src = this.B; }
     let prev = src.texture, pw = w, ph = h; this.mips.forEach((m, i) => { const d = this.down.uniforms; d.tC.value = prev; d.px.value.set(1 / pw, 1 / ph); d.first.value = i ? 0 : 1; this.pass(this.down, m); prev = m.texture; pw = m.width; ph = m.height; });
     for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]; this.up.uniforms.tC.value = m.texture; this.up.uniforms.px.value.set(1 / m.width, 1 / m.height); this.pass(this.up, this.mips[i - 1]); }
-    const F = this.fin.uniforms; F.tC.value = src.texture; F.tB.value = this.mips[0].texture; F.t.value = t; F.fade.value = S.fade; F.expo.value = S.exposure; F.flash.value = S.flash; F.sat.value = S.sat; F.aspect.value = w / h; this.pass(this.fin, null); r.autoClear = ac;
+    const F = this.fin.uniforms; F.tC.value = src.texture; F.tB.value = this.mips[0].texture; F.t.value = t; F.fade.value = S.fade; F.expo.value = S.exposure; F.flash.value = S.flash; F.sat.value = S.sat; F.aspect.value = w / h; if (S.pix) { const n = Math.max(1, Math.round(h / S.pix)); F.cells.value.set(w / n, h / n); F.edge.value.set(S.focus, 2.2); } else F.cells.value.set(0, 0); this.pass(this.fin, null); r.autoClear = ac;
   }
 }

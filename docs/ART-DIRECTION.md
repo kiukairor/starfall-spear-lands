@@ -146,3 +146,5 @@ Then New York and Georgia were built again with `wear.js` (creek, printing room,
 | **Warm places:** La Réunion, Dakar | **A black shirt with the number 10 on the back, and a hat.** The headphones hang around his neck |
 
 In the code: a place with `warm: 1` gives him these clothes (body `data/hot.json`, hat and headphones in `folk.js`). Kabylia is in winter, so he wears the hoodie there. His face and voice stay the same everywhere.
+
+Only in the toy world he is not himself: there he is a small toy with a big head (`toy-hero.js`), in the picture of an old game with real light (the author, 30 December 2026: "we need to fake the character design as well, so that it fits better").
