@@ -230,3 +230,17 @@ He likes the story in general. What is missing: **small adventures and enemies o
 - The photo `data/friends.jpg` was taken inside our own game.
 - **To record:** all of `cellar-story.js`, most of `after-story.js`, and single lines in `museum.js`, `home.js`, `garage.js`, `glacius.js`, `last-story.js`. `voices.py` knows the two new files and one new person, Émile (19, carried the coal). ARIA laughs for the first time in the whole game: check by ear how the voice says "Ha ha ha ha!".
 - **Open:** never seen on a real graphics card; the sounds were never heard; the cap looks a little like a plate from above.
+
+## Helper report: Lille and Roubaix (points 15 and 21)
+
+**Built and playable from the menu:** “Lille and Roubaix” (`lille`) and “The mill” (`mill`), between Kabylia and the take-off. Whoever is sent to `liftoff` from anywhere but the mill goes to `lille` first (one condition in `go()` in `main.js`), so `village-story.js` did not have to change.
+
+- **`lille.js`**: a street along a canal in the rain: brick houses, barges, a green footbridge, a friterie, the mill, the belfry in the haze. He carries the cheese; people step back from it (`think` in `people`). The rain stops during the story (`W.sky(0..1)`, `W.to = 1`).
+- **`mill.js`**: the hall: the loom (`W.loom.weave(row)`), a robot made of a crate (`W.bob`), a wall of thread, a board with the three ideas (`W.ideas(n)`), and the canal outside the gate where the ship flies.
+- **`lille-kit.js`**: `terraced`, `mill`, `chimney`, `belfry`, `canal`, `barge`, `footbridge`, `rain`, `cheese` (steam and three flies of its own), and the people `north()`. An old face and white hair without a new body: `aged(p)`.
+- **`cards.js`**: programming with big cards. `weave`, `cart`, `ship` are plain rules without pictures (they say what happens for every possible answer). `deck()` is the row of cards on the screen: arrows and Space, numbers, two hands, mouse, touch, controller. It can be used for other places.
+- **`lille-story.js`**: all lines. One cannot lose: after each mistake the right cards stay, and the help gets clearer.
+- **Used later:** the flag `starfall-cards` (browser storage) changes the first lines of `liftoff.js`: he puts his own cards in.
+- **For testing:** `W.robotGo` solves all three. `W.trial = [chain, ...]` gives other answers first.
+
+**Open:** no recorded voices yet (new in `voices.py`: Sonia, Nour, Didier, Neighbour; French names: Roubaix, Lille, Maroilles, wassingue, to be checked by ear). Never seen on a real graphics card or a phone, never heard. The gag of the Maroilles exists only here (a man from Paris, then Sonia turns it round); the other countries are still to be written.
