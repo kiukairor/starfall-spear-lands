@@ -178,3 +178,14 @@ He likes the story in general. What is missing: **small adventures and enemies o
 44. **Assist in all races** (the author's exact wish): it goes ahead by itself as if the up arrow were held; ALL left keys go left, ALL right keys go right, Space drifts, Enter throws (Tokyo: boost), the down arrow goes back. **No help with the steering.** On from the beginning, the button at the top switches it off (`localStorage starfall-assist`). `two.as` in `limoges/main.js`, `aid` in `tokyo/main.js`. In the toy world the two-hand keys stay as they are (point 41).
 
 **Next:** 8 the wrestling (point 7), 32 to 34 (La Réunion), 23 the cellar, 29 the music, then and wrestling, 5 Mafate, 14 Kabylia, 15 Lille, 18 clothes, the football match, the AI world, liftoff (3.7 in the review), then 17 over the whole story.
+
+## Helper report: La Réunion (points 32, 33, 34)
+
+**Built** (chapter `reunion.js`; new files `pocket-dragon.js` and `searchers.js`):
+
+- **The pocket** (`pocket-dragon.js`): he sits in the black sand, wet, takes Shiyo out of a small pocket on his shirt, and Shiyo sleeps in his open hand, snores and blows a spark. `shiyo.sleep = 1` is the sleeping pose (`shiyo.js`; then x, y, z is the place under the middle of him).
+- **One may lose** (`lose(why)` in `reunion.js`): dry clothes and a step into the lava (`dry`), a jump that is too short (`miss`), a stone that sinks (`sink`), clothes that get dry on the way (`out`), a lost fight (`fight`). He stumbles, orange and white light, steam, black, one line of ARIA, and he stands on the beach again. `again()` sets everything back; nothing in the main flow waits for a line while one can lose. **Keep it so:** `say()` throws the old line away, and whoever waits for it waits for ever. Testing mode: one cannot lose, clothes dry slower.
+- **Voss's people** (`searchers.js`): two on the beach, two at a camp on the road to the west (the place is 10 metres longer there). Closed helmets and flower shirts, "undercover". They look ahead about 7 metres; one can walk round them, throw a stone to send them away, or fight: fists, driftwood, stones, the beach umbrella. Beaten once, they are back after he has lost; beaten twice, they stay down. In the box at the camp lies a wet towel: clothes dry slower. They never cross the lava.
+- **Shared files:** `fight.js` (`y0`: height of the ground; `near` and `reach` of a weapon), `fighter.js` (`bare()`: two fists), `drivers.js` (`driver()` makes one man), `dress.js` (`print: 1`: a flower shirt).
+
+**Open:** the lines have no recorded voices yet (three new speakers in `voices.py`: Coconut, Mango, Papaya). Never played by hand, nor on a phone or a real graphics card. How hard the fights and the sixty seconds feel must be judged by somebody who plays.
