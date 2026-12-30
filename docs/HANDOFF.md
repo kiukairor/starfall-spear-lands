@@ -208,3 +208,11 @@ He likes the story in general. What is missing: **small adventures and enemies o
 - **Open:** Kabylia has no shop yet; Dakar and La Réunion are built but not connected; the lines have no voices yet.
 
 50. **Shops and food, connected in Senegal**: Khady's fataya stand in `dakar.js` (`ST`, `cook`, `wax`: a dress of wax print painted on the body) and the tailor after the wrestling (`laamb.js`; whoever goes in misses Awa's "Dinner! Run!"). La Réunion has no stand on purpose: Lina says that the whole village has left except Elie. `food.js` still knows the samoussa for later.
+
+## Helper report: music
+
+- **Built:** `tools/make/music.py` (studio: drums, strings, horns, sabar-like drums, crowd, mix, master), `rap.py` (the rapper: speech model, then every syllable is moved onto the beat), `measure.py` (loudness, octaves, loop seam, timing, key, picture). Result: `limoges/data/music-tokyo.json` (layers `beat`, `voice`), `music-newyork.json` (`beat`, `voice`), `music-sewer.json` (`base`, `last`), `music-laamb.json` (drums `wait`, `fight`, `win`, to be added on top of each other; crowd loops `calm`, `excited`; single sounds `ooh`, `roar`).
+- **In the game:** `limoges/music.js`. `Track` (load, `start`, `stop`, `layer(name, level, seconds)`, `once(name)`, `duck`, `far`, `sink`), `Tape` (the same handles as `Band`), `shop` (music out of a door), `Music` (setting on / no words / off, kept in `starfall-music`; button in the Tokyo race and on the pause page). Tokyo: the first bar is as long as the countdown (2.4 s), the beat drops on Go. New York: comes out of the record shop. Sewer: `Tape` instead of `Band`, the last round adds a layer.
+- **Wrestling, not connected yet** (`laamb.js` belongs to somebody else): `const m = new Track(snd, 'laamb', { on: ['wait', 'calm'] }); m.start();` then `m.layer('fight', 1)`, `m.layer('win', 1)`, `m.layer('excited', W.loud)`, `m.once('ooh')`, `m.once('roar')`, and `m.stop()` when leaving.
+- **Make it again:** `pip install numpy sherpa-onnx pyworld`, then `python3 music.py OUT_FOLDER MODEL_FOLDER [name]` (3 to 8 minutes each), `python3 measure.py OUT_FOLDER [name]`.
+- **Open:** nobody has listened to it yet, it is only measured. The author decides if the rap voices are cool or silly; “no words” is ready in both cases.
