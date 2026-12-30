@@ -25,11 +25,24 @@ export class Person {
     if (this.airLegs) { const a = this.airLegs; for (const s of 'LR') { const f = S.feet[s], l = s === 'L'; f.x = this.x + fx * (l ? .26 : -.24) * a - rx * (l ? .10 : -.10); f.z = this.z + fz * (l ? .26 : -.24) * a - rz * (l ? .10 : -.10); f.y = (l ? .36 : .20) * a; f.pitch = (l ? .15 : .95) * a; } S.kneeUp = .3 * a; S.spPitch += .10 * a; } if (this.low) { S.hipY *= .60; S.spPitch += .45; S.headPitch -= .35; S.kneeOut = .45; }
     this.body.pose(S); inHand(this, null);
   }
+  // on a surfboard. The board points to +z of the root, he stands across it, left foot in front. q: { low 0..1, turn -1..1 (right is up the wave), wob 0..1, prone 0..1, stroke, side, air 0..1, touch 0..1 }
+  surfing(dt) {
+    this.t += dt; const q = this.surf, S = this.S, t = this.t, low = clamp(q.low || 0), tr = clamp(q.turn || 0, -1.2, 1.2), wob = q.wob || 0, air = q.air || 0, n = (a, b) => noise(t * a, this.seed + b) - .5, W = (f, p) => Math.sin(t * f + p) * wob; S.x = 0; S.z = 0; S.hold = { L: 0, R: 0 };
+    const put = (o, sx, y, sz) => { o.x = sx; o.y = y; o.z = sz; }; const pr = q.prone || 0; if (pr > .5) { // on his belly: the body stands upright here, and the root lays it down on the board
+      S.yaw = 0; S.hipY = this.leg * .985; S.hipX = 0; S.hipZ = 0; S.hipYaw = .05 * Math.sin(q.stroke); S.hipPitch = -.06; S.hipRoll = .05 * Math.sin(q.stroke); S.spYaw = .16 * Math.sin(q.stroke); S.spPitch = -.24; S.spRoll = 0; S.headYaw = 0; S.headPitch = -.78; S.headRoll = 0; S.kneeOut = .06; S.kneeUp = 0; for (const s of 'LR') { const sd = s === 'L' ? 1 : -1, f = S.feet[s]; f.x = sd * .085; f.y = .02; f.z = -.03 + .035 * Math.sin(t * 6 + sd); f.pitch = .75; f.yaw = sd * .06; const a = q.stroke + (sd > 0 ? 0 : Math.PI), c = Math.cos(a), k = Math.sin(a); put(S.handOff[s], sd * (.24 + .10 * Math.max(0, -k)), this.leg * .98 + .44 + .50 * c, .16 + .30 * k + .06); } S.elbow = { L: [.8, .2, -.5], R: [.8, .2, -.5] }; S.wrist = .1; S.fist = .06; this.body.pose(S); return; }
+    S.yaw = -Math.PI / 2; const c = .5 + .5 * Math.sin(t * 2.1), hip = mix(.835, .60, low) - .015 * c + .02 * W(9, 1) + .10 * air; S.hipY = this.leg * hip; S.hipX = -.03 + .05 * W(4.1, 0); S.hipZ = -.10 - .10 * low - .10 * tr; S.hipYaw = .30 + .25 * Math.max(0, -tr) - .12 * Math.max(0, tr); S.hipPitch = .20 + .16 * low; S.hipRoll = -.05 + .10 * W(5.3, 2);
+    S.spYaw = .42 - .50 * tr; S.spPitch = .20 + .26 * low - .06 * tr + .05 * n(.9, 3); S.spRoll = -.08 + .16 * W(4.6, 1) + .08 * tr; S.headYaw = 1.02 - .38 * Math.max(0, tr) + .10 * n(.5, 9); S.headPitch = -.02 - .10 * low + (q.lookY || 0); S.headRoll = .06 * W(5, 3); S.kneeOut = .16; S.kneeUp = .12 * air;
+    const F = S.feet, up = air * .16; F.L.x = -.02; F.L.z = .36; F.L.yaw = S.yaw + .62; F.R.x = .03; F.R.z = -.37; F.R.yaw = S.yaw - .10; for (const s of 'LR') { F[s].y = .0 + up * (s === 'L' ? 1.1 : .9); F[s].pitch = s === 'R' ? .10 + .16 * low : 0; }
+    // arms low and loose. The front hand points where he goes, the other one keeps the balance. local: -x is the wave, +z ahead
+    const hy = S.hipY, b = .035 * Math.sin(t * 2.6), fl = W(7.3, 0) * .22, fr = W(6.1, 2) * .22, th = q.touch || 0;
+    put(S.handOff.L, mix(-.30, -.42, Math.max(0, tr)) + .10 * Math.max(0, -tr), hy + .235 + b + .10 * Math.max(0, tr) - .10 * Math.max(0, -tr) + fl + .30 * air, .52 - .05 * low - .07 * Math.max(0, tr)); put(S.handOff.R, mix(-.18, .02, Math.max(0, tr)) - .22 * Math.max(0, -tr), hy + .285 - b + .13 * Math.max(0, -tr) + fr + .34 * air, -.47 + .04 * low);
+    if (th > 0) { const o = S.handOff.R; o.x = mix(o.x, -.66, th); o.y = mix(o.y, hy + .06, th); o.z = mix(o.z, -.24, th); } S.elbow = { L: [.55, -.75, -.35], R: [.70, -.45, -.65] }; S.wrist = .12; S.fist = .20; this.body.pose(S);
+  }
   // ---- what this person does: walk and run clips, and a list of things to do when standing
   acts(o) { Object.assign(this, { walkC: o.walk || 'm_walk_neutral_01', fastC: o.fast || o.walk || 'm_walk_neutral_03', runC: o.run || 'm_run_neutral_02', idle: o.idle || ['m_idle_neutral_01'], mocap: true }); this.o = blank(); this.gait = Math.random(); this.now = { c: M.c[this.idle[0]], t: Math.random() * 6 }; this.was = null; this.fade = 1; this.gw = 0; this.rw = 0; this.fear = 0; this.see = 0; this.bank = 0; return this; }
   act(name, back = .5) { if (this.now.name === name) return; this.was = this.now; this.now = { c: M.c[name], t: 0, name }; this.fade = 0; this.fk = 1 / back; }
   tick(dt) {
-    if (this.fighter) return this.fighter.show(dt);
+    if (this.fighter) return this.fighter.show(dt); if (this.surf) return this.surfing(dt);
     if (this.fallen && this.asleep) { this.t += dt; const S = this.S; S.x = this.x; S.z = this.z; S.yaw = this.yaw; S.hold = { L: 0, R: 0 }; S.elbow = null; sprawl(S, this, this.leg, 1, 99, this.side || 1); this.body.pose(S); return; } // still lies where the fight has left him
     if (!this.mocap || this.hands) return this.hold(dt); this.t += dt; const o = this.o, L = this.body.legL, v = this.v / L, W = M.c[this.walkC], F = M.c[this.fastC], Rn = M.c[this.runC];
     // things to do while standing: when one ends, the next begins, softly
