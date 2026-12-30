@@ -70,7 +70,7 @@ def lines():
         for who, t in re.findall(r"\['(" + '|'.join(re.escape(k) for k in CAST if len(k) > 2) + r")', " + S, s): re.search(r'\w', un(t)) and L.append((who, un(t)))
         for m in re.finditer(r"\['(" + '|'.join(re.escape(k) for k in CAST if len(k) > 2) + r")', [^'\[\]]+\? " + S + r" : (?:[^'\[\]]+\? " + S + r" : )?" + S + r"\]?", s): L += [(m[1], un(t)) for t in m.groups()[1:] if t and re.search(r'\w', un(t))]  # one of two or three, as it happened
         L += [(w, un(t)) for w, t in re.findall(r"(?:say\(|, )'(You|ARIA|Kaz)', " + S, s)] + [('ARIA', un(x)) for m in re.findall(r"'ARIA', touch \? " + S + ' : ' + S, s) for x in m] if 'tokyo' in f else []
-        for who, t in re.findall(r"'(Potter|Painter|Old man|Papi): ((?:[^'\\]|\\.)*)'", s): L.append((who, un(t)))
+        for who, t in re.findall(r"'(Potter|Painter|Old man|Papi|You): ((?:[^'\\]|\\.)*)'", s): L.append((who, un(t)))
         for m in re.finditer(r"\[" + S + r", \[[^\]]*\], \d, " + S + r", (?:" + S + r"|null)\]", s):
             L += [('Door', un(m[1])), ('Door', un(m[2]))]; m[3] and L.append(('ARIA', un(m[3])))
         for m in re.finditer(r"back\(\[(.*?)\]\[Math", s): L += [('Mei', un(t)) for t in re.findall(S, m[1])]
@@ -80,6 +80,7 @@ def lines():
         if m: L += [(w, un(t)) for g in (1, 2) for t in re.findall(S, m[g]) for w in (('F', 'M') if f == 'main.js' else ('CF', 'CM'))]
         big = s.find('snd.deep = 1') if f == 'stage.js' else 0 if f in ('newyork.js', 'skyride.js') else -1  # from here on he is very big: a second recording
         if big >= 0: L += [('Shiyo (big)', t) for w, t in L[n0:] if w == 'Shiyo' and "'Shiyo', '" + t in s[big:s.find("next('newyork')", big) if f == 'stage.js' else None]]
+        if f == 'main.js': L += [(w, 'Pardon. Tu as raison.') for w in 'FM'] + [(w, 'Sorry. You’re right.') for w in ('CF', 'CM')]
         BY['race' if 'tokyo' in f else f[:-3]] = [key(*x) for x in dict.fromkeys(L[n0:])]
     return list(dict.fromkeys(L))
 def main():

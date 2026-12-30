@@ -723,3 +723,20 @@ The clocks (Limoges), the empty armour (China, Japan), "Then who did I teach?" (
 - The Cherokee, Kabyle and Senegalese parts should be read by somebody who knows these cultures.
 - The adventure was real. Decided. The cup is the proof.
 - Old saved games: the story changes too much. A new game is the honest choice.
+
+## Parked: ten races and more lands for Shiyo (the author, 30 December 2026)
+
+The toy world helps the story, but one should be able to come back and play on. About ten races in the end, each tied to a place one has already seen, each with its own things to throw:
+
+| Race | Where | What is special | What one throws |
+|---|---|---|---|
+| 1 to 3 | Bedroom, kitchen, bathroom | **Built** | Key, marbles, soap, umbrella ... |
+| 4 | The sewer under New York | **Built.** Walls one can drive on, slime, rats, an alligator | Slime, tin rat, flies, bin lid ... |
+| 5 | A workshop of clocks | Wheels that turn under the road, a pendulum | Springs, oil, a hand of a clock |
+| 6 | The porcelain oven, Limoges | Fragile shelves that break after each round | Glaze, gold dust, straw |
+| 7 | A table in Kabylia after lunch | Oil that slides, a wind from the mountain | Olives, a fig, couscous |
+| 8 | A beach in Dakar at night | Sand, waves that wash the road away | A flip-flop, a crab, a ball |
+| 9 | Lava and rain, La Réunion | The road gets shorter each round | Vanilla, a chilli, a cloud |
+| 10 | The toy shop of the little professor | He turns time back once in each round | Everything |
+
+New lands for Shiyo open the same way: one for each side quest that is finished.
