@@ -107,6 +107,30 @@ The road begins with porcelain and comes back to it.
 > **ARIA:** Good. Then it is working. Now, what did I tell you to do first?
 > **You:** ... Did you tell me something?
 
+*Scene 3 as it is built (31 December 2026): a proposal, built, the author has not seen it.* It comes after Papi's hand ("But hurry.") and before "Go to the white door", so the forgetting joke stays where it was and is told once.
+
+- The last window before the white door breaks. The glass stops in the air: time stands still for it, too. Under the window a machine of Voss gets up: black armour, a closed helmet, two red lights, bare fists. It does not look at anybody. It walks to the cup, slowly.
+- The hero takes the brass post of the rope barrier with both hands. The red rope falls. The heavy foot of the post is the head of his hammer.
+- Three blows. The machine never hits a child first. If he waits after his first blow, it hits back once, and his hands stop the blow by themselves.
+- It falls apart: empty pieces, nobody inside. In the breast plate is a small brass plate: **VOSS, LIMOGES**. Nobody says the name. It is the first time the player reads it on a thing (the first time at all is the little sign in the room).
+- Nobody can lose, and nobody is stuck: ARIA names the post after a few seconds; then his hands take it by themselves; then they strike by themselves.
+
+> **You:** What was THAT?
+> **ARIA:** A machine. It wants the cup. It can't have it.
+> **ARIA:** Find something long and heavy. Quickly.
+> *(only if he waits)* **ARIA:** The brass post. By the rope. Take it.
+> *(only if his hands take it)* **You:** Hey! I'm not doing that! My hands are!
+> *(only if the machine hits back)* **You:** Whoa! I didn't do that!
+> *(only if he does not strike)* **ARIA:** Now hit it. Don't think.
+> **ARIA:** Where did you learn that?
+> **You:** I didn't! My hands did it.
+> **ARIA:** Good. Then they still know.
+> **ARIA:** Go to the white door. And don't forget what I just told you.
+> **You:** ... What did you just tell me?
+> **ARIA:** Wonderful. It's working. Door. White. Go.
+
+The last three lines are the old ones. **A seam for the author:** in China the hero still says "It's ... empty. There's nobody in there!" and asks who Voss is, as if he had not seen the pieces in the museum. Either he has forgotten (ARIA: "Wonderful. It's working."), or two lines in China should change.
+
 **Scene 4. The quiz.** A locked door with five questions. A wrong answer gives a hint. You cannot lose.
 
 | | Question | Answer |
