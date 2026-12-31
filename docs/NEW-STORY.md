@@ -72,7 +72,7 @@ The author's rule: between two places there is always one simple thing that exis
 | Georgia, 1829 | Paper: you hold the page you printed in front of your face, and lower it in another street | New York |
 | New York | **The little game console:** a drain opens on its screen, and in the street | The toy world |
 | The toy world | A shell from the toy box; the big Shiyo can smell where it comes from, and flies there | La Réunion |
-| La Réunion | **A glass of bissap** | Senegal |
+| La Réunion | **A glass of bissap, with faham from Mafate** (without faham it carries nobody) | Senegal |
 | Senegal | The lid of a couscous pot | Kabylia |
 | Kabylia | **The Lumen, opened:** a silver jewel closes the contact | The other planet |
 | The other planet | White clay: the ground is kaolin, the earth that porcelain is made of | Limoges |
@@ -772,3 +772,6 @@ What this means for everything built from now on:
 
 **Invented while building, still to be confirmed by the author:** Émile, 19, who carried the coal, is the first name on ARIA's list (iron key). On the back of the sign is "MAINTENANT". Six small cups with labels, one for each summer he asked, and an empty seventh saucer. A photograph of the five friends; Voss took it, only his shadow is seen. ARIA was once a part of this machine: "It explains why my first memory is soup."
 
+**31 December, the author, on Shiyo and La Réunion:** Shiyo belongs to La Réunion. His wings are leaves of a tree of the island, and so he could find the way there. The shell from the theatre is an eggshell. In Mafate it is put where it belongs, and a new Shiyo begins to grow in it. In the same place grows the faham. The old Gramoun says that the bissap gets way better with it; without it the hero drinks and is stuck on the island. *Open:* when does somebody knock at Elie's door? (A good last picture for the very end.)
+
+**31 December, the author, a joke:** his child had heard "hit the road" in La Réunion (the line was "ate the road"). Now ARIA hears it, too, starts an old song, snaps her fingers and waits. He asks who Jack is. "Okay. Forget about it." Only the title and a few words of the song are spoken, nothing is sung.

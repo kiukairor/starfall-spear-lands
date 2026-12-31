@@ -343,3 +343,20 @@ The author found the street poor: good houses, nobody in it. It is now **the big
 
 - **Shop windows blinked:** the wall inside each shop lay exactly in the wall of the house. Never let two walls share one plane: a few centimetres between them. To find such places: the same view several times with the camera moved by 2 mm, and mark the pixels that jump there and back.
 - **Shiyo was invisible after the clothes shop:** `back(W, tools, 2)` in `newyork.js` starts in the middle of the scene, and Shiyo still stood 30 m under the street. Whoever starts a scene in the middle has to put everybody in their place.
+
+## Mafate: the faham, Shiyo's tree, the eggshell (31 December, the author's idea)
+
+- **The chain:** in the theatre he takes Shiyo's **eggshell** (it was a sea shell before). Shiyo flies him to the island "where my eggshell comes from". Elie: the bissap is good, but with **faham** it is way better. Without it he drinks and is still there: stuck in La Réunion (he may try again, the lines change). So he walks to **Mafate** (`mafate.js`), finds the faham, puts the eggshell under a tree, comes back (`globalThis.__faham = 1` starts `reunion.js` at Elie's table), drinks, and is in Senegal.
+- **`mafate.js`** is the place, its plants and its story in one file: a path along x (`WAY`), the near land (`H`), the wide land (`FAR`), Trois Roches with the river, a trunk to balance on, five trunks with something on them (`FAHAM`, the fourth is right; Shiyo says cold, warm, hot), the big tree, the egg (`makeEgg()` in `shiyo.js`: `close(k)`, `glow(k)`).
+- **Real:** no road into Mafate; Trois Roches; faham is an orchid of these islands, used for rum and tea, and too much of it has been taken (that is why he takes only three leaves); the **benjoin** (Terminalia bentzoe) grows only on these islands, is very rare, is being planted again in Mafate, and its fruit has two wings.
+- **To check with somebody from the island:** whether the old leaves of the benjoin turn red (no source found, it is our picture of it), the Creole lines of Elie and Lina in `tools/make/voices.py`, and how to say "faham" (the author says fa-am).
+- **A person whose hands are set by `p.hands`** does not know how high the ground is: set `p.root.position.y`, too, or use `p.carry` with places in the world. Two scenes had people in the ground because of this.
+
+## Senegal: the boat (31 December)
+
+A rope at the bow, three people in a line who look at the boat, lean back from the heels and walk backwards up the beach, rollers under the keel. `shorts()` in `dakar.js`: `lay(u)` (the boat on the slope), `line()` (where the rope runs), `stand()` (people), `draw()` (rope).
+
+## Voices: words in capital letters
+
+The voice spelled them ("G, I, V, E"). `calm()` in `voices.py` gives it the word in small letters; the screen keeps the capitals. Only ARIA is a name. 167 lines were recorded again.
+

@@ -35,10 +35,33 @@ CAST = {
 # how it is said, where the words alone are not enough: speed, and a sound before it
 HOW = {'HIT the road, Jack! And don’t you come back no ...': (.96, ''), '... Papi?': (.84, ''), 'Papi. No. No, no. It’s me!': (1.0, ''), 'I didn’t look. I didn’t even look.': (.88, ''), 'I hurt people.': (.86, ''), 'So I called you. I said that I was in danger.': (.90, ''), 'You came at once. You always come. And at twelve minutes past four it was over.': (.90, ''), 'Nobody had attacked me. Nobody made me do it. It was only too quiet.': (.88, ''), 'Papi. I didn’t look. I should have looked. I’m so sorry.': (.90, ''), 'It was too quiet.': (.86, ''), 'And it was easy. I liked it that it was easy.': (.88, ''), 'I can’t ... I can’t win.': (.88, ''), 'Excuse me. Do you read Japanese?': (.90, ''), 'No. It’s not.': (.80, ''), 'No. Good. I’m glad.': (.86, ''), 'Two hundred clocks?': (.88, ''), 'He’s cold.': (.86, ''), 'Kaz. I’m so sorry.': (.88, ''), 'Grandfather?': (.95, ''), 'Why can’t I hear the clocks?': (.92, ''), '... I’m so sorry.': (.88, '<breath> '), 'You don’t sound glad.': (.95, ''), 'ARIA. It wasn’t him.': (.92, ''), 'Two cups. Both are empty. And both are still a little warm.': (.98, '')}
 NAMES = {'Limoges': 'Leemozh', 'Beaubreuil': 'Bobroy', 'Roubaix': 'Roobay', 'Lille': 'Leel', 'Maroilles': 'Marwal', 'wassingue': 'wassang'}  # French names: written so that an English voice says them the French way (measured against the same voice speaking French; the author asked for it)
-names = lambda t: re.sub('|'.join(NAMES), lambda m: NAMES[m[0]], t)
+# a word in capital letters is loud on the screen. The voice would spell it letter by letter ("G, I, V, E"), so it gets the word in small letters. Only ARIA is a name
+def calm(t):
+    def f(m):
+        w = m[0]
+        if w == 'ARIA': return w
+        q = re.sub(r'(.)\1{2,}', r'\1\1', w.lower()); q = re.sub(r"^i(?=[’'])", 'I', q); before = t[:m.start()].rstrip(' “"')
+        return q[0].upper() + q[1:] if q in ('limoges', 'shiyo', 'shiyoo', 'walt') or not before or before[-1] in '.!?' else q
+    return re.sub(r"(?<![\w’'])[A-ZÀ-Þ][A-ZÀ-Þ’']*[A-ZÀ-Þ](?!\w)", f, t)
+names = lambda t: re.sub('|'.join(NAMES), lambda m: NAMES[m[0]], calm(t))
 SAID = {'Please don’t say it so close to the d...': 'Please don’t say it so close to the door', 'That’s the problem. It’s right behi...': 'That’s the problem. It’s right behind', 'It has seen you! It’s going to ju...': 'It has seen you! It’s going to jump', 'Oh no. Not agai...': 'Oh no. Not again'}  # what is spoken, where it is not what is written
 # Réunion Creole: what Elie and Lina say. The subtitle stays in English. Written so that a French voice reads it well; not an official spelling. To be checked by somebody from the island
 KREOL = {
+ # the faham (31 December). Written by hand, to be checked by somebody from the island
+ 'Now the glass. It’s good. But with faham it’s better. Way better.': 'Astèr, lo vèr. Li lé bon. Mé avèk faame, li lé pli bon. Bokou pli bon.',
+ 'Faham. A small orchid from Mafate. It smells of vanilla and almonds.': 'Faame. In ti lorkidé Mafate. I san la vani, épi zamande.',
+ 'Gramoun! He’s thirsty now!': 'Gramoune ! Li na soif astèr !',
+ 'I told you. Without faham it’s only juice.': 'Moin la di aou. San faame, sa in ji, sé tou.',
+ 'There’s no road to Mafate. You walk, or you fly.': 'Pou alé Mafate, na poin shemin loto. Ou mars, oubien ou vol.',
+ 'Three leaves. Only three. It’s rare. People have taken too much.': 'Troi fèy. Troi, sé tou. Li lé rar. Domoun la tro pran.',
+ 'And take along what’s in your pocket. It wants to go home.': 'É amène sak lé dann out posh. Li ve rant son kaz.',
+ 'No. The other thing.': 'Non. Lot zafèr.',
+ 'You smell of the forest. Good.': 'Ou i san la foré. Lé bon.',
+ 'Three leaves. Not four. That’s rarer than faham.': 'Troi fèy. Pa kat. Sa lé pli rar ke faame.',
+ 'My grandmother put it into everything. Even into the medicine.': 'Mon granmèr té i mèt sa dann tout. Mèm dann tizane.',
+ 'And the other thing?': 'É lot zafèr ?',
+ 'Good. Then one day somebody will knock at my door.': 'Lé bon. Alor in zour, inn va tape mon port.',
+ 'Now drink, boy. Slowly.': 'Astèr boir, ti garson. Dousman.',
  'Oté! Nobody comes that way! Are you crazy?': 'Oté ! Pèrsone i vien pa par laba ! Ou lé fou, ou koué ?',
  'The whole village has left. Except one old man, and he’s my grandfather, so I can’t leave either.': 'Tout vilaz la fini parti. Sof in vié gramoune, é sa mon granpèr, alor moin non plis mi pé pa parti.',
  'Gramoun Elie! Somebody came over the lava!': 'Gramoune Élie ! Na in moune la travèrs la lave !',
@@ -69,7 +92,7 @@ def key(who, s):  # the same small sum as in story.js
 def lines():
     global BY; BY = {}
     L, S = [], r"'((?:[^'\\]|\\.)*)'"; un = lambda t: t.replace("\\'", "'")
-    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'ride.js', 'rapids.js', 'newyork.js', 'toys.js', 'bedtime.js', 'tour.js', 'stage.js', 'skyride.js', 'reunion.js', 'pocket-dragon.js', 'searchers.js', 'dakar.js', 'wave.js', 'laamb.js', 'terrace.js', 'village-story.js', 'mountain-story.js', 'lille-story.js', 'liftoff.js', 'orbit.js', 'wish-story.js', 'darkkit.js', 'dark.js', 'darkyork.js', 'darkhome.js', 'cell.js', 'glacius.js', 'last-story.js', 'cellar-story.js', 'after-story.js', 'london.js', 'home.js', 'shop.js', 'shop-help.js', 'pieces.js', 'food.js', 'pocket-money.js', 'main.js'):
+    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'ride.js', 'rapids.js', 'newyork.js', 'toys.js', 'bedtime.js', 'tour.js', 'stage.js', 'skyride.js', 'reunion.js', 'mafate.js', 'pocket-dragon.js', 'searchers.js', 'dakar.js', 'wave.js', 'laamb.js', 'terrace.js', 'village-story.js', 'mountain-story.js', 'lille-story.js', 'liftoff.js', 'orbit.js', 'wish-story.js', 'darkkit.js', 'dark.js', 'darkyork.js', 'darkhome.js', 'cell.js', 'glacius.js', 'last-story.js', 'cellar-story.js', 'after-story.js', 'london.js', 'home.js', 'shop.js', 'shop-help.js', 'pieces.js', 'food.js', 'pocket-money.js', 'main.js'):
         s = open(os.path.join(G, f), encoding='utf8').read(); n0 = len(L)
         for who, t in re.findall(r"\['(" + '|'.join(re.escape(k) for k in CAST if len(k) > 2) + r")', " + S, s): re.search(r'\w', un(t)) and L.append((who, un(t)))
         for m in re.finditer(r"\['(" + '|'.join(re.escape(k) for k in CAST if len(k) > 2) + r")', [^'\[\]]+\? " + S + r" : (?:[^'\[\]]+\? " + S + r" : )?" + S + r"\]?", s): L += [(m[1], un(t)) for t in m.groups()[1:] if t and re.search(r'\w', un(t))]  # one of two or three, as it happened
@@ -105,12 +128,12 @@ def main():
         g = sherpa_onnx.GenerationConfig(); g.sid = sid; g.speed = speed; g.num_steps = 16; g.extra = {'lang': lang}; return np.array(eng.generate(text, g).samples, np.float32)
     jobs = []
     for who, t in want:
-        c = CAST[who]; k = key(who, t); sig = hashlib.md5(json.dumps([c, (KREOL.get(t) if c[3] == 'fr' and t in KREOL else SAID.get(t, names(t) if c[3] == 'en' else t)), HOW.get(t), 5] + ([dragon.VERSION] if c[4] == 'dragon' else [])).encode()).hexdigest()[:8]
+        c = CAST[who]; k = key(who, t); sig = hashlib.md5(json.dumps([c, (KREOL.get(t) if c[3] == 'fr' and t in KREOL else SAID.get(t, names(t) if c[3] == 'en' else calm(t))), HOW.get(t), 5] + ([dragon.VERSION] if c[4] == 'dragon' else [])).encode()).hexdigest()[:8]
         if ONLY and who != ONLY or made.get(k) == sig and os.path.exists(f'{OUT}/{k}.mp3'): continue
         v, speed, pitch, lang, fx = c; f = 2 ** (pitch / 12); parts = []; w = f'{TMP}/vo-{k}-{sig}.wav'
         if os.path.exists(w): jobs.append((k, w, f, fx, sig, who, t)); continue
         slow, first = HOW.get(t, (1, ''))
-        for i, p in enumerate(re.split(r'\s*\.\.\.\s*', (KREOL.get(t) if c[3] == 'fr' and t in KREOL else SAID.get(t, names(t) if c[3] == 'en' else t)).replace('’', "'"))):
+        for i, p in enumerate(re.split(r'\s*\.\.\.\s*', (KREOL.get(t) if c[3] == 'fr' and t in KREOL else SAID.get(t, names(t) if c[3] == 'en' else calm(t))).replace('’', "'"))):
             if i: parts.append(np.zeros(int(R * (.42 if parts else .15)), np.float32))
             if re.search(r'\w', p): x = tts(first + p.strip(), mixes[v], speed * slow / f, lang); first = ''; loud = np.where(np.abs(x) > .012)[0]; parts.append(x[max(0, loud[0] - 900):loud[-1] + 3600])
         x = np.concatenate(parts); 
