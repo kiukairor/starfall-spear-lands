@@ -68,7 +68,7 @@ export function search(W, t, g) {
   g.noise = (x, z, s = 7) => { if (g.down || !g.on || g.away || Math.min(...g.who.map(p => Math.hypot(p.x - x, p.z - z))) > g.hear) return false; g.to = { x, z }; g.nt = s; g.s = 0; return true; };
   g.send = (P, then) => { g.away = { P, then, t: 0 }; g.to = null; g.s = 0; g.who.forEach(p => { p.wi = 0; }); };
   g.dist = () => Math.min(...g.who.map(p => Math.hypot(p.x - me.x, p.z - me.z)));
-  const walk = (p, to, want, dt) => { const d = Math.hypot(to.x - p.x, to.z - p.z); if (d < .3) want = 0; if (want) p.turn(Math.atan2(to.x - p.x, to.z - p.z), dt, 3); p.v += clamp(want - p.v, -2.5 * dt, 1.6 * dt); if (p.v < .03) p.v = 0; p.x += Math.sin(p.yaw) * p.v * dt; p.z += Math.cos(p.yaw) * p.v * dt; if (W.height) p.base = W.height(p.x, p.z); return d; };
+  const walk = (p, to, want, dt) => { const d = Math.hypot(to.x - p.x, to.z - p.z); if (d < .3) want = 0; if (want) p.turn(Math.atan2(to.x - p.x, to.z - p.z), dt, 3); p.v += clamp(want - p.v, -2.5 * dt, 1.6 * dt); if (p.v < .03 && !want) p.v = 0; p.x += Math.sin(p.yaw) * p.v * dt; p.z += Math.cos(p.yaw) * p.v * dt; if (W.height) p.base = W.height(p.x, p.z); return d; };
   const tick = (_, dt) => {
     if (!live()) { W.up.splice(W.up.indexOf(tick), 1); return; } if (!g.on || g.down || W.still) return; dt = Math.min(dt, .05);
     // they have been sent away: one behind the other, as one walks when one obeys rules
