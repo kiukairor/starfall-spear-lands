@@ -3,7 +3,9 @@ import * as T from './lib/three.module.min.js';
 import { bytes, V, clamp, mix, noise, Build, canvas, pic, relief } from './kit.js';
 const Qn = T.Quaternion, X = V(1), Y = V(0, 1), Z = V(0, 0, 1), rot = (a, w) => new Qn().setFromAxisAngle(a, w), eul = (y, x, z) => new Qn().setFromEuler(new T.Euler(x, y, z, 'YXZ'));
 const m4 = new T.Matrix4(); const frame = (a, p) => { const x = a.clone().normalize(), z = p.clone().addScaledVector(x, -p.dot(x)).normalize(), y = V().crossVectors(z, x); return new Qn().setFromRotationMatrix(m4.makeBasis(x, y, z)); };
-const tl = new T.TextureLoader(), kept = {}, tex = (n, d) => kept[n] ||= tl.loadAsync('data/' + n).then(t => { t.anisotropy = 8; if (!d) t.colorSpace = T.SRGBColorSpace; return t; }), read = {}, num = k => read[k] ||= fetch('data/' + k + '.json').then(r => r.json());
+// files that would be exactly the same: only one of them is there
+const SAME = { 'o2.json': 'o1.json', 'o2_body_c.jpg': 'o1_body_c.jpg', 'o2_body_n.jpg': 'o1_body_n.jpg', 'o2_head_n.jpg': 'o1_head_n.jpg', 'n3_head_c.jpg': 'v1_head_c.jpg', 'n3_head_n.jpg': 'v1_head_n.jpg', 'n3_hair.webp': 'v1_hair.webp', 'k3_hair.webp': 'g3_hair.webp', 'v2.json': 'g1.json', 'v2_head_n.jpg': 'g1_head_n.jpg', 'v2_hair.webp': 'a1_hair.webp', 'g1_hair.webp': 'a1_hair.webp' }, real = n => SAME[n] || n;
+const tl = new T.TextureLoader(), kept = {}, tex = (n, d) => kept[n = real(n)] ||= tl.loadAsync('data/' + n).then(t => { t.anisotropy = 8; if (!d) t.colorSpace = T.SRGBColorSpace; return t; }), read = {}, num = k => read[k] ||= fetch('data/' + real(k + '.json')).then(r => r.json());
 import { newFace, put } from './face.js';
 // for the wave: swim shorts that somebody has lent him, bare legs, and thin rubber shoes (there are sea urchins). surf.value = 1 puts them on. They are drawn on the same body
 function swim(m, surf, B, ix) { const old = m.onBeforeCompile, p = n => B[ix[n]].pos, T1 = p('L_Thigh'), C = p('L_Calf'), F = p('L_Foot'), leg = [T1.x, T1.z, C.x, C.z, F.x, F.z].map(v => v.toFixed(4)), y = [T1.y, C.y, F.y].map(v => v.toFixed(4)); m.onBeforeCompile = s => { old(s); s.uniforms.surf = surf;
