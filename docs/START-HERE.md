@@ -48,12 +48,12 @@ To run it: `cd look-tests && python3 -m http.server 8124`, then open `http://loc
 
 ## 4. What comes next (the author's order, 31 December 2026)
 
-Done: the Grand Tour with voices and music; loops, corkscrews, flights and figures in the air; the Bedtime Cup without stunts again, and the Bedtime Cup 2 with them.
+Done: the Grand Tour with voices and music; loops, corkscrews, flights and figures in the air; the Bedtime Cup without stunts again, and the Bedtime Cup 2 with them. **Cup 2 and the Grand Tour are a bonus** (the author, 31 December): the menu shows only the Bedtime Cup until one has been first in each of its first three races. In testing mode everything is in the menu.
 
 1. **The fights: done** (the author still has to play them). Everybody bows in the Tokyo school, the first opponent can be won, the hammer stops at the body; La Réunion is readable now. See `HANDOFF.md`, "The fights, reworked".
 2. **The AI world: done** (the author still has to play it): robots, a city of glass, "find the robot that lies", porcelain as the secret. See `NEW-STORY.md`.
-3. **Dialogues** over the whole story: more like real children of 10 to 12.
-4. **The joke with the cheese** in the other countries.
+3. **Dialogues: done** (first pass over the whole story): the hero talks like a child of 11. Rules in `HANDOFF.md`, "How the hero talks".
+4. **The joke with the cheese: done.** He finds the box in the Lumen and carries it from country to country (`stinks()` in `food.js`).
 5. **More levels for Shiyo** in the toy world.
 6. **Lille and Roubaix: rework.** The author finds them poor as they are.
 7. Beaubreuil: a proper football match for the ship, a school (perhaps with photos of the author). More of Voss's people in other places.

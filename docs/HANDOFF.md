@@ -250,6 +250,18 @@ The author played them by hand and found them awkward. What was wrong, and what 
 - For tests: `W.liarCase = 0..3` before `begin()`; `W.robot` finds the way through the whole chapter.
 - About 1.4 million triangles, 113 draw calls (as before). Never measured on a real graphics card, never played by hand, voices never heard by a person.
 
+## The bonus races (the author, 31 December)
+
+Only the Bedtime Cup is shown. **The Bedtime Cup 2 and the Grand Tour are a bonus** for whoever has been first in the bedroom, the kitchen and the bathroom (in any order, each as often as one likes; kept in `starfall-firsts`), or has won the whole Cup. The rule stands twice: `second()` in `bedtime.js` and the class `bonus` in `main.js` (`index.html` hides the two buttons without it). Testing mode shows everything.
+
+## How the hero talks (31 December)
+
+A child of 11, not a small grown-up: surprised, proud, impatient, hungry ("Has it got snacks?", "Are we there yet?", "I can count, ARIA."). Capital letters for the one word that he shouts. Short, simple English, no slang that gets old. In sad scenes (Kaz, Oda, Papi, the darkness) he stays quiet and plain.
+
+## The cheese (31 December)
+
+The box "Sonia. Bring it back." stands on the shelf of the Lumen. Then somebody asks in every country what is in it, and what one does there with such a thing: Georgia 1829 (bury it, twice), New York (out of the window), La Réunion (Voss's men: into the volcano), Dakar (not even into the sea, the fish would move to Brazil), Kabylia (the only thing they did not invent), the AI world (four hundred uses, all of them outside). In Roubaix he can finish the sentence of the man from Paris himself, and Sonia turns it round. `const away = await stinks(W, me)` puts the box into his hand, `away.look()` is a shot of it, `away()` takes it away.
+
 ## Helper report: Kabylia, a walk up the mountain (point 14)
 
 **Built:** an optional chapter between two moments of the village. New files: `mountain.js` (the place), `mountain-story.js` (what happens), `mountain-kit.js` (land, limestone, cedars, prints, the wide land down to the sea), `fur.js` (a Barbary macaque and a kid with bones and real fur), `data/mountain-photo.jpg` (made by `tools/make/mountain-photo.js` and `.py`).
