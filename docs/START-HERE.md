@@ -46,15 +46,18 @@ To run it: `cd look-tests && python3 -m http.server 8124`, then open `http://loc
 | **The Grand Tour, six races** (`tour.js`, `race-*.js`) | Built, with voices and its own music for each race. All six raced to the end by a robot after merging, the shelf played with real keys. Not yet played by hand |
 | All of it | Hardly played by hand, never measured on a real graphics card, sounds and music never heard by the one who made them |
 
-## 4. What comes next
+## 4. What comes next (the author's order, 31 December 2026)
 
-1. ~~The Grand Tour: test every race, record the voices, music for each race.~~ Done on 31 December. The author should play it and say which race is too hard.
-2. **The fights, as one block** (not urgent, but important): see `HANDOFF.md`, "Not urgent, but important". In the samurai school whoever loses **bows** and is never thrown on the floor.
-3. The AI world (`wish.js`): futuristic robots; porcelain is the secret they protect; no fights, one has to be clever. **Ask the author which kind of puzzle.**
-4. Beaubreuil: a proper football match for the ship, a school. The author may send photos.
-5. More of Voss's people in other places; more levels for Shiyo; the gag of the cheese in the other countries.
-6. Dialogues over the whole story: more like real children of 10 to 12.
-7. Parked: choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness, a hike in Mafate.
+Done: the Grand Tour with voices and music; loops, corkscrews, flights and figures in the air; the Bedtime Cup without stunts again, and the Bedtime Cup 2 with them.
+
+1. **The fights.** Samurai school in Tokyo: whoever loses **bows** and is never thrown on the floor; the first opponent feels impossible to beat; the hammer of the second goes through the body. La Réunion: the fight with the two guards is awkward. See `HANDOFF.md`, "Not urgent, but important".
+2. **The AI world** (`wish.js`): futuristic robots; porcelain is the secret they protect; no fights. The puzzle: **find the robot that lies**. Each says something, one of them lies.
+3. **Dialogues** over the whole story: more like real children of 10 to 12.
+4. **The joke with the cheese** in the other countries.
+5. **More levels for Shiyo** in the toy world.
+6. **Lille and Roubaix: rework.** The author finds them poor as they are.
+7. Beaubreuil: a proper football match for the ship, a school (perhaps with photos of the author). More of Voss's people in other places.
+8. Parked: choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness, a hike in Mafate.
 
 **Questions the author has not answered yet:** the rap with the voice or without words? Émile (19, carried the coal) as the first person who disappeared? The first fighter of the school: too easy, or impossible? Is Lille right after Kabylia, for everybody?
 
