@@ -271,6 +271,15 @@ Four lands of the toy world in which **Shiyo** is the one who runs; the hero onl
 - `diorama.js`: `alone()` moves him; `toys.js`: `W.solo` tells the story. `variant()` in `main.js` gives one place a second name (also for the Bedtime Cup 2; `bedtime2.js` is gone).
 - **Proof:** `node tools/solo-lands.mjs` : a robot finishes all four with the real rules. After every change of a map run it again. Never played by hand.
 
+## Roubaix, reworked (31 December)
+
+The author found the street poor: good houses, nobody in it. It is now **the big street fair** of the north: 13 stalls with old things (`stall`), strings of flags that move in the wind (`bunting`), a hill of mussel shells (`shells`), twelve people, a brass band made of notes (`brassband`, our own tune), and **two giants of willow and paper** (`giant`): Big Odile and Little Marcel, five metres tall, as the towns of the north really have them (names and figures are ours). All parts are at the end of `lille-kit.js`.
+
+- When the rain stops, the band begins and Odile dances. On the way to the mill a woman stops the hero: Marcel can't dance, because his legs are eating chips. "I'll be his legs!" or "I've got no time" (one may refuse).
+- **The dance** (`giants()` in `lille-story.js`): keep the giant upright with left and right for 24 seconds; who falls sits down, everybody laughs, and it goes on from there, a little easier each time. Tried with simulated players: who reacts after half a second falls about once.
+- Inside, somebody has scratched into the wood: "Listen to the big drum. And bring him back."
+- About 1.75 million triangles, 370 draw calls: the heaviest of the northern places. Never measured on a real graphics card, band never heard by a person.
+
 ## Helper report: Kabylia, a walk up the mountain (point 14)
 
 **Built:** an optional chapter between two moments of the village. New files: `mountain.js` (the place), `mountain-story.js` (what happens), `mountain-kit.js` (land, limestone, cedars, prints, the wide land down to the sea), `fur.js` (a Barbary macaque and a kid with bones and real fur), `data/mountain-photo.jpg` (made by `tools/make/mountain-photo.js` and `.py`).

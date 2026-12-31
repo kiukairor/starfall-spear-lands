@@ -55,9 +55,10 @@ Done: the Grand Tour with voices and music; loops, corkscrews, flights and figur
 3. **Dialogues: done** (first pass over the whole story): the hero talks like a child of 11. Rules in `HANDOFF.md`, "How the hero talks".
 4. **The joke with the cheese: done.** He finds the box in the Lumen and carries it from country to country (`stinks()` in `food.js`).
 5. **More levels for Shiyo: done.** “Shiyo’s own lands” (`shiyo-lands.js`): four lands where he runs himself, flies on his leaves and breathes fire. See `HANDOFF.md`.
-6. **Lille and Roubaix: rework.** The author finds them poor as they are.
+6. **Lille and Roubaix: reworked.** The street is now the big street fair, with stalls, flags, people, a brass band and two dancing giants; the hero is the legs of one of them. See `HANDOFF.md`.
+   **Next:** in the races one can fall off at the sides of loops, bridges and jumps; one drives back by oneself, and is put back only if there is no way back. Whoever falls hears a joke about it (our own words, no figures of other games).
 7. Beaubreuil: a proper football match for the ship, a school (perhaps with photos of the author). More of Voss's people in other places.
-8. Parked: choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness, a hike in Mafate.
+8. Parked: a race through the old tunnels under Limoges and past its famous station (not urgent; look at real photographs first), choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness, a hike in Mafate.
 
 **Questions the author has not answered yet:** the rap with the voice or without words? Émile (19, carried the coal) as the first person who disappeared? The new fights in the school: right, too easy or too hard? Is Lille right after Kabylia, for everybody?
 
