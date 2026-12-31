@@ -372,3 +372,7 @@ The voice spelled them ("G, I, V, E"). `calm()` in `voices.py` gives it the word
 - **What is real:** 15 April 1993, Athens, Limoges 59, Treviso 55, the first French club to become champion of Europe in a team sport; Korać Cup 1982, 1983 and 2000, Cup Winners' Cup 1988; three trophies in 1999/2000; nobody else wears Richard Dacoury's 7. **Invented:** Raymond, his wife, the seconds on the clock and how the last points fell.
 - **Real people:** the scene with Richard Dacoury and Yann Bonato is a tribute by the author in his private game. The bodies are ordinary bodies of the game, no likeness; every word is invented. Dacoury wears the 7, Bonato the 8 (the author told us). If the game is ever released, ask both of them and the club first.
 
+
+## Nobody gets stuck between people and furniture (31 December)
+
+The author got stuck in the clock room between the armchair, Kaz and the table. People pushed him back by a fixed distance, the furniture pushed him the other way, and every step was undone. Now (`free()` and `slip()` in `main.js`): nobody can come nearer to a person, but a person never throws anybody back; and whoever pushes for half a second without moving, squeezed in, slips out to the nearest free place, never through a wall. `tools/quick/stuck.js place [goal] [seconds]` walks into people from all sides and counts who does not get out. Run it when a place gets new furniture or people.
