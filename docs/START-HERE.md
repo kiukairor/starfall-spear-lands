@@ -61,7 +61,7 @@ Done: the Grand Tour with voices and music; loops, corkscrews, flights and figur
    **Done (31 December):** Beaubreuil rebuilt after the author's photographs; the yard of the school Gérard Philipe with the football match for the ship; before it, the basketball evening of 1993 in Beaublanc with Richard Dacoury and Yann Bonato. See `HANDOFF.md`, "Beaubreuil, the school yard and the hall".
    **Next:** more of Voss's people. Later, not urgent: a race through the old tunnels under Limoges and past its famous station.
    **Known bugs, not fixed yet** (the author, 31 December; he said: not now): in the Tokyo tower (`tower.js`) men already lie on the floor before anybody has fought, and one of them floats in the air outside the big window. Check the whole tower.
-7. More of Voss's people in other places. The new places of Beaubreuil still have to be played by the author.
+7. More of Voss's people in other places. **Built (31 December, a proposal):** a kit for every place (`voss-kit.js`), a third group at the lava of La Réunion, two hikers in Mafate, and Voss himself seen once from far away. See `HANDOFF.md`, "Helper report: more of Voss's people". The new places of Beaubreuil still have to be played by the author.
 8. Parked: a race through the old tunnels under Limoges and past its famous station (not urgent; look at real photographs first), choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness.
 
 **Questions the author has not answered yet:** the rap with the voice or without words? Émile (19, carried the coal) as the first person who disappeared? The new fights in the school: right, too easy or too hard? Is Lille right after Kabylia, for everybody?

@@ -376,3 +376,36 @@ The voice spelled them ("G, I, V, E"). `calm()` in `voices.py` gives it the word
 ## Nobody gets stuck between people and furniture (31 December)
 
 The author got stuck in the clock room between the armchair, Kaz and the table. People pushed him back by a fixed distance, the furniture pushed him the other way, and every step was undone. Now (`free()` and `slip()` in `main.js`): nobody can come nearer to a person, but a person never throws anybody back; and whoever pushes for half a second without moving, squeezed in, slips out to the nearest free place, never through a wall. `tools/quick/stuck.js place [goal] [seconds]` walks into people from all sides and counts who does not get out. Run it when a place gets new furniture or people.
+
+## Helper report: more of Voss's people (the kit, La Réunion, Mafate, Voss seen once) (31 December)
+
+**The running idea, for every place:** the closed helmet stays on, and over it they wear what they think the locals wear. They are a little stupid and never cruel, and they obey rules: they queue, they ask before they hit, they say sorry. They know the area and not the spot.
+
+**The kit, `voss-kit.js`.** How a place calls it:
+
+1. In `cast()`: `c.guava = await undercover(Person, { look: 'hike', a, b, c, hat: {...}, pack: colour })`. `LOOKS` has `beach` (flower shirt), `hike` (anorak) and `city` (a coat); a new look is one more row there. `hat()` and `pack()` put a hat on the helmet and a rucksack on the back.
+2. In `begin()`: `const g = search(W, tools, { who: [p1, p2], paths: [[[x, z, yaw, rest], ...], ...], at: [[x, z, yaw], ...], lines: [...], ask: [...], seen: () => meet() })`. They walk their rounds, talk while he is near, and `seen` is called when they notice him (a few metres in front of them; behind them only when he is very near or runs). `g.blind = 1` switches their eyes off, `g.down = 1` their legs.
+3. Tricks: `g.noise(x, z)` (a stone into a bush: they go and look there), `g.send([[x, z], ...], then)` (they march away one behind the other), and in the place's own `seen` a `choose(...)` to lie to them.
+4. A fight, only where it fits the place: `const won = await brawl(W, tools, { who, room: [x0, x1, z0, z1], own: his weapon or null, arms: [() => weapon, ...], style: [...], life: [...], duo: true })`, then `floor(W, p)` lays a beaten man down. In testing mode one cannot lose it.
+5. Voss himself: `c.voss = await vossMan(Person)`, `far(W, c.voss, x, z, yaw)` puts him far away with his porcelain watch, and `const n = sawVoss('place id')` writes the browser storage `starfall-voss-seen` (a list of place ids, each once). `n.again` is true exactly once, at the second place: there the hero says "That guy again?". Also in the kit: `lob()` (something that flies), `cry()` and `echo()` (a shout and its echo).
+
+All lines of these people stay in `searchers.js`, because `voices.py` reads that file. The two old groups of La Réunion keep their own code there (`troop()`); only the new groups use the kit. `brawl()` is the old `bout()` with the numbers taken out.
+
+**La Réunion, the third group** (`hotMen`, `hotTeam` at the end of `searchers.js`; four hooks in `reunion.js`). Lychee (bucket hat) reads a map that he holds upside down, Pineapple (big sun hat) measures the lava with a spade. They stand inland of the road, at the edge of the lava.
+- **The moment:** right after ARIA has explained the lava, the camera goes to them: "It's here somewhere. Voss said: near the hot bit." "I've measured it. It's ALL the hot bit." The hero: "They don't even know WHERE it is!"
+- **Voss, once:** then a long lens shows a man in a fine coat far up the slope, looking at a watch. "Who wears a COAT on a volcano?" When the camera comes back he is gone. Nobody says his name.
+- **Afterwards they look for the hero.** Wait until they look away; or throw a stone into the bushes (the stones from the beach; they run to the noise); or be seen: they stop him politely and show a photo of him, upside down. Three answers: "That's not me. That one's upside down." (they believe it and never look at him again), "That one went into the sea." (they march to the sea in a line and measure it), "That's me!" (Pineapple asks: "May I hit you with the spade? Sorry. I have to ask."; then a fight against both).
+- **Coconuts** lie under the palm at the end of the beach. One in the left hand: in a fight the button throws it at a helmet ("Bonk."): it takes two lives, never the last.
+- Lost fight: back to the beach as before (`lose('fight')`); they are back, too. Fooled or sent to the sea, they stay so.
+
+**Mafate** (`hikeMen`, `hikers` at the end of `searchers.js`; three hooks in `mafate.js`). Guava and Tamarind, anoraks, bucket hats and rucksacks that are too big, on the path behind the trunk of Trois Roches. "Voss said: under a special tree." "They're ALL trees." They look under every tree and are at number forty-one. **No fight here.**
+- **The echo:** button "Shout" (from the trunk to the signpost). The echo comes back from where he looks. Looking at the valley or at the mountain: they run after it, in a line, the wrong way ("Marla. One hour and thirty minutes."). Looking at them, or back: "That wasn't an echo. That was a kid. Bonjour!", and he is sent back behind the sign, politely.
+- **Or walk past** while both look under a tree with their backs to the path.
+- **After two tries that went wrong**, Shiyo burns a small hole into their map with his one spark, exactly at Marla, and they go there. So nobody is stuck. In testing mode every shout works.
+- They walk away from the forest. They never come near Shiyo's tree.
+
+**New speakers** in `voices.py`: Lychee, Pineapple, Guava, Tamarind (mixes, with the helmet sound; never voice 8 or 4).
+
+**Test:** `tools/quick/voss.js reunion talk|sea|fight|lose|nut|stone` and `voss.js mafate valley|up|at|behind|walk|sneak|turn`: a robot walks to the place, from there real keys answer, shout and throw. `SHOT='regex'` takes pictures at lines.
+- **Open:** never played by hand, on a phone or on a real graphics card; the voices were recorded and never heard. The hats look almost white in the full sun. Voss on the slope is small: if the author wants him nearer, `VOSS` in `searchers.js` is his place. How hard the fight against the two with the spade feels must be judged by somebody who plays. In Mafate the two walk straight up or down the slope when they leave, through the plants. Other places do not use the kit yet (New York is built by another helper).
+- **For another hero:** the new lines say "this one" and "a kid", never "he" or "boy".
