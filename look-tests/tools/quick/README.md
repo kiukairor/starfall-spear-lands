@@ -1,0 +1,15 @@
+# Quick tests
+
+These are the tools that were used every day for the chapters in `limoges/`. They need Node and Playwright (see `../README.md`). Start a server in `look-tests` first: `python3 -m http.server 8124`. Pictures are saved next to the scripts: do not commit them.
+
+| Command | What it does |
+|---|---|
+| `FAST=1 TALK=1 MAX=80000 node film.js PLACE pre 8 12` | The robot plays a place from its beginning to the next place, prints every line and every error, and takes up to 12 pictures, one every 8 seconds of play (`PICK=1,2,3` gives the answers) |
+| `node vw.js PLACE pre "[[x,y,z, tx,ty,tz, fov],...]"` | Free views of a place |
+| `node openall.js PLACE PLACE` | Opens places (at most three) and counts errors and broken bones |
+| `node fightrun.js PLACE pre 0 1` | Plays to a fight and fights it |
+| `node keys.js 8124 0 9` | La Réunion with real keys. The robot walks where the makers think; **this one walks where a player might walk, and it found the walls that the robot never found.** Copy the idea for other places |
+| `node canoe.js 20` | The canoe with a player who sees everything a third of a second late |
+| `python3 grid.py out.png 3 a.png b.png ...` | Many pictures on one sheet, to look at them at once |
+
+Run every new chapter with `film.js`, then look at the pictures from close: hands, feet, faces, what stands in front of the camera.

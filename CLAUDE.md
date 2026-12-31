@@ -2,6 +2,10 @@
 
 **The game has a new direction, decided by the author.** Modern, realistic, like a film of today. A normal teenager from London, eleven parallel Earths, real places. It replaces the farmer, the spear and the old painted, ancient look of v0.28.
 
+**Begin with the handover of 31 December 2026. It says where the game is, what comes next, and why the old style must not come back:**
+
+@docs/START-HERE.md
+
 If you worked on this game before, **your notes, summaries and memory of the old look and story are out of date.** These two pages win over your notes, and over every other page and every comment in the code:
 
 @docs/ART-DIRECTION.md
@@ -15,10 +19,10 @@ Where the work stands, what was decided, known problems and lessons:
 ## Before you touch a picture
 
 1. Open the four reference pictures: `docs/pictures/look-samurai-1.jpg`, `look-samurai-2.jpg`, `look-tokyo-1.jpg`, `look-tokyo-2.jpg`. Really look at them.
-2. Run both scenes: `python3 -m http.server` in `look-tests`, then `/duel/` and `/tokyo/`.
+2. Run the game: `python3 -m http.server` in `look-tests`, then `/limoges/` (the whole story, menu "Places"), and the two first samples `/duel/` and `/tokyo/`.
 3. Every new or changed place is put side by side with these pictures. If it does not look like the same film, it is not done.
 
-The two scenes are samples of the look, approved by the author. They are not the full story, and they are not connected to the main game yet.
+`/duel/` and `/tokyo/` are the first samples of the look, approved by the author. **The game itself is `look-tests/limoges/`:** the whole story can be played there. The page in the root (`index.html`, `js/`) is still the old v0.28: do not build there.
 
 ## Old and new
 

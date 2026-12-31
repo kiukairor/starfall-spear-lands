@@ -1,6 +1,6 @@
 # Handoff: where the new Starfall stands
 
-For any agent that continues this work without the first conversation. Last updated 29 December 2026. Update this page at the end of each piece of work.
+For any agent that continues this work without the first conversation. Last updated 31 December 2026. **The short version is `START-HERE.md`; this page is the long one, in the order in which things happened: where two points disagree, the later one is right.** Update this page at the end of each piece of work.
 
 ## What the author decided
 
@@ -39,7 +39,7 @@ For any agent that continues this work without the first conversation. Last upda
 | `look-tests/tokyo/` | Playable race, 2.1 km, 62 seconds, winning and losing end |
 | `look-tests/limoges/` | **Step 1 of the story is playable: scenes 1, 2 and 4** (`museum.js`, words and quiz in `story.js`): the cup, the clocks at 4:12, ARIA, the door with five questions, the fall. Scene 3 (the machine of Voss) is missing. **Step 3 is playable** (`nagasaki.js`: the cup breaks and is mended; `school.js`: training, Goro, the Twins, Ren, the Iron Guest, the first key, the gate). One chapter leads into the next without a menu. **Step 2 is playable** (`china.js`): the kiln town, Mei, carrying the cup past people and guards, the fight at the river, the ship. The museum falls straight into it. Then five places and one room, walking and running: old town (`street.js`, `town.js`), city hall after the fire (`hall.js`), station (`station.js`), place de la République at nightfall (`republique.js`), Beaubreuil (`beaubreuil.js`), the grandparents' living room (`home.js`). The author approved the feeling of the old town and said "you are on the good track" for République and Beaubreuil, then sent photos; both were corrected from them. The museum is approved. China: "the rest is fine for now, keep going". Japan is **waiting for the author's yes** |
 | `look-tests/tools/` | Robots and checks for both |
-| The main game (`index.html`, `js/`) | Still v0.28, old look, old story. Nothing changed yet, not even the name |
+| The page in the root (`index.html`, `js/`) | The old game v0.28, old look, old story. The new game is `look-tests/limoges/` |
 
 ## Known problems
 
@@ -267,3 +267,25 @@ The author played them by hand and finds them awkward. To be worked through as o
 - **For testing:** `W.robotGo` solves all three. `W.trial = [chain, ...]` gives other answers first.
 
 **Open:** no recorded voices yet (new in `voices.py`: Sonia, Nour, Didier, Neighbour; French names: Roubaix, Lille, Maroilles, wassingue, to be checked by ear). Never seen on a real graphics card or a phone, never heard. The gag of the Maroilles exists only here (a man from Paris, then Sonia turns it round); the other countries are still to be written.
+
+## Helper report: the Grand Tour (races from every place of the journey)
+
+**The work was stopped by the author's wish just before the end (31 December 2026).** Everything is in, but after merging it was only opened, not raced again. Test first.
+
+**Built:** six new races, a shelf with six biscuit tins as the way to them (menu: "The Grand Tour"; also a choice at the Bedtime Cup for somebody who comes back), and the mystery. The Cup of the story and its four races are unchanged (checked: the simulation gives exactly the same numbers as before).
+
+| Tin | What is different to drive | What one throws |
+|---|---|---|
+| 1 The Oven (Limoges) | After each round two thin shelves lose one half; hot air carries one over the fire | Glaze, plate, straw, gold dust, white dust, teapot |
+| 2 The Kilns (China, 1650), four rounds | Bridges swing under the car; kiln doors blow fire; under the paper dragon one is faster | Firecrackers (they explode a moment later), swallow, teacup, fan, silk, tiger |
+| 3 The Clocks (Japan) | Brass wheels in the road turn the car away, one tooth after the other; two pendulums; a spring board | Crane, alarm clock, paper umbrella, spring (one jumps), clock hand, top |
+| 4 The River (Georgia) | Slippery, with a current that is fast in the middle; stones, logs, a whirl, a waterfall | Pine cone, nugget, frying pan, paddle, tin beaver |
+| 5 The Beach (Senegal) | The sea comes over the road; where it has just been, one is faster; drums throw one over the boats | Flip-flop, football, basket lid, sail, drum (the others dance), tin crab |
+| 6 Space | Hardly any weight, four gaps one must fly over, one steers in the air | Paper rocket, sock, tin-foil hat, star, comet |
+
+- **Files:** `tour.js` (the shelf, the order, what is open, all the dialogue), `tour-tracks.js` (roads and rules, no pictures; `TOURS`, `GRAND`), `tour-kit.js` (lights along a road, landscape, foam, crushed paper), `race-limoges.js`, `race-china.js`, `race-japan.js`, `race-georgia.js`, `race-senegal.js`, `race-space.js` (pictures, things to throw, sounds). Small hooks in `kartsim.js` and `bedtime.js` (`W.mod`), one line in `main.js`, a few lines in `orbit.js`.
+- **A new race** is one entry in `TOURS` and `GRAND`, one file with `look, tells, build, props, tick, hear`, one entry in `FILES`, `MINI`, `COL`, `hello` and `after`.
+- **To open a lid:** first, second or third in the race before. Reward in buttons: 15, 10, 6 (a better place later pays the difference). In testing mode all tins are open.
+- **Kept in the browser:** `starfall-tour` (best places, lines already said), `starfall-seen` (all places where a story has started, written by `main.js`: useful for other things too).
+- **The mystery:** he recognises a place only if he has really been there. In space: "I’ve never been to space. So that must be wrong." In orbit, only for somebody who has raced in the last tin: "Wait. I know this one."
+- **Open:** no recorded voices yet (`tour.js` is in the list of `voices.py`; new lines also in `bedtime.js` and `orbit.js`). Music is still the `Band` of the first races. Never played by hand, only by a robot and with single pictures. La Réunion and Kabylia could follow.

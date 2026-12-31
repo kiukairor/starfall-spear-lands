@@ -1,0 +1,79 @@
+# Start here (handover, 31 December 2026)
+
+For the main agent of the author. You last knew the game before the new direction. **Almost everything you remember is the old game.** Read this page first, then `NEW-STORY.md`, `ART-DIRECTION.md` and `HANDOFF.md`.
+
+## 1. The old style is over
+
+| Never again | Now |
+|---|---|
+| The farmer, the spear, the castle, the queen, the lantern keeper | A normal teenager of today: grey hoodie, headphones |
+| Watercolour, engraving, old paint, parchment, ornaments | **A film of today**: real places, real materials, one warm light in cool air |
+| Bright, even daylight, plastic, rounded toy shapes | Dirt with a reason, wet ground, soft shadows, faces that live |
+| The name "Spear Lands", the look of v0.28 | **Starfall** |
+
+The author was very clear about this. If your own notes or a comment in the code say something else, they are wrong. The only place that may look like a toy is the toy world.
+
+**Look at these before you draw anything.** Your work must look like the same film:
+
+| | |
+|---|---|
+| ![](pictures/look-samurai-1.jpg) | ![](pictures/look-tokyo-1.jpg) |
+| ![](pictures/now-senegal-arena.jpg) | ![](pictures/now-lille.jpg) |
+| ![](pictures/now-kabylia-mountain.jpg) | ![](pictures/now-limoges-cellar.jpg) |
+| ![](pictures/now-la-reunion.jpg) | ![](pictures/now-shops.jpg) |
+
+The toy world: ![](pictures/now-toy-races.jpg)
+
+(The first two are approved by the author. The `now-` pictures show the newest places; he has not played all of them yet.)
+
+## 2. Where the game is
+
+**The game is `look-tests/limoges/`**, with the race in `look-tests/tokyo/`. The whole story can be played there from the museum to the last picture. Work there.
+
+`index.html` and `js/` in the root are the **old game** v0.28 (old engine, old look). Do not build there and do not copy its pictures. Bringing the new game to the front page is a separate step: ask the author first.
+
+To run it: `cd look-tests && python3 -m http.server 8124`, then open `http://localhost:8124/limoges/`. The menu "Places" opens every chapter.
+
+**Order of the story:** museum → china → nagasaki → school → garage → clocks → the race → tower → roof → (shop) → ship → creek → press → ride → rapids → newyork → toys → bedtime → stage → newyork again (shop, food) → skyride → reunion → dakar → wave → laamb → (shop) → terrace → village → (mountain) → lille → mill → liftoff → orbit → wish → (dark, darkyork, darkhome, cell: only after bad choices) → glacius → last → cellar → after → london. Outside the story: `tour` (six more races).
+
+## 3. State of the newest parts
+
+| Part | State |
+|---|---|
+| Canoe, wrestling arena, La Réunion, shops and food, music, cellar and new ending, mountain in Kabylia, Lille | Built, with voices, played through by a robot |
+| **The Grand Tour, six races** (`tour.js`, `race-*.js`) | Built, but the work was stopped at the end. **No voices yet.** After merging it was only opened, not raced again. Test it first |
+| All of it | Hardly played by hand, never measured on a real graphics card, sounds and music never heard by the one who made them |
+
+## 4. What comes next
+
+1. The Grand Tour: test every race, record the voices, music for each race.
+2. **The fights, as one block** (not urgent, but important): see `HANDOFF.md`, "Not urgent, but important". In the samurai school whoever loses **bows** and is never thrown on the floor.
+3. The AI world (`wish.js`): futuristic robots; porcelain is the secret they protect; no fights, one has to be clever. **Ask the author which kind of puzzle.**
+4. Beaubreuil: a proper football match for the ship, a school. The author may send photos.
+5. More of Voss's people in other places; more levels for Shiyo; the gag of the cheese in the other countries.
+6. Dialogues over the whole story: more like real children of 10 to 12.
+7. Parked: choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness, a hike in Mafate.
+
+**Questions the author has not answered yet:** the rap with the voice or without words? Émile (19, carried the coal) as the first person who disappeared? The first fighter of the school: too easy, or impossible? Is Lille right after Kabylia, for everybody?
+
+## 5. How to work here
+
+- Write to the author in **simple English, short sentences**, direct and honest: what is done, what is not tested. Show pictures.
+- One place at a time. When the author decides something, write it into `NEW-STORY.md`, `ART-DIRECTION.md` or `HANDOFF.md` in the same commit.
+- **The laptop comes first.** Children play too: the assist in races, the keys for two hands, testing mode.
+- Dialogue: short, funny, natural. ARIA is dry. "Bring it back" is a running joke and is never explained. Nothing cruel, no blood; mystery, not horror.
+- Senegal, Kabylia and La Réunion: read the list "what to avoid" in `NEW-STORY.md` first.
+- No brands, no copies of figures of other games. One exception by the author: MANÉ on Modou's shirt (needs permission before a real release).
+- **Voices:** the hero is voice 8 and ARIA is voice 4 of Supertonic. The author chose them by ear. Never change them, never give them to somebody else. Never chop or shake Shiyo's voice.
+- Do not change how the cars drive in the Tokyo race.
+- The repository is public: nothing private in files or commits.
+
+## 6. Traps that cost us hours
+
+- **Lines are very long. A `//` comment in the middle of a line switches off the rest of the line** (once it was gravity). Comments only on lines of their own. After every change: copy the file to `x.mjs` and run `node --check x.mjs`.
+- After a changed line of dialogue, run `tools/make/voices.py` (it records only what is new). The voice model is not in the repository; the top of the script says which one.
+- `say()` throws the line before away. Whoever waits for that old line waits for ever. After every `await`, check `live()`.
+- **A robot that plays well does not find where a player gets stuck.** Walk to wrong places, use real keys (`tools/quick/keys.js`). The author was stuck in La Réunion although the robot always came through.
+- A number that is not a number (NaN) in one material makes a whole place grey.
+- After any change to the mountain in Kabylia the old photograph must be taken again (`tools/make/mountain-photo.js`).
+- Tools for tests: `look-tests/tools/README.md` and `look-tests/tools/quick/`.
