@@ -243,6 +243,13 @@ The author played them by hand and found them awkward. What was wrong, and what 
 - **La Réunion:** on the beach the two men come one after the other, on the road both at once. Nobody attacks from behind the camera any more (`seen2`: the second one stays beside the first, in all fights). Fists really arrive. Long things are held upright when the hero has only his fists (`stance: 'high'`). The camera stands more to the side.
 - **Test:** `tools/quick/duels.js` (five simple players). A player who only strikes wins against Tomoe and Goro and mostly loses against the twins, Ren, the soldiers in China and the printing house; whoever guards or waits for the right moment almost always won. Not replayed: the last fight against Voss. Never tested by hand or by ear.
 
+## The AI world, reworked (31 December)
+
+- `wish-kit.js`: bodies (`PRO` is the outline, `hull`, `glowG`), faces of light (`face(g, kind, w, glow)`), `makeNoon({ name, k, light, gold })` for everybody with a name (`openTo = 1` opens the chest, `bare` = no heart inside, `watch = 0` = does not follow him with the eyes), `towers`, `traffic`, `planet`, `heartTree` (`set(0..1)` lifts it out of the water).
+- `liar.js`: the rules of the puzzle without any picture. A new round: five rows `[who, words, is it true if L lies]` and two hints; then `check()` must stay true. It must be clear to a child that the two who contradict each other can't both be right.
+- For tests: `W.liarCase = 0..3` before `begin()`; `W.robot` finds the way through the whole chapter.
+- About 1.4 million triangles, 113 draw calls (as before). Never measured on a real graphics card, never played by hand, voices never heard by a person.
+
 ## Helper report: Kabylia, a walk up the mountain (point 14)
 
 **Built:** an optional chapter between two moments of the village. New files: `mountain.js` (the place), `mountain-story.js` (what happens), `mountain-kit.js` (land, limestone, cedars, prints, the wide land down to the sea), `fur.js` (a Barbary macaque and a kid with bones and real fur), `data/mountain-photo.jpg` (made by `tools/make/mountain-photo.js` and `.py`).

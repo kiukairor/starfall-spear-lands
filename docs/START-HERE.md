@@ -51,7 +51,7 @@ To run it: `cd look-tests && python3 -m http.server 8124`, then open `http://loc
 Done: the Grand Tour with voices and music; loops, corkscrews, flights and figures in the air; the Bedtime Cup without stunts again, and the Bedtime Cup 2 with them.
 
 1. **The fights: done** (the author still has to play them). Everybody bows in the Tokyo school, the first opponent can be won, the hammer stops at the body; La Réunion is readable now. See `HANDOFF.md`, "The fights, reworked".
-2. **The AI world** (`wish.js`): futuristic robots; porcelain is the secret they protect; no fights. The puzzle: **find the robot that lies**. Each says something, one of them lies.
+2. **The AI world: done** (the author still has to play it): robots, a city of glass, "find the robot that lies", porcelain as the secret. See `NEW-STORY.md`.
 3. **Dialogues** over the whole story: more like real children of 10 to 12.
 4. **The joke with the cheese** in the other countries.
 5. **More levels for Shiyo** in the toy world.

@@ -545,6 +545,13 @@ Through the radio, very far away, a last voice: "Say hello to the stars. We name
 - *The present:* a very strong mind that wants nothing, and so can't lie. It lives in a cup. He calls it Twelve, because there were eleven: it shows him eleven files with his name, all of them end at 4:12, and ARIA was there every time. She closed them herself and doesn't know why. The rest of the truth stays in Limoges.
 - The answer to ARIA is kept (`starfall-anger`, 0 to 2) for the darkness.
 
+**The AI world, reworked (31 December 2026), as the author decided:** it feels like another planet: robots with light on a dark visor, towers of glass and light, a planet with a ring, small ships between the towers. No fights.
+- *Porcelain is the secret.* At the beginning Noon only says "something that we do not talk about", and there is something white under the crack in the head.
+- *Find the robot that lies* (`liar.js`): the present, the youngest of them, has gone. Five robots (Half, Dawn, Quarter, Dusk, Midnight; from small to tall) say one thing each, four are honest, one lies. What one has heard stands on the right side of the screen. Who is wrong gets a hint from ARIA. There are four rounds, a different one each time one plays; `check()` proves that each has exactly one answer.
+- *Why this one lied:* "I wanted it to stay." It is the first robot that ever wanted something. "It hurts a little. Here." Oda: "That's how you know that it works, my dear."
+- *The secret comes out:* the cup is porcelain, and each of them has a heart of porcelain. "Why porcelain?" "Because Limoges is the source." "That's MY town!" "We know. That is why we asked you to land." The tree with all the hearts comes up out of the water. They hide it because somebody is looking for it.
+- Then the robot gives him the cup, because it wants to, and the old part follows (Twelve, the eleven files, Voss).
+
 **The darkness is built (30 December 2026).** Four places: `dark.js` (Tokyo), `darkyork.js` (New York by night), `darkhome.js` (Beaubreuil by night, and again in the morning), `cell.js`; what they share is in `darkkit.js`. The author has not played it yet.
 
 - *Who goes there:* only a player who says "I don't want to hear you now" to ARIA in the AI world (`starfall-anger` of 2 or more). Everybody else flies straight to the cold planet. The passage is a simple thing again: he takes off the headphones.
