@@ -144,7 +144,7 @@ import { hat as kitHat } from './voss-kit.js';
 const NG = { at: [[-2.6, 9.6, 1.2], [.4, 11.0, -1.9]], paths: [[[-2.6, 9.6, 1.2, 2.5], [-.6, 10.3, 1.6, 2], [-3.4, 11.3, -.6, 3]], [[.4, 11.0, -1.9, 3], [1.6, 9.7, 2.6, 2.5], [-.4, 12.0, .3, 2]]], voss: [-27.6, -3.45, .75], up: 6.03, det: [] };
 let ngorC = null; export async function ngorMen(Person) { if (ngorC) return ngorC; const c = {};
   c.melon = await undercover(Person, { look: 'beach', a: [.06, .42, .50], b: [.94, .90, .80], c: [.86, .30, .10], hat: {} });
-  c.cashew = await undercover(Person, { look: 'beach', a: [.84, .16, .30], b: [.95, .86, .40], c: [.10, .36, .22], hat: { c: [.86, .84, .76], brim: .085, droop: .075, tall: .095, wave: 0, band: null } });
+  c.cashew = await undercover(Person, { look: 'beach', a: [.84, .16, .30], b: [.95, .86, .40], c: [.10, .36, .22], hat: { c: [.30, .25, .11], brim: .085, droop: .075, tall: .095, wave: 0, band: null } });
   c.voss = figC?.voss || await vossMan(Person); return ngorC = c; }
 // the detector swings from side to side over the sand
 const sweep = (det, k) => p => { const t = performance.now() * .001, sw = Math.sin(t * 2.1 + k) * (p.v > .05 ? .55 : .75), f = V(Math.sin(p.yaw), 0, Math.cos(p.yaw)), l = V(f.z, 0, -f.x), q = V(p.x, (p.base || 0) + .93, p.z).addScaledVector(f, .24).addScaledVector(l, -.20 + .10 * sw), d = f.clone().multiplyScalar(Math.cos(sw * .8)).addScaledVector(l, Math.sin(sw * .8)); d.y = -.93; d.normalize(); det.position.copy(q); det.quaternion.setFromUnitVectors(V(0, 0, 1), d); const u = V(0, 1, 0).addScaledVector(d, .93).normalize(); return { R: { p: q.clone().addScaledVector(d, -.075).addScaledVector(u, .062).addScaledVector(l, -.022), f: d.clone(), n: l.clone(), fist: .92 } }; };
