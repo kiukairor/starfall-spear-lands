@@ -50,6 +50,8 @@ Made for this game: all houses and buildings, shops, porcelain, café, plants, c
 
 **The hero's summer clothes:** Microsoft Rocketbox Male_Adult_09 with the face of the hero (Male_Adult_18), painted again, MIT.
 
+**Choose your hero:** the girl is Microsoft Rocketbox Female_Child_01, in clothes that we painted (a grey hoodie, dark trousers; a black shirt with the number 10 for warm places). Tata, the hero grown up when the hero is a girl, is Female_Adult_02 with hair painted white. Both MIT. Skin tones, hair colours and styles are painted over these pictures in the browser (`hero.js`); the headphones, the hood, the hat and the head cloth are our own code.
+
 **The cold planet:** our own code. The iron guests are the body from the school in Japan.
 
 **The last key and London:** Microsoft Rocketbox Business_Male_01, Female_Adult_11, Male_Adult_13 (in new colours), MIT. The kitchen, the room and the newspaper are our own; no real newspaper is shown.
