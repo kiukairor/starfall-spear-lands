@@ -3,11 +3,9 @@
 // They are a little stupid, never cruel, and they obey every rule: the light has been red for an hour, so they do not cross. They never step off the pavement.
 // First visit: one lies at a wrong drain and reports to nobody, one waits at the red light. Second visit (after the toy world): they are two drains further. One can walk past behind their backs, use the road, or say hello and fight.
 // Everything is hooked onto the place from outside (hookNY, last lines of newyork.js), so that the long lines of newyork.js stay as they are.
-import * as T from './lib/three.module.min.js'; import { V, clamp, smooth, Build, canvas, pic } from './kit.js'; import { driver } from './drivers.js'; import { Fighter, bare, umbrella, lay } from './fighter.js'; import { Fight } from './fight.js'; import { give } from './hands.js'; import { evening } from './things.js';
+import * as T from './lib/three.module.min.js'; import { V, clamp, smooth, Build, canvas, pic } from './kit.js'; import { driver } from './drivers.js'; import { Fighter, bare, umbrella, lay } from './fighter.js'; import { Fight } from './fight.js'; import { give } from './hands.js'; import { evening } from './things.js'; import { sawVoss } from './voss-kit.js';
 const TAU = 6.28319, KY = .14, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), std = (o = {}) => new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: T.DoubleSide, ...o }), mesh = (b, o) => { const e = b.mesh(std(o)); e.castShadow = e.receiveShadow = true; return e; };
-// ---- Voss himself. Every place where the hero has seen him is kept in the browser: 'starfall-voss-seen', a list of place ids, each one once.
-// seenVoss(id) writes the place down. It answers true when this is the first time here AND he was seen in another place before: then the hero says "That guy again?"
-export function seenVoss(id) { try { const L = JSON.parse(localStorage.getItem('starfall-voss-seen') || '[]'); if (!Array.isArray(L) || L.includes(id)) return false; localStorage.setItem('starfall-voss-seen', JSON.stringify([...L, id])); return L.length > 0; } catch { return false; } }
+// ---- Voss himself is the man with the watch. That he was seen here is written down with sawVoss() of voss-kit.js (browser storage 'starfall-voss-seen'). In the second place where he is seen the hero says: "That guy again?"
 // ---- things
 // a small drain at the kerb. The avenue has eight of them, and none is the right one
 const KX = 5.87, DRAINS = [[1, -1.2], [1, -15.1], [1, -31.0], [1, -45.0], [-1, -3.2], [-1, -15.6], [-1, 11.0], [1, -8.4]];
@@ -81,7 +79,7 @@ function run(W, o, again, G) { const { me, cast: c, snd, live, say, tip, touch, 
     for (const p of [B, Z]) if (p.lie && p.root.visible && !p.fighter) prone(p, p.lie);
     { const m = A.paper; m.visible = !!S.paper && Z.root.visible && !Z.fighter; if (m.visible) { const f = Math.sin(Z.yaw), g = Math.cos(Z.yaw); m.position.set(Z.x + f * .37, (Z.base || 0) + Z.top - .175, Z.z + g * .37); m.rotation.set(0, Z.yaw, 0); } }
     // Voss himself: the man with the watch
-    { const v = c.suit; if (!S.voss && v.root.visible && !W.hold && dist(me, v) < 4.4) { S.voss = 1; if (seenVoss(G.id)) S.that = 1; } if (S.that === 1 && free()) { S.that = 2; say([['You', 'That guy again?'], ['ARIA', 'No. That’s only a man with a watch. New York has eight million of them.']]); } } };
+    { const v = c.suit; if (!S.voss && v.root.visible && !W.hold && dist(me, v) < 4.4) { S.voss = 1; if (sawVoss(G.id).again) S.that = 1; } if (S.that === 1 && free()) { S.that = 2; say([['You', 'That guy again?'], ['ARIA', 'No. That’s only a man with a watch. New York has eight million of them.']]); } } };
   if (again) hide(); else { put(B, 7.62, DRAINS[0][1], -PI / 2, 1); put(Z, 6.75, -16.75, -PI / 2, 0); } W.up.push(each); return S; }
 // ---- the hook: the place itself is not changed, three of its steps get a second half. Also used by the dark New York, which has none of these men: then nothing happens
 export function hookNY(place, G = {}) { const { cast, people, begin } = place; G.id ||= 'newyork';
