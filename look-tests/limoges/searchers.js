@@ -84,8 +84,8 @@ import { undercover, search, lob, brawl, floor, vossMan, far, sawVoss, cry, echo
 // ---- the third group, at the edge of the lava: one reads the map upside down, one measures the lava with a spade. They are the ones who say it: Voss only said "near the hot bit".
 // One can wait until they look away, throw a stone into the bushes, or talk: they are polite, and the photo they have is upside down. Whoever says "That's me!" gets a fight.
 let hotC = null; export async function hotMen(Person) { if (hotC) return hotC; const c = {};
-  c.lychee = await undercover(Person, { look: 'beach', a: [.80, .58, .06], b: [.92, .88, .78], c: [.62, .08, .10], hat: { c: [.60, .62, .50], brim: .085, droop: .075, tall: .095, wave: 0, band: null } });
-  c.pine = await undercover(Person, { look: 'beach', a: [.08, .34, .16], b: [.92, .84, .32], c: [.82, .44, .06], hat: { c: [.84, .80, .66], brim: .21, droop: .05, band: [.08, .34, .30] } });
+  c.lychee = await undercover(Person, { look: 'beach', a: [.80, .58, .06], b: [.92, .88, .78], c: [.62, .08, .10], hat: { c: [.15, .16, .07], brim: .085, droop: .075, tall: .095, wave: 0, band: null } });
+  c.pine = await undercover(Person, { look: 'beach', a: [.08, .34, .16], b: [.92, .84, .32], c: [.82, .44, .06], hat: { c: [.36, .24, .08], brim: .21, droop: .05, band: [.08, .34, .30] } });
   c.voss = await vossMan(Person); return hotC = c; }
 export function hotHide(c) { for (const k of ['lychee', 'pine', 'voss']) if (c[k]) { c[k].root.visible = false; c[k].calm = true; c[k].think = null; Object.assign(c[k], { x: 3, z: -6 }); } }
 const coconut = () => { const g = new T.IcosahedronGeometry(.088, 2), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + .05 * Math.sin(x * 70 + y * 40) * Math.cos(z * 60); P.setXYZ(i, x * k, y * k * 1.14, z * k); } g.computeVertexNormals(); const e = new T.Mesh(g, new T.MeshStandardMaterial({ color: '#3a2716', roughness: 1 })); e.castShadow = true; return e; };
@@ -287,7 +287,7 @@ export async function figs(W, t, m) { const { me, cast: c, say, tip, snd, look, 
 // No fight here: it is a quiet place. One gets past while both look under a tree on the same side; or one shouts, and the echo sends them the wrong way (it comes back from where one looks: never shout AT them);
 // or, after two tries that went wrong, Shiyo burns a small hole into their map with his one spark. Whoever is seen is sent back, politely. They never come near Shiyo's tree.
 let hikeC = null; export async function hikeMen(Person) { if (hikeC) return hikeC; const c = {};
-  c.guava = await undercover(Person, { look: 'hike', a: [.80, .26, .03], b: [.12, .12, .13], c: [.10, .10, .11], legs: [.26, .24, .17], hat: { c: [.52, .50, .36], brim: .085, droop: .075, tall: .095, wave: 0, band: null }, pack: [.10, .28, .42] });
+  c.guava = await undercover(Person, { look: 'hike', a: [.80, .26, .03], b: [.12, .12, .13], c: [.10, .10, .11], legs: [.26, .24, .17], hat: { c: [.17, .15, .08], brim: .085, droop: .075, tall: .095, wave: 0, band: null }, pack: [.10, .28, .42] });
   c.tamarind = await undercover(Person, { look: 'hike', a: [.06, .34, .40], b: [.12, .12, .13], c: [.10, .10, .11], legs: [.20, .18, .15], hat: { c: [.66, .12, .08], brim: .085, droop: .075, tall: .095, wave: 0, band: null }, pack: [.64, .44, .06] });
   return hikeC = c; }
 export async function hikers(W, t, m) { const { me, cast: c, say, goal, tip, snd, look, live, wait, fade, touch, easy } = t, { sh, talk, front, shy, PZ } = m, [p1, p2] = [c.guava, c.tamarind]; if (!p1 || !p2) return; const scene = me.root.parent, h = (x, z) => W.height(x, z), quiet = () => !/on/.test(document.getElementById('say').className), st = W.hike = { tries: 0, busy: 0, done: 0 };
