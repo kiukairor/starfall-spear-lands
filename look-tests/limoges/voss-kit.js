@@ -62,7 +62,7 @@ export async function undercover(Person, o = {}) {
 // blind = 1 they see nothing, down = 1 they are out, show(on), stop()
 export function search(W, t, g) {
   const { me, say, live, easy } = t, quiet = () => !/on/.test(document.getElementById('say').className);
-  g = Object.assign({ sight: 6.5, cone: .95, close: 1.7, run: 3.6, hear: 11, near: 12, pace: .62, hurry: 1.25, lines: [], s: 0, n: 0, t: 2, on: 1, blind: 0, down: 0, ok: () => true }, g);
+  g = Object.assign({ sight: 6.5, cone: .95, close: 1.7, run: 3.6, hear: 11, near: 12, vary: 3, pace: .62, hurry: 1.25, lines: [], s: 0, n: 0, t: 2, on: 1, blind: 0, down: 0, ok: () => true }, g);
   g.put = () => { g.s = 0; g.t = 2; g.to = null; g.nt = 0; g.away = null; g.who.forEach((p, i) => { const a = g.at[i]; lay(p, 0); Object.assign(p, { x: a[0], z: a[1], yaw: a[2], v: 0, asleep: 0, fallen: 0, calm: true, think: null, hands: null, mode: 'stand', look: 0 }); p.wi = 0; p.rest = 1 + i * 1.3; p.base = W.height ? W.height(p.x, p.z) : 0; }); return g; };
   g.show = on => { g.on = on ? 1 : 0; for (const p of g.who) p.root.visible = !!on; return g; };
   g.noise = (x, z, s = 7) => { if (g.down || !g.on || g.away || Math.min(...g.who.map(p => Math.hypot(p.x - x, p.z - z))) > g.hear) return false; g.to = { x, z }; g.nt = s; g.s = 0; return true; };
@@ -78,7 +78,7 @@ export function search(W, t, g) {
       if (g.s > .35 && !N) { p.v = Math.max(0, p.v - 3 * dt); p.turn(Math.atan2(me.x - p.x, me.z - p.z), dt, 2.2); return; }
       if (N) { walk(p, { x: N.x + (i ? -.6 : .5), z: N.z + (i ? -.4 : .3) }, g.hurry, dt); return; }
       if (p.rest > 0) { p.rest -= dt; p.v = Math.max(0, p.v - 2.5 * dt); if (P[p.wi][2] != null) p.turn(P[p.wi][2], dt, 2); return; }
-      if (walk(p, { x: P[p.wi][0], z: P[p.wi][1] }, g.pace, dt) < .35) { p.rest = (P[p.wi][3] ?? 1.6) + Math.random() * 3; p.wi = (p.wi + 1) % P.length; } });
+      if (walk(p, { x: P[p.wi][0], z: P[p.wi][1] }, g.pace, dt) < .35) { p.rest = (P[p.wi][3] ?? 1.6) + Math.random() * g.vary; p.wi = (p.wi + 1) % P.length; } });
     if (W.hold || W.fight || !g.ok()) return;
     if (g.dist() < g.near && quiet() && (g.t -= dt) < 0 && g.n < g.lines.length) { g.t = 9; const n = g.n++; say(g.lines[n]).then(() => live() && g.said?.(n)); }
     if (g.blind) return;
@@ -132,7 +132,7 @@ export function floor(W, p) { const h = W.height ? W.height(p.x - Math.sin(p.yaw
 export async function vossMan(Person) {
   const p = await Person.make('v1'); p.acts({ walk: 'm_walk_neutral_01', idle: ['m_idle_neutral_01'] });
   const coat = pic(canvas(256, 256, (g, w) => { g.fillStyle = '#12141b'; g.fillRect(0, 0, w, w); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},.05)`; g.fillRect(Math.random() * w, Math.random() * w, 2, 1); } g.fillStyle = '#7a1420'; g.fillRect(0, 0, 14, w); g.fillRect(w - 14, 0, 14, w); g.fillStyle = '#b8923e'; g.fillRect(14, 0, 3, w); g.fillRect(w - 17, 0, 3, w); }));
-  p.coat = p.body.cape || cape(p.body, coat);
+  p.coat = p.body.cape || cape(p.body, coat, .32);
   const b = new Build(); b.color(1.25, 1.22, 1.15).turn([[.001, .010], [.026, .010], [.030, .004], [.030, -.004], [.026, -.010], [.001, -.010]], 20, 1, 1); b.color(.75, .56, .18).turn([[.029, .006], [.034, 0], [.029, -.006]], 20, 1, 1).tube([V(0, 0, -.03), V(.01, -.02, -.06), V(.0, -.07, -.08)], .003, 5);
   p.watchO = mesh(b, { roughness: .25 }); p.root.visible = false; p.calm = true; return p; }
 export function far(W, p, x, z, yaw) {
