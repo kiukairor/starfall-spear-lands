@@ -58,8 +58,9 @@ Done: the Grand Tour with voices and music; loops, corkscrews, flights and figur
 6. **Lille and Roubaix: reworked.** The street is now the big street fair, with stalls, flags, people, a brass band and two dancing giants; the hero is the legs of one of them. See `HANDOFF.md`.
    **Done (31 December):** in the races one can fall off at the sides of loops, bridges and jumps, drives back by oneself, and is put back only if there is no way back. Every loop (except in space) has a way past it on the right, and nobody is pulled to the side any more. Sir Tock and the Ladybird have many more scenes (`Duo` in `tour.js`). From the shelf and from the end of each race one menu leads to every other race, the theatre and Shiyo's lands (`ways()` in `tour.js`).
    **Done (31 December):** helpers in every race (a rocket is a rocket boost); New York without blinking shop windows; Mafate with the faham, Shiyo's tree and the eggshell; the boat in Senegal is pulled with a rope; words in capital letters are spoken, not spelled.
-   **Next:** the football match in Beaubreuil; more of Voss's people. Later, not urgent: a race through the old tunnels under Limoges and past its famous station.
-7. Beaubreuil: a proper football match for the ship, a school (perhaps with photos of the author). More of Voss's people in other places.
+   **Done (31 December):** Beaubreuil rebuilt after the author's photographs; the yard of the school Gérard Philipe with the football match for the ship; a side quest about the basketball cup of 1993 in the sports hall. See `HANDOFF.md`, "Beaubreuil, the school yard and the hall".
+   **Next:** more of Voss's people. Later, not urgent: a race through the old tunnels under Limoges and past its famous station.
+7. More of Voss's people in other places. The new places of Beaubreuil still have to be played by the author.
 8. Parked: a race through the old tunnels under Limoges and past its famous station (not urgent; look at real photographs first), choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness.
 
 **Questions the author has not answered yet:** the rap with the voice or without words? Émile (19, carried the coal) as the first person who disappeared? The new fights in the school: right, too easy or too hard? Is Lille right after Kabylia, for everybody?

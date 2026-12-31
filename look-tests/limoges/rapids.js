@@ -1,6 +1,6 @@
 // Down the river in a canoe. White water, black rocks, golden woods; and at the end a page that is not the same page any more.
 import * as T from './lib/three.module.min.js';
-import { makeSite } from './site.js'; import { V, clamp, mix, smooth, noise, Build, canvas, pic } from './kit.js'; import { paddle } from './fighter.js'; import { evening } from './evening.js';
+import { makeSite } from './site.js'; import { V, clamp, mix, smooth, noise, Build, canvas, pic } from './kit.js'; import { paddle } from './fighter.js'; import { evening } from './things.js';
 import { autumn, face, forest, litter, scrub, water, land, georgians, letters } from './georgia-kit.js';
 const SUN = V(-.30, .30, -.90).normalize(), END = -232, WY = -.10, cx = z => 7 * Math.sin(z * .021) + 3.2 * Math.sin(z * .053 + 1), wide = z => 8.4 + 1.6 * Math.sin(z * .037 + 2) - 1.2 * smooth(-95, -110, z) * smooth(-150, -130, z), wild = z => clamp(smooth(-34, -52, z) * (1 - smooth(-84, -92, z)) + smooth(-100, -112, z) * (1 - smooth(-196, -208, z)));
 const H = (x, z) => { const l = Math.abs(x - cx(z)), w = wide(z), n = (noise(x * .21, z * .21) - .5); return -1.1 + 1.5 * smooth(w - 1.6, w + 1.0, l) + smooth(w + .5, w + 34, l) * (13 + 7 * noise(z * .02, 4)) + n * .9 * smooth(w, w + 5, l); };

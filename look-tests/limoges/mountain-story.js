@@ -1,5 +1,5 @@
 // What happens on the mountain above the village. A little goat with a big name, a monkey that wears ARIA, a mountain that answers, and a photograph with one person too many.
-import * as T from './lib/three.module.min.js'; import { V, clamp, mix, smooth, noise, Build } from './kit.js'; import { Kase } from './kase.js'; import { Skills, LIST } from './skills.js'; import { lay } from './fighter.js'; import { smoke } from './georgia-kit.js'; import { H, PY, PZ, GULLY } from './mountain-kit.js'; import { MK, KD, inArms } from './fur.js';
+import * as T from './lib/three.module.min.js'; import { V, clamp, mix, smooth, noise, Build } from './kit.js'; import { Kase } from './kase.js'; import { Skills, LIST } from './kase.js'; import { lay } from './fighter.js'; import { smoke } from './georgia-kit.js'; import { H, PY, PZ, GULLY } from './mountain-kit.js'; import { MK, KD, inArms } from './fur.js';
 import { tin, glove, remote, SPRING, NICHE, PASS } from './mountain.js';
 const TAU = 6.28319, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), sum = (who, s) => { let h = 2166136261; for (const c of who + '|' + s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(16).padStart(8, '0'); };
 export async function climb(W, { say, goal, tip, me, snd, post, look, live, wait, fade, next, choose, input, touch, easy, two, keys, pressed }) {

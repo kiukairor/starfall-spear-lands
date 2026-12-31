@@ -12,7 +12,7 @@ export function stony(p) { if (p.stone) return p.stone; const u = { value: 0 }, 
 export const phones = (p, on) => { const a = p.body.att[0]; if (a) a.o.visible = on; };
 // ---- the camera, and small helpers, the same in all four places
 export function film(W, { say, live, look, me }) {
-  const y = p => p.base || 0, sit = p => p.mode === 'sit' ? .42 : 0, hd = p => y(p) + 1.52 - sit(p), look2 = (p, q) => { p.yaw = face(p, q); };
+  const y = p => p.base || 0, sit = p => p.mode === 'sit' ? .42 : 0, hd = p => y(p) + (p.head ? p.head + .04 : 1.52) - sit(p), look2 = (p, q) => { p.yaw = face(p, q); };
   const talk = L => say(L).then(() => live() || new Promise(() => { })), front = (p, d = 1.4, s = .42, f = 34, lit = 2.2) => ({ p: V(p.x + Math.sin(p.yaw) * d + Math.cos(p.yaw) * s, hd(p) + .05, p.z + Math.cos(p.yaw) * d - Math.sin(p.yaw) * s), q: V(p.x, hd(p) - .03, p.z), f, ap: .024, focus: d, lit });
   const over = (a, b, s = 1, f = 38, lit = 2.0) => { const u = V(b.x - a.x, 0, b.z - a.z).normalize(), l = V(u.z, 0, -u.x); return { p: V(a.x, hd(a) + .14, a.z).addScaledVector(u, -.64).addScaledVector(l, s * .52), q: V(b.x, hd(b) - .08, b.z), f, ap: .02, focus: Math.hypot(a.x - b.x, a.z - b.z) + .5, lit }; };
   const until = f => new Promise(ok => { const g = (_, dt) => { if (f(dt)) { W.up.splice(W.up.indexOf(g), 1); if (live()) ok(); } }; W.up.push(g); }), move = (s, f) => { let t = 0; return until(dt => { t = Math.min(1, t + dt / s); f(smooth(0, 1, t), t); return t >= 1; }); };

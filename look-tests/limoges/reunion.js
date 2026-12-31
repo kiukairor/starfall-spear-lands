@@ -1,6 +1,6 @@
 // La Réunion, today. A black beach, a mountain that is awake, a road cut by lava, and an old man who has kept a glass for somebody. Here the second case begins.
 import * as T from './lib/three.module.min.js'; import { GROUND, tufts, stones } from './nature.js';
-import { makeSite } from './site.js'; import { V, clamp, mix, smooth, noise, Build, canvas, pic } from './kit.js'; import { Kase } from './kase.js'; import { Skills } from './skills.js'; import { face, smoke, felt } from './georgia-kit.js';
+import { makeSite } from './site.js'; import { V, clamp, mix, smooth, noise, Build, canvas, pic } from './kit.js'; import { Kase } from './kase.js'; import { Skills } from './kase.js'; import { face, smoke, felt } from './georgia-kit.js';
 import { searchers, camp, troop, CAMP } from './searchers.js'; import { landing } from './pocket-dragon.js';
 import { palms, bananas, bushes, roselle, kaz, bird, lavaMat } from './island-kit.js';
 const SUN = V(-.62, .50, .60).normalize(), F0 = 7, F1 = 33, FZ0 = -7.5, FZ1 = 3.6, TY = 1.6, HOUSE = V(43, TY + .72, -7.2), GATE = V(36.2, TY, -1.0), LAVA = TY - .95;

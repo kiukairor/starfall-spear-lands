@@ -1,6 +1,6 @@
 // Away on a horse called Semicolon, at first light, with three riders behind. Jump over the trunks, keep away from the stumps, and push them out of the saddle.
 import * as T from './lib/three.module.min.js';
-import { makeSite } from './site.js'; import { V, clamp, mix, smooth, noise, Build, canvas, pic } from './kit.js'; import { paddle, pick, lay } from './fighter.js'; import { Skills } from './skills.js';
+import { makeSite } from './site.js'; import { V, clamp, mix, smooth, noise, Build, canvas, pic } from './kit.js'; import { paddle, pick, lay } from './fighter.js'; import { Skills } from './kase.js';
 import { autumn, face, forest, litter, scrub, water, land, georgians, letters } from './georgia-kit.js'; import { makeSteed, astride, dismount } from './steed.js';
 const SUN = V(-.46, .20, -.86).normalize(), END = -452, px = z => 10 * Math.sin(z * .0152) + 4.5 * Math.sin(z * .041 + 2), HALF = 3.5, FORD = -236, LAKE = z => smooth(-468, -474, z);
 const H = (x, z) => { const l = Math.abs(x - px(z)), n = (noise(x * .2, z * .2) - .5), f = Math.abs(z - FORD); return .10 * (noise(z * .09, 5) - .5) + smooth(3.4, 26, l) * (7 + 6 * noise(z * .017, 4) + (x < px(z) ? 3 : 0)) * smooth(4, 22, f) * (1 - .8 * LAKE(z)) + n * .8 * smooth(3.6, 8, l) - .55 * (1 - smooth(1.2, 3.4, f)) - 1.3 * LAKE(z); };

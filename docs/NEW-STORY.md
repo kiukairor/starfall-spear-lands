@@ -336,7 +336,7 @@ ARIA gives two opinions here. One really helps: the scratches inside the watch a
 
 ## The little game gives real skills (the author's idea, 29 December 2026)
 
-What Shiyo learns, you learn (`skills.js`). The console can be opened everywhere, with the button "Pocket Hoshi" or G, once it has been found.
+What Shiyo learns, you learn (`Skills` in `kase.js`). The console can be opened everywhere, with the button "Pocket Hoshi" or G, once it has been found.
 
 | In the little game | In real life |
 |---|---|
@@ -775,3 +775,7 @@ What this means for everything built from now on:
 **31 December, the author, on Shiyo and La Réunion:** Shiyo belongs to La Réunion. His wings are leaves of a tree of the island, and so he could find the way there. The shell from the theatre is an eggshell. In Mafate it is put where it belongs, and a new Shiyo begins to grow in it. In the same place grows the faham. The old Gramoun says that the bissap gets way better with it; without it the hero drinks and is stuck on the island. *Open:* when does somebody knock at Elie's door? (A good last picture for the very end.)
 
 **31 December, the author, a joke:** his child had heard "hit the road" in La Réunion (the line was "ate the road"). Now ARIA hears it, too, starts an old song, snaps her fingers and waits. He asks who Jack is. "Okay. Forget about it." Only the title and a few words of the song are spoken, nothing is sung.
+
+**31 December, the author, on Beaubreuil:** he sent photographs of the quarter and of "the famous school Gérard Philippe". The kids of Beaubreuil say that the ship on their lawn is theirs; a football match in the school yard settles it, and then they look after ARIA. This replaces "a ship alone on a lawn".
+
+**31 December, the author, on basketball:** Limoges needs a story about basketball and its club, perhaps with Richard Dacoury and Yann Bonato. Built as a side quest: Voss pulled time back, and one evening fell out, the evening of 15 April 1993. The cup is gone and nobody remembers it, except the caretaker. The hero plays that evening again. *Open:* should the two players become characters? Only if they agree.
