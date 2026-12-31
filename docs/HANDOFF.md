@@ -572,9 +572,11 @@ It was not a pose set too early and nothing left over from an earlier visit.
 - `W.climb` lays a beaten man on his own floor and moves him with the building. `W.put` always makes somebody stand up who still lay.
 - Whoever speaks on the floor keeps the pose of his fall (before, he lay as stiff as a board).
 - `spot()` finds the nearest place with free floor on all sides: no wall, no window, no desk, no other man, and not where somebody stands or runs in the next scene (`keep` in each `round`). `falls()` gives him that place when he begins to fall; after the fight it is checked once more while the picture is black.
-- `around()`: one walks around a man on the floor, or jumps over him, not through him.
-- `apart()`: two drivers who are pushed into the same corner no longer stand in each other.
+- `around()`: a man on the floor pushes the hero away softly: one walks around him, steps over him slowly or jumps. Never a hard wall: the robot was locked in once between a man, a desk and the window. `off()` does the same during a fight.
+- `apart()`: two drivers who are pushed into the same corner no longer stand in each other. Open: for a moment in a fight, the feet of one who stands can still be at the feet of one who lies.
 - Nothing in the rules of the fights was changed: same blows, same lives, same times.
+
+**Found on the way, in every chapter:** the hidden menu still took keys. Tab and then Enter while playing pressed the invisible button "Museum" and threw the player out of the chapter. One new line in `index.html` (`#menu.off`, `visibility:hidden`) repairs it.
 
 **How to test:** `tools/quick/tower.js MODE [prefix]` climbs from the lobby to the roof and looks at every man after every step of time: is he on his own floor, inside the walls and the glass, not in a desk? `win`, `play` (really fights), `lose` (loses every fight once), `bad` (real keys: every key, into everything, back down the stairs), `again` (leaves on floor 24, comes back through "Places"). It prints BAD and takes a picture for each fault. The tower as it was gave 26 of them in one climb.
 
