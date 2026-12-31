@@ -778,4 +778,6 @@ What this means for everything built from now on:
 
 **31 December, the author, on Beaubreuil:** he sent photographs of the quarter and of "the famous school Gérard Philippe". The kids of Beaubreuil say that the ship on their lawn is theirs; a football match in the school yard settles it, and then they look after ARIA. This replaces "a ship alone on a lawn".
 
-**31 December, the author, on basketball:** Limoges needs a story about basketball and its club, perhaps with Richard Dacoury and Yann Bonato. Built as a side quest: Voss pulled time back, and one evening fell out, the evening of 15 April 1993. The cup is gone and nobody remembers it, except the caretaker. The hero plays that evening again. *Open:* should the two players become characters? Only if they agree.
+**31 December, the author, on basketball:** Limoges needs a story about basketball and its club, perhaps with Richard Dacoury and Yann Bonato. Voss pulled time back, and one evening fell out, the evening of 15 April 1993. The cup is gone and nobody remembers it, except the caretaker. The hero plays that evening again.
+
+**31 December, the author, later:** Dacoury and Bonato appear in Beaublanc, teach him basketball and check whether he is a true Limougeaud. When he plays badly he sulks, and exactly that proves it: "He's a real Limougeaud, I can tell, even if he can't play." The hero has to go to Beaublanc (the last clock at 4:12 is there); only then comes the football for the ship: "Oh no. Not sport again."
