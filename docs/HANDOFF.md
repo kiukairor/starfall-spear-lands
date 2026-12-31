@@ -230,3 +230,23 @@ He likes the story in general. What is missing: **small adventures and enemies o
 - The photo `data/friends.jpg` was taken inside our own game.
 - **To record:** all of `cellar-story.js`, most of `after-story.js`, and single lines in `museum.js`, `home.js`, `garage.js`, `glacius.js`, `last-story.js`. `voices.py` knows the two new files and one new person, Émile (19, carried the coal). ARIA laughs for the first time in the whole game: check by ear how the voice says "Ha ha ha ha!".
 - **Open:** never seen on a real graphics card; the sounds were never heard; the cap looks a little like a plate from above.
+
+## Helper report: the Grand Tour (races from every place of the journey)
+
+**Built:** six new races, a shelf with six biscuit tins as the way to them (menu: "The Grand Tour"; also a choice at the Bedtime Cup for somebody who comes back), and the mystery. The Cup of the story and its four races are unchanged (checked: the simulation gives exactly the same numbers as before).
+
+| Tin | What is different to drive | What one throws |
+|---|---|---|
+| 1 The Oven (Limoges) | After each round two thin shelves lose one half; hot air carries one over the fire | Glaze, plate, straw, gold dust, white dust, teapot |
+| 2 The Kilns (China, 1650), four rounds | Bridges swing under the car; kiln doors blow fire; under the paper dragon one is faster | Firecrackers (they explode a moment later), swallow, teacup, fan, silk, tiger |
+| 3 The Clocks (Japan) | Brass wheels in the road turn the car away, one tooth after the other; two pendulums; a spring board | Crane, alarm clock, paper umbrella, spring (one jumps), clock hand, top |
+| 4 The River (Georgia) | Slippery, with a current that is fast in the middle; stones, logs, a whirl, a waterfall | Pine cone, nugget, frying pan, paddle, tin beaver |
+| 5 The Beach (Senegal) | The sea comes over the road; where it has just been, one is faster; drums throw one over the boats | Flip-flop, football, basket lid, sail, drum (the others dance), tin crab |
+| 6 Space | Hardly any weight, four gaps one must fly over, one steers in the air | Paper rocket, sock, tin-foil hat, star, comet |
+
+- **Files:** `tour.js` (the shelf, the order, what is open, all the dialogue), `tour-tracks.js` (roads and rules, no pictures; `TOURS`, `GRAND`), `tour-kit.js` (lights along a road, landscape, foam, crushed paper), `race-limoges.js`, `race-china.js`, `race-japan.js`, `race-georgia.js`, `race-senegal.js`, `race-space.js` (pictures, things to throw, sounds). Small hooks in `kartsim.js` and `bedtime.js` (`W.mod`), one line in `main.js`, a few lines in `orbit.js`.
+- **A new race** is one entry in `TOURS` and `GRAND`, one file with `look, tells, build, props, tick, hear`, one entry in `FILES`, `MINI`, `COL`, `hello` and `after`.
+- **To open a lid:** first, second or third in the race before. Reward in buttons: 15, 10, 6 (a better place later pays the difference). In testing mode all tins are open.
+- **Kept in the browser:** `starfall-tour` (best places, lines already said), `starfall-seen` (all places where a story has started, written by `main.js`: useful for other things too).
+- **The mystery:** he recognises a place only if he has really been there. In space: "I’ve never been to space. So that must be wrong." In orbit, only for somebody who has raced in the last tin: "Wait. I know this one."
+- **Open:** no recorded voices yet (`tour.js` is in the list of `voices.py`; new lines also in `bedtime.js` and `orbit.js`). Music is still the `Band` of the first races. Never played by hand, only by a robot and with single pictures. La Réunion and Kabylia could follow.
