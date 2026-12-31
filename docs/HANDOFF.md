@@ -262,6 +262,15 @@ A child of 11, not a small grown-up: surprised, proud, impatient, hungry ("Has i
 
 The box "Sonia. Bring it back." stands on the shelf of the Lumen. Then somebody asks in every country what is in it, and what one does there with such a thing: Georgia 1829 (bury it, twice), New York (out of the window), La Réunion (Voss's men: into the volcano), Dakar (not even into the sea, the fish would move to Brazil), Kabylia (the only thing they did not invent), the AI world (four hundred uses, all of them outside). In Roubaix he can finish the sentence of the man from Paris himself, and Sonia turns it round. `const away = await stinks(W, me)` puts the box into his hand, `away.look()` is a shot of it, `away()` takes it away.
 
+## Shiyo's own lands (31 December)
+
+Four lands of the toy world in which **Shiyo** is the one who runs; the hero only holds the buttons: The Cotton Snow, The Hot Oven, The High Books, Grandfather's Cave. He looks for his grandfather, a real dragon, and finds one warm scale: "Home smells of vanilla, and a bit of fire" (that leads to La Réunion). Not needed for the story: from the start question of the Bedtime Cup and from the menu (`shiyo`).
+
+- `shiyo-lands.js`: the maps. `solo: 1` = Shiyo runs. Colours of a land: `felt`, `ply`, `wall`, `light`; `snow: 1`.
+- `land16.js`: with `solo`, E breathes fire (`p.fire`): it burns biscuits (`b`), melts ice (`i`, new) and throws beetles, moths and frogs away; the leaves carry him nearly twice as long, so gaps of 8 to 12 squares are possible.
+- `diorama.js`: `alone()` moves him; `toys.js`: `W.solo` tells the story. `variant()` in `main.js` gives one place a second name (also for the Bedtime Cup 2; `bedtime2.js` is gone).
+- **Proof:** `node tools/solo-lands.mjs` : a robot finishes all four with the real rules. After every change of a map run it again. Never played by hand.
+
 ## Helper report: Kabylia, a walk up the mountain (point 14)
 
 **Built:** an optional chapter between two moments of the village. New files: `mountain.js` (the place), `mountain-story.js` (what happens), `mountain-kit.js` (land, limestone, cedars, prints, the wide land down to the sea), `fur.js` (a Barbary macaque and a kid with bones and real fur), `data/mountain-photo.jpg` (made by `tools/make/mountain-photo.js` and `.py`).

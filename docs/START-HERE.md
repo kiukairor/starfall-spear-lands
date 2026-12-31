@@ -54,7 +54,7 @@ Done: the Grand Tour with voices and music; loops, corkscrews, flights and figur
 2. **The AI world: done** (the author still has to play it): robots, a city of glass, "find the robot that lies", porcelain as the secret. See `NEW-STORY.md`.
 3. **Dialogues: done** (first pass over the whole story): the hero talks like a child of 11. Rules in `HANDOFF.md`, "How the hero talks".
 4. **The joke with the cheese: done.** He finds the box in the Lumen and carries it from country to country (`stinks()` in `food.js`).
-5. **More levels for Shiyo** in the toy world.
+5. **More levels for Shiyo: done.** “Shiyo’s own lands” (`shiyo-lands.js`): four lands where he runs himself, flies on his leaves and breathes fire. See `HANDOFF.md`.
 6. **Lille and Roubaix: rework.** The author finds them poor as they are.
 7. Beaubreuil: a proper football match for the ship, a school (perhaps with photos of the author). More of Voss's people in other places.
 8. Parked: choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness, a hike in Mafate.
