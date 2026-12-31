@@ -1,0 +1,25 @@
+// Shiyo's own lands. Here HE runs and jumps, and he has fire (E). Not needed for the story: from the start question of the Bedtime Cup, and from the menu.
+// The rules are those of the toy world (land16.js, L.solo), the pictures come from diorama.js (felt, ply, wall: the colours of a land). The story of it is told in toys.js
+import { write } from './land16.js';
+const roof = (L, a, b, y) => { for (let x = a; x < b; x++) for (let q = y; q < 22; q++) L.put(x, q, '#'); }, arc = (L, back, y) => L.row(back, y, 'o..o').row(back - 1, y + 1, 'oo');
+// a wall of ice or biscuits, h high. Fire goes through it
+const wall = (L, back, h, k) => { for (let i = 0; i < h; i++) L.row(back, i, k); return L; };
+export const COTTON = { name: 'THE COTTON SNOW', look: 'shelf', solo: 1, start: [3, 14], snow: 1, felt: [[.74, .82, .92], [.40, .52, .72]], ply: '#5b7fb8', wall: ['#050a24', '#10245c', '#2c4f9a', '#8fb4e0'], light: [3.1, .50, .40], ...write(L => {
+  L.flat(13).deco('sign', 9).row(6, 1, 'ooo'); wall(L.flat(6), 4, 4, 'i'); L.flat(5).row(4, 1, 'oo'); L.gap(3); arc(L, 3, 2); L.flat(7).who('beetle', 3); L.step(2).flat(6).who('beetle', 2);
+  // the first long flight: the leaves carry him
+  L.gap(8).row(7, 2, 'o.o.o.o'); L.step(-2).flat(7).row(5, 0, 'F'); wall(L.flat(8).who('beetle', 6), 3, 3, 'i').row(3, 3, '?H?'); L.up(4).flat(4).who('frog', 2).down(4); L.flat(5).row(3, 0, '^^');
+  L.gap(4).who('reel', 2, 1, { len: 16 }); L.flat(6).row(5, 4, 'oooo').row(5, 3, '===='); L.flat(9).who('moth', 5, 3, { range: 40 }).who('beetle', 2); wall(L.flat(7), 4, 5, 'i').row(6, 1, 'o'); L.flat(4).row(3, 0, 'F'); L.gap(9).row(8, 2, 'o.o.o.o'); L.step(1).flat(6).who('beetle', 3).step(1).flat(5).row(4, 3, 'T').down(2); L.flat(7).who('frog', 3).deco('sign', 5); L.pot(2, [1, 3, 14]).flat(8); }) };
+export const OVEN = { name: 'THE HOT OVEN', look: 'shelf', solo: 1, start: [3, 14], felt: [[.52, .05, .012], [.26, .02, .008]], ply: '#6b2410', wall: ['#1a0402', '#5a0f04', '#c23a08', '#ffb03a'], light: [5.6, .22, .40], ...write(L => {
+  L.flat(12).row(6, 1, 'ooo'); wall(L.flat(7).who('beetle', 6), 3, 4, 'b'); L.flat(4); L.gap(3); L.flat(6).row(3, 0, '^^').row(4, 3, 'oooo'); L.gap(3).step(1); L.flat(7).who('beetle', 3).who('beetle', 1);
+  L.flat(5).row(2, 0, 'S').row(3, 7, 'ooo').row(3, 6, '==='); L.step(4).flat(6).who('frog', 2); L.gap(9).row(8, 3, 'o.o.o.o'); L.step(-4).flat(6).row(4, 0, 'F'); wall(L.flat(6), 4, 3, 'b').row(4, 3, 'T');
+  // over the glow, on two reels
+  L.flat(3); L.gap(11).who('reel', 8, 0, { len: 14 }).who('reel', 3, 1, { up: 1, len: 20 }).row(7, 4, 'o.o.o'); L.step(2).flat(8).who('moth', 5, 3, { range: 46 }).who('beetle', 2); wall(L.flat(7).who('beetle', 5).who('beetle', 6), 2, 5, 'b'); L.flat(4).row(3, 0, 'F'); L.gap(3); L.flat(3).step(1); L.gap(3); L.flat(3).step(1); L.gap(4); L.flat(7).who('frog', 2).row(5, 3, '?H?'); L.down(3); L.flat(6).row(4, 0, '^^^').row(5, 2, '=====').row(4, 3, 'ooo'); L.flat(6).who('beetle', 3); L.pot(2, [2, 3, 14]).flat(8); }) };
+export const BOOKS = { name: 'THE HIGH BOOKS', look: 'shelf', solo: 1, start: [3, 14], felt: [[.05, .34, .30], [.02, .18, .17]], ply: '#c08a4a', wall: ['#2a1450', '#7a3a86', '#e07a6a', '#ffd59a'], light: [6.2, .36, .50], ...write(L => {
+  L.flat(11).deco('flower', 5).row(5, 1, 'ooo'); L.step(2).flat(5).step(2).flat(5).who('beetle', 2).step(2).flat(6).row(4, 3, 'ooo'); 
+  // from high up over the whole valley
+  L.gap(10).row(9, 1, 'o.o.o.o.o'); L.step(-4).flat(6).who('frog', 2); L.flat(4).row(2, 0, 'F'); L.gap(4).who('reel', 2, 2, { up: 1, len: 30 }); L.step(4).flat(6).who('beetle', 2); wall(L.flat(5), 3, 4, 'b'); L.gap(3); L.flat(3); L.gap(10).row(8, 0, 'o.o.o.o').who('moth', 5, 3, { range: 30 }); L.step(-5).flat(8).row(6, 0, 'F').row(3, 3, '?T?');
+  L.flat(4).row(2, 0, 'S').row(1, 6, '===').row(1, 7, 'ooo'); L.step(5).flat(7).who('beetle', 4).who('beetle', 2); L.gap(5).who('reel', 3, 0, { len: 20 }); L.flat(5).row(3, 0, '^'); L.gap(9).row(8, 2, 'o.oHo.o'); L.step(-3).flat(6); wall(L.flat(6), 3, 5, 'i'); L.flat(6).who('frog', 3).deco('flower', 5); L.down(2).flat(4); L.pot(2, [3, 3, 14]).flat(8); }) };
+export const CAVE = { name: 'GRANDFATHER’S CAVE', look: 'cave', solo: 1, start: [3, 14], felt: [[.44, .20, .015], [.24, .09, .01]], ply: '#7a3a1c', light: [2.6, .62, .52], ...write(L => {
+  L.flat(11).deco('lamp', 5); wall(L.flat(5), 3, 4, 'i'); L.flat(6).who('beetle', 2).deco('lamp', 5); L.gap(4); L.flat(5).row(3, 0, '^'); L.gap(7).row(6, 2, 'o.o.o'); L.step(-1).flat(8).who('frog', 3).deco('lamp', 6); wall(L.flat(6), 3, 5, 'b'); L.flat(5).row(3, 0, 'F').deco('lamp', 2);
+  L.gap(12).who('reel', 9, 0, { len: 12 }).who('reel', 4, 1, { len: 14, ph: 2 }).row(8, 4, 'o.o.o.o'); L.step(1).flat(7).who('moth', 3, 3, { range: 40 }).who('beetle', 2).deco('lamp', 5); wall(L.flat(4), 2, 5, 'i'); wall(L.flat(4), 2, 5, 'b'); L.flat(5).row(3, 0, 'F'); L.up(3).flat(5).who('frog', 2).down(3); L.gap(8).row(7, 2, 'o.o.o.o'); L.flat(8).deco('lamp', 6).row(6, 1, 'oooooo').row(6, 2, 'oooooo').row(6, 3, 'oooooo'); L.flat(9).deco('nest', 8); L.pot(2, 'end').flat(6).deco('lamp', 3); roof(L, 0, L.x, 20); }) };
+export const SOLO = [COTTON, OVEN, BOOKS, CAVE];
