@@ -52,21 +52,24 @@ face = box(h.shape, 800, 480, 1250, 1000); hair = blur(hair, 4) * (1 - .8 * blur
 m = np.zeros_like(h); m[..., 0] = skin; m[..., 1] = hair; m[..., 2] = pink; Image.fromarray(np.clip(m * 255, 0, 255).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS).save(f'{out}/girl_head_m.jpg', quality=88)
 
 # ---- masks for the bodies that are already in the game (their pictures are not changed): the boy in the hoodie and in summer, the older hero as a man and as a woman
-def mask(name, skin, hair=None, zones=None, size=1024, q=88):
+ink_of = lambda a: (lum(a) > 14).astype(np.float32)
+def mask(name, skin, hair=None, zones=None, size=1024, q=88, close=0):
     a = load(f'{out}/{name}_c.jpg'); h, w = a.shape[:2]; s = w / 2048; r, g, b = a[..., 0], a[..., 1], a[..., 2]; L = lum(a); xx, yy = np.meshgrid(np.arange(w) / s, np.arange(h) / s)
     e = dict(r=r, g=g, b=b, L=L, x=xx, y=yy, c=(r - b) / np.maximum(r, 1), ink=(L > 14)); m = np.zeros_like(a)
     f = lambda t: blur(t(e).astype(np.float32), 1.5 * max(s, .5)) if t else 0
     m[..., 0] = f(skin); m[..., 1] = f(hair)
+    if close:  # small holes in the skin (eye sockets, nostrils, lips, deep shade) are skin, too; a beard is too big to close
+        sk = m[..., 0]; big = blur((blur(sk, close * s) > .62).astype(np.float32), 2 * s); m[..., 0] = np.maximum(sk, big * ink_of(a))
     for z, t in (zones or []): m[..., 2] = np.maximum(m[..., 2], z * f(t))
     Image.fromarray(np.clip(m * 255, 0, 255).astype(np.uint8)).resize((size, size), Image.LANCZOS).save(f'{out}/{name}_m.jpg', quality=q)
 face = lambda e: e['ink'] & (e['c'] > .28) & (e['r'] > 30) & (e['L'] > 24) & ~(((e['x'] < 340) & (e['y'] > 1180)) | (e['y'] > 1480))
-mask('hero_head', face)
+mask('hero_head', face, close=14)
 mask('hero_body', lambda e: e['ink'] & (e['y'] > 1690) & ((e['x'] < 530) | (e['x'] > 1520)) & (e['r'] > e['g'] + 8) & (e['r'] > 40),
      zones=[(.5, lambda e: e['ink'] & (e['y'] < 940) & ((e['x'] < 620) | (e['x'] > 1420))), (1, lambda e: e['ink'] & (e['L'] > 62) & (np.abs(e['r'] - e['b']) < 46) & ~((e['y'] < 940) & ((e['x'] < 620) | (e['x'] > 1420))) & ~((e['y'] > 1560) & (e['x'] > 440) & (e['x'] < 1600) & (e['L'] < 75) ) & ~((e['y'] > 1690) & ((e['x'] < 530) | (e['x'] > 1520)))) ])
 low3 = lambda e: ((e['x'] < 340) & (e['y'] > 1180)) | ((e['x'] < 800) & (e['y'] > 1620))
-mask('hot_head', lambda e: e['ink'] & (e['c'] > .26) & (e['r'] > 36) & (e['r'] > e['g'] + 6) & ~low3(e), size=768)
+mask('hot_head', lambda e: e['ink'] & (e['c'] > .26) & (e['r'] > 36) & (e['r'] > e['g'] + 6) & ~low3(e), size=768, close=16)
 mask('hot_body', lambda e: e['ink'] & (e['r'] > e['g'] + 10) & (e['r'] - e['b'] > 24) & (e['r'] > 52))
-mask('a3_head', lambda e: e['ink'] & (e['c'] > .21) & (e['r'] > 26) & (e['r'] > e['g'] + 5) & ~low3(e), size=768)
+mask('a3_head', lambda e: e['ink'] & (e['c'] > .21) & (e['r'] > 26) & (e['r'] > e['g'] + 5) & ~low3(e), size=768, close=11)
 mask('a3_body', lambda e: e['ink'] & (e['r'] > e['g'] + 12) & (e['r'] - e['b'] > 30) & (e['r'] > 60))
 
 # ---- Tata, the hero grown up when the hero is a girl: the hair turns white, the rest stays

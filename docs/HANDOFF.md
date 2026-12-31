@@ -557,3 +557,38 @@ Seven places got Voss's people on one day, and nobody had played them by hand. T
 - Mafate: the way up the slope is cleared of plants but has no earth; the two long looks under the tree fern are twelve seconds, which is long if one only watches.
 - The museum: the heel of the lower hand, see above.
 - The longer coat of Voss is the same cloth as before, only longer. From straight in front he still reads mostly as a dark suit; that is why he stands side-on everywhere now.
+
+## Helper report: choose your hero, step 1 (the chooser, the bodies, skin, style, the older hero) (31 December, night)
+
+**A proposal, built, the author has not seen it.** It follows "Parked: choose your hero" in `NEW-STORY.md`. Step 2 (the texts) and step 3 (the voices) are not done.
+
+**What a player meets**
+
+- **Whoever does not choose keeps the hero as he always was.** The same body, the same pictures, voice 8, every old recording. Nothing is painted for him, and no file of his was changed.
+- **The chooser "Who are you?"** opens at the first "Walk here", before the museum begins: the camera goes to the hero, white text on the left, no frame. Three rows: a girl or a boy; five tones of skin; three styles (Grey, Night, Sand: the same hoodie, trousers and headphones in other colours). Arrows or W A S D and Enter, the mouse, or a finger. The body changes at once. "This is me" starts the story.
+- **It is kept in the browser** (`starfall-hero`), so it is asked only once. The menu of every place has the button "Change the hero"; the place is then built again with the new hero.
+- **The girl** is a body and a face of her own (a child's face, a ponytail), about 1.52 m; the boy is 1.74 m. She wears the grey hoodie with the hood on her back, and the same headphones on her hair. In warm places: the black shirt with the number 10, light jeans, the hat, the headphones around her neck.
+- **The older hero** follows. For a boy he is Tonton, as before, with the chosen skin. For a girl she is **Tata**: a woman with white hair, the same dark blue on her head with the two gold lines, the same sunglasses, long sleeves, the chosen skin. She sits where he sits in Dakar, on the wave, in the arena, on the roof and on the bench in Limoges.
+- **A girl never speaks with the boy's voice**, and Tata never with Tonton's: until their recordings exist (step 3) their lines are text without sound. The speaker's name on screen still says "Tonton", and the lines still say "boy" (step 2).
+
+**Decided by the helper, to be confirmed by the author**
+
+1. The name stays open, as today. Nobody says a name.
+2. The older self keeps the same lines. Only "Tonton" becomes "Tata", and he/him/his become she/her.
+3. The girl is smaller than the boy (1.52 m against 1.74 m), because she is a child's body and looks wrong when it is stretched.
+4. The three styles are colours, not other clothes.
+
+**Where it is in the code**
+
+- `hero.js`: everything. `Hero` (the choice, `Hero.girl`, `Hero.name('Tonton')`, `Hero.voice(who)`, `Hero.ask()`, `Hero.menu()`), `SKINS`, `STYLES`, and `heroKind()`.
+- A chapter says only `Person.make('hero')`, `Person.make('hot')` or `Person.make('elder')` (the hero grown up). `makeBody()` in `folk.js` asks `heroKind()` which body and which pictures that is. For the hero who was never chosen it answers "as it is".
+- Skin, hair and style are **painted over the pictures** once for each choice, in a canvas, with one small mask for each body (`data/*_m.jpg`: red = skin, green = hair, blue = cloth). So everything that reads the pictures follows.
+- `main.js`: five new lines (the chooser before `begin()`, the menu button, a new hero after a new choice, the voice rule). `dakar.js` and `last.js` ask for `'elder'` instead of `'a3'`, and make their people again after a new choice. `swim()` in `folk.js` takes the colour of the bare legs.
+- New bodies: `data/girl.json` (Female_Child_01) and `data/tata.json` (Female_Adult_02), both Microsoft Rocketbox, MIT. How they were made: `tools/make/rocketbox.js` (the body), `rocketbox-tex.py` (the pictures), `hero-bake.py` (her clothes, Tata's white hair, all masks).
+
+**How to test**
+
+- `node tools/quick/herochoose.js PREFIX`: the chooser with real keys and the mouse, also badly; four pictures.
+- `node tools/quick/heroview.js PLACE HERO PREFIX [tonton]`: the hero from the front, whole and close (`g00` = girl, skin 0, style 0; `b40` = boy, darkest skin; `-` = nobody has chosen).
+- `node tools/quick/heroall.js HERO PREFIX PLACE PLACE`: opens places with that hero, counts errors and broken bones, one picture each.
+- By hand: open the game in a private window, "Walk here". Without the chooser: add `?hero=ask` only for tools; tools (`?test`) never see the chooser by themselves, so no robot of another helper waits for it.

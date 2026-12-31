@@ -792,6 +792,10 @@ What this means for everything built from now on:
 - Things that will need a second version: the hero's voice and the voice of the older hero, the toy hero, the clothes from the shops, the photograph with the sixth person, Papi's "my boy", Awa's and Lina's lines about him.
 - To be decided by the author: does the name stay open (as today), and does the older self keep the same lines?
 
+**No longer parked (the author, 31 December 2026: "go parked ideas"). Step 1 is built: a proposal, built, the author has not seen it.** At the first "Walk here" the game asks "Who are you?": a girl or a boy, five tones of skin, three styles (Grey, Night, Sand). Whoever does not choose keeps the hero as he always was. For a girl the older hero is **Tata**: a woman with white hair, the same sunglasses and the same blue and gold on her head, long sleeves. The skin of the older hero is always the skin of the hero. The texts and the voices follow in the next two steps; until then the girl's lines are text without sound. See `HANDOFF.md`, "Helper report: choose your hero".
+
+**Decided by the helper, to be confirmed by the author:** (1) the name stays open, as today; (2) the older self keeps the same lines: only "Tonton" becomes "Tata", and he/him/his become she/her; (3) the girl is smaller than the boy; (4) the three styles are colours of the same clothes.
+
 ## The end as it is built now (30 December 2026). It replaces what "Step 11" and "The end" say about the five locks
 
 `last` (Voss gives up his watch, the fifth key; Papi's last hand points at the house) → `cellar` (the door was never locked, the sign "PAS ENCORE"; the porcelain clock that Papi baked for Voss, stopped at 4:12; five friends, five locks, five keys of iron, paper, wood, clay and gold; with each key somebody comes back; Papi forms again out of the dust: "This time you didn't ask."; the lever: 4:13; ARIA: "Four thirteen ... I've never seen it.") → `after` (pigeons, Inès's message, the soup, the goodbye at the blue door, the very last question, and ARIA laughs for the first time) → home → end card.
