@@ -557,3 +557,19 @@ Seven places got Voss's people on one day, and nobody had played them by hand. T
 - Mafate: the way up the slope is cleared of plants but has no earth; the two long looks under the tree fern are twelve seconds, which is long if one only watches.
 - The museum: the heel of the lower hand, see above.
 - The longer coat of Voss is the same cloth as before, only longer. From straight in front he still reads mostly as a dark suit; that is why he stands side-on everywhere now.
+
+## Helper report: jiu-jitsu in the darkness (31 December)
+
+**A proposal, built. The author has not seen it.** Only in the four places of the darkness. The story is in `NEW-STORY.md`, "Jiu-jitsu in the darkness".
+
+**Files.** `grapple.js` is new and has only the bodies: the positions (`POSE`), two throws (`throwing('hip' | 'sweep', height, height)`) and `Pair`, which holds two people in one small world. `jiu.js` is new and has everything else: the men who complain (`grumblers`, `WORDS`), the throw (`grumble`), the morning (`LANE`, `SORRY`), the room with the mat (`dojo`), Mr. Kubo (`kubo`, `invite`) and the evening on the mat (`mat`). In `walk.js` there is one new function, `Person.grappling()`, and one line that calls it when `person.gr` is set. The four places and `darkkit.js` have a few new lines each. `lille-kit.js` now exports `aged()`.
+
+**How the bodies are made.** A position says for A and B: where the hip is, where the spine and the belly point, where the feet stand, and where each hand goes: to a place on the ground, or onto a bone of the other one (`['B', 'L_Forearm', [x, y, z]]`). So hands stay on the jacket when the other one moves. `pair.go(POSE.side, seconds, ...on the way)` moves from what is on the screen now, `pair.now()` cuts, `pair.run(row)` plays a throw. `pair.lean`, `pair.push` and `pair.slap` are laid on top. At the end `pair.leave()` or `stand([people])`. **Nothing at the neck, nobody lands on the head:** keep it so in every new position.
+
+**The throw.** `grumble(W, tools, F, [{ p, id, throw, to, mid, ...WORDS.x }], { tool, low })`. A man complains when the hero comes near; for some seconds there is the prompt "Throw" (E). Whoever simply goes on hears him calm down. Whoever throws: the man lands on his back or sitting, taps the ground twice, says one small sentence, turns grey, and counts in the list of the darkness like everybody else (less colour, more push-ups, and he stands in the lane in the morning). No points, no music. ARIA speaks out of the pocket, another line each time (`SCOLD`); after the fifth she says nothing.
+
+**The mat.** Four positions and the hold. A key at a time, shown on the screen: left or right (every key of that half of the keyboard), or Space, E, Enter; fingers press the same signs; a controller works with the stick for left and right, **but its button for Space on the mat is not tested**. After each defeat the time to answer is half a second longer (three times). In testing mode there is no time limit and N ends it. After three taps that he did not hear the evening ends without a win, so nobody is stuck.
+
+**Kept in the browser:** `starfall-jiu` = `{ thrown, spared, mat }`, set back when the darkness begins.
+
+**Test:** `tools/quick/jiu.js MODE` with real keys: `throw`, `past`, `win`, `late`, `never`, `idle`, `wrong`, `skip`; `PLACE=darkyork` or `PLACE=darkhome` for the other places.
