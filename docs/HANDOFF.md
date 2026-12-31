@@ -514,7 +514,7 @@ All lines of these people stay in `searchers.js`, because `voices.py` reads that
 **Open.**
 - Never played by hand, on a phone or on a real graphics card. The voices are recorded and never heard. The sounds (glass, steps of iron, the pieces) were never heard.
 - The machine has the bare hands of the body under the armour, like the Iron Guest and the guards in China. The pieces on the floor have no hands. Gloves of iron would be better.
-- China, written before this scene, still has "It's ... empty. There's nobody in there!" and "Voss? Like the professor on the little sign in the museum?". See the seam in `NEW-STORY.md`.
+- China, written before this scene, had "It's ... empty. There's nobody in there!" and "Voss? Like the professor on the little sign in the museum?". Repaired: with the scene switched on, two new lines are said there. See "Helper report: the tower, men on the floor", last part.
 - The glass that hangs in the air and the brass plate with the name are our ideas, not the author's.
 - `tools/museum-limoges.js` is old and was left alone; it does not know this scene.
 
@@ -557,3 +557,27 @@ Seven places got Voss's people on one day, and nobody had played them by hand. T
 - Mafate: the way up the slope is cleared of plants but has no earth; the two long looks under the tree fern are twelve seconds, which is long if one only watches.
 - The museum: the heel of the lower hand, see above.
 - The longer coat of Voss is the same cloth as before, only longer. From straight in front he still reads mostly as a dark suit; that is why he stands side-on everywhere now.
+
+## Helper report: the tower, men on the floor (31 December, late evening)
+
+**What the author saw:** men lie on the floor before any fight, and one floats in the air outside the window.
+
+**The cause, measured, not guessed.** In the tower the hero stays at height zero and the building goes down around them. Everybody else gets the difference in height as `lift` (`W.climb`). For a man on the floor that was wrong in two ways:
+- **Beaten, eyes shut (`asleep`):** his pose (`sprawl`) does not know `lift`. He stayed at the height of the hero, so on the next floor he lay there again, although nobody had fought there (floors 2, 25, 42 and 60).
+- **Beaten, and he had spoken (`asleep = 0`: the driver on floor 24, the leader on 59):** he got `lift`, but his body is turned on its back, so "down" was "along the floor". He slid as many metres sideways as the hero had climbed, up to seven, through desks and walls, or, when he had fallen with his feet to the glass, out of the window.
+
+It was not a pose set too early and nothing left over from an earlier visit.
+
+**What it is now** (all in `tower.js`):
+- `W.climb` lays a beaten man on his own floor and moves him with the building. `W.put` always makes somebody stand up who still lay.
+- Whoever speaks on the floor keeps the pose of his fall (before, he lay as stiff as a board).
+- `spot()` finds the nearest place with free floor on all sides: no wall, no window, no desk, no other man, and not where somebody stands or runs in the next scene (`keep` in each `round`). `falls()` gives him that place when he begins to fall; after the fight it is checked once more while the picture is black.
+- `around()`: one walks around a man on the floor, or jumps over him, not through him.
+- `apart()`: two drivers who are pushed into the same corner no longer stand in each other.
+- Nothing in the rules of the fights was changed: same blows, same lives, same times.
+
+**How to test:** `tools/quick/tower.js MODE [prefix]` climbs from the lobby to the roof and looks at every man after every step of time: is he on his own floor, inside the walls and the glass, not in a desk? `win`, `play` (really fights), `lose` (loses every fight once), `bad` (real keys: every key, into everything, back down the stairs), `again` (leaves on floor 24, comes back through "Places"). It prints BAD and takes a picture for each fault. The tower as it was gave 26 of them in one climb.
+
+**Seen, not changed:** the author's wish for longer fights on the stairs and a cleverer leader is still open. Floors 2 and 3 are empty rooms without furniture, although the board in the lobby calls them "Clock museum".
+
+**China, the empty armour.** Since the machine in the museum is switched on, the hero has already seen an empty armour and the name on it. Two lines of the hero in `china.js` are new, only when `SCENE3` is true ("It’s ... empty! Like the one in the museum!", "Voss? That was written on it! And on the little sign!"). ARIA's lines and all old recordings are the same; the voices of the two new lines are recorded (voice 8), and nobody has listened to them yet.
