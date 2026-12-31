@@ -2,6 +2,8 @@
 
 For the main agent of the author. You last knew the game before the new direction. **Almost everything you remember is the old game.** Read this page first, then `NEW-STORY.md`, `ART-DIRECTION.md` and `HANDOFF.md`.
 
+**Branch: `wouahhh`.** Make your own branch from it. **Folder: `look-tests/limoges/`** (first files: `index.html`, `main.js`; one file for each chapter).
+
 ## 1. The old style is over
 
 | Never again | Now |
