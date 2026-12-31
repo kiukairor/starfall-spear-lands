@@ -56,7 +56,8 @@ Done: the Grand Tour with voices and music; loops, corkscrews, flights and figur
 4. **The joke with the cheese: done.** He finds the box in the Lumen and carries it from country to country (`stinks()` in `food.js`).
 5. **More levels for Shiyo: done.** “Shiyo’s own lands” (`shiyo-lands.js`): four lands where he runs himself, flies on his leaves and breathes fire. See `HANDOFF.md`.
 6. **Lille and Roubaix: reworked.** The street is now the big street fair, with stalls, flags, people, a brass band and two dancing giants; the hero is the legs of one of them. See `HANDOFF.md`.
-   **Next:** in the races one can fall off at the sides of loops, bridges and jumps; one drives back by oneself, and is put back only if there is no way back. Whoever falls hears a joke about it (our own words, no figures of other games).
+   **Done (31 December):** in the races one can fall off at the sides of loops, bridges and jumps, drives back by oneself, and is put back only if there is no way back. Every loop (except in space) has a way past it on the right, and nobody is pulled to the side any more. Sir Tock and the Ladybird have many more scenes (`Duo` in `tour.js`). From the shelf and from the end of each race one menu leads to every other race, the theatre and Shiyo's lands (`ways()` in `tour.js`).
+   **Next:** the football match in Beaubreuil; more of Voss's people. Later, not urgent: a race through the old tunnels under Limoges and past its famous station.
 7. Beaubreuil: a proper football match for the ship, a school (perhaps with photos of the author). More of Voss's people in other places.
 8. Parked: a race through the old tunnels under Limoges and past its famous station (not urgent; look at real photographs first), choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness, a hike in Mafate.
 

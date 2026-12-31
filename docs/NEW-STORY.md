@@ -737,6 +737,8 @@ The clocks (Limoges), the empty armour (China, Japan), "Then who did I teach?" (
 
 **31 December, the author:** the tracks were too much alike. They need loopings and crazy jumps, and Space during a jump makes a figure. Done in all ten races (see `HANDOFF.md`, "Stunts").
 
+**31 December, the author, on the mystery of the tins:** the hero always knows China, Tokyo and the river (they lie before the toy world). When a tin shows a place where he has never been (the beach), he thinks: then I'm going there soon, and tells Shiyo. When the last tin is space, he drops the idea: nobody goes to space. Shiyo only says "hm" until the third race; then the hero complains, Shiyo tries another such sound, the hero asks for real thoughts, and gets two: hungry, and has to poo. Both.
+
 The toy world helps the story, but one should be able to come back and play on. About ten races in the end. **Each race is a place of the journey**, seen by a toy, and each has its own things to throw:
 
 | Race | Place | What is special | What one throws |

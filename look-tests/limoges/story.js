@@ -3,7 +3,7 @@ const $ = i => document.getElementById(i);
 export class Story {
   constructor(snd) { this.snd = snd; this.q = null; this.quizOn = null; $('say').onclick = () => this.next(); }
   get busy() { return !!(this.q || this.quizOn); }
-  clear() { this.snd.stopVoice(); this.q = null; this.quizOn = null; $('say').className = $('quiz').className = ''; $('goal').textContent = ''; $('end').className = ''; }
+  clear() { $('say').style.pointerEvents = ''; this.snd.stopVoice(); this.q = null; this.quizOn = null; $('say').className = $('quiz').className = ''; $('goal').textContent = ''; $('end').className = ''; }
   goal(s) { $('goal').textContent = s; }
   // say([[who, words, what to do when it starts], ...]) : resolves when the last line is over
   say(L) { this.q = null; return new Promise(ok => { this.q = { L, i: -1, t: 0, ok }; this.next(); }); }
@@ -14,5 +14,5 @@ export class Story {
   // choose(question, answers) : resolves with the number of the answer. Nothing is wrong here
   choose(text, A) { return new Promise(ok => { $('num').textContent = ''; $('ask').textContent = text; $('hint').textContent = ''; const box = $('answers'); box.textContent = ''; const pick = i => { if (this.quizOn !== pick || !A[i]) return; this.quizOn = null; $('quiz').className = ''; this.snd.tock(); ok(i); }; A.forEach((a, i) => { const b = document.createElement('button'), k = document.createElement('span'); b.type = 'button'; k.textContent = i + 1; b.append(k, a); b.onclick = () => pick(i); box.append(b); }); this.quizOn = pick; $('quiz').className = 'on'; }); }
   close() { $('quiz').className = ''; }
-  key(code) { const d = /^(?:Digit|Numpad)([1-4])$/.exec(code); if (this.quizOn && d) { this.quizOn(+d[1] - 1); return true; } if (this.q && (code === 'KeyE' || code === 'Enter' || code === 'Space')) { this.next(); return true; } return this.busy && code === 'KeyE'; }
+  key(code) { const d = /^(?:Digit|Numpad)([1-9])$/.exec(code); if (this.quizOn && d) { this.quizOn(+d[1] - 1); return true; } if (this.q && (code === 'KeyE' || code === 'Enter' || code === 'Space')) { this.next(); return true; } return this.busy && code === 'KeyE'; }
 }
