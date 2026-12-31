@@ -19,8 +19,9 @@ const PX = 1.05, PZ = -5.9, WX = -5.36, WZ = -11.6, HOLE = 2.75, LAND = [-3.95, 
 const ROOM = [X0 + .6, X1 - .6, Z0 + .8, Z1 - .8];
 const std = (c, rough, metal, o = {}) => new T.MeshStandardMaterial({ color: new T.Color(...c), roughness: rough, metalness: metal, ...o });
 const swordQ = (s, e) => { const z = s.clone().normalize(), y = e.clone().negate(); y.addScaledVector(z, -y.dot(z)).normalize(); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V().crossVectors(y, z), y, z)); };
-// both hands round the post while it still stands on the floor
-const TAKE = { G: V(0, .684, .42), q: swordQ(V(0, -.999, .02), V(0, .02, .999)), sp: [0, .20, 0], hd: [0, .34], hy: .76, hf: 0, hw: 0, lead: 0 };
+// both hands round the post while it still stands on the floor. He stands TZ in front of it and bends to it (knees and back): from further away or more upright the arm is too short for the lower hand, and that hand closed on air beside the post
+const TZ = .36;
+const TAKE = { G: V(0, .706, TZ), q: swordQ(V(0, -.999, .02), V(0, .02, .999)), sp: [0, .32, 0], hd: [0, .34], hy: .72, hf: 0, hw: 0, lead: 0 };
 const copy = o => ({ G: o.G.clone(), q: o.q.clone(), sp: [...o.sp], hd: [...o.hd], hy: o.hy, hf: o.hf, hw: o.hw, lead: o.lead });
 const soft = o => { o.traverse(e => { e.userData.soft = 1; }); return o; };
 
@@ -124,7 +125,7 @@ export async function scene3(W, t, L) {
   st.ph = 'seek'; st.quiet = 0; W.shot = null; W.hold = 0; look.yaw = me.yaw; goal('Take the brass post');
   let over; const done = new Promise(ok => { over = ok; });
   async function take(auto) { if (st.ph !== 'seek') return; st.ph = 'take'; say([]); goal(''); W.hold = 1; R.post.children[0].material.emissiveIntensity = S0;
-    Object.assign(me, { x: PX, z: PZ + .42, yaw: Math.PI, v: 0, look: 0, lookY: 0, hands: null, carry: null, leanF: 0 }); look.yaw = Math.PI;
+    Object.assign(me, { x: PX, z: PZ + TZ, yaw: Math.PI, v: 0, look: 0, lookY: 0, hands: null, carry: null, leanF: 0 }); look.yaw = Math.PI;
     A = new Fighter(me, true, R.post); me.fighter = A; A.room = ROOM; A.map = W.map; A.reset(me.x, me.z, Math.PI); A.pose = TAKE; A.cur = copy(TAKE); A.lam = 5; A.onStep = () => snd.step(.4, 'marble');
     W.shot = { p: V(PX - .80, 1.04, PZ - .52), q: V(PX, .81, PZ + .10), f: 30, ap: .02, focus: 1.05 }; if (auto && !st.skip) say(L.hands); await wait(auto ? 1.2 : .6); if (!live()) return;
     // up it comes. The rope has nothing to hang on now
