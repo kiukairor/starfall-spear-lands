@@ -3,7 +3,7 @@
 // the machine never hurts him, the help gets clearer, and in the end his hands do it by themselves.
 //
 // THE SWITCH. false takes the whole scene out again: the room and the story are then exactly as before.
-export const SCENE3 = true;
+export const SCENE3 = false;
 
 import * as T from './lib/three.module.min.js';
 import { V, clamp, mix, smooth, Build, canvas, pic } from './kit.js';

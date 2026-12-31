@@ -496,7 +496,7 @@ All lines of these people stay in `searchers.js`, because `voices.py` reads that
 
 **A proposal, built. The author has not seen it.** The story is in `NEW-STORY.md`, step 1, scene 3.
 
-**The switch.** The first line of code in `look-tests/limoges/museum-voss.js`: `export const SCENE3 = true;`. With `false` the museum is built and played exactly as before: no machine, no cut in the room, the story goes from Papi's hand straight to "Go to the white door".
+**The switch.** The first line of code in `look-tests/limoges/museum-voss.js`: `export const SCENE3 = false;`. **It was merged switched off** (31 December): the museum is the opening that the author approved and that his child plays first, so the scene waits for his yes. To switch it on, write `true` there; nothing else is needed. With `false` the museum is built and played exactly as before: no machine, no cut in the room, the story goes from Papi's hand straight to "Go to the white door".
 
 **Files.** `museum-voss.js` is new and holds everything: `room()` (the things in the room) and `scene3()` (the scene). `museum.js` has four new lines and one changed line: the import, the words (`VOSS3`; they stay in `museum.js` because `voices.py` reads that file), `if (SCENE3) await room3(...)` before the room is closed, and `if (SCENE3) { await scene3(...) }` between Papi's hand and "Go to the white door". Nothing else is touched: not the quiz, not `fight.js`, not `fighter.js`.
 
