@@ -69,6 +69,8 @@ Done: the Grand Tour with voices and music; loops, corkscrews, flights and figur
    **Repaired (31 December, evening):** the faults that the builders of these seven scenes had named themselves: one can always score against Yanis now, walking past the two in Mafate works, the cameras, the hats, Voss further away and in a long coat. No new scenes and no new lines. The museum scene was switched on by the author afterwards. See `HANDOFF.md`, "Helper report: repairs of the Voss scenes".
 8. **No longer parked: the author said "go parked ideas" (31 December, late evening), all three are being built now.** They were: a race through the old tunnels under Limoges and past its famous station (not urgent; look at real photographs first), choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness.
 
+   **Built (31 December, night, a proposal):** the race through the tunnels, on foot, against three kids of Beaubreuil, from a cellar to the door of the clock tower of the station (`tunnels.js`, menu "The tunnels race"; not in the order of the story). See `HANDOFF.md`, "Helper report: the tunnels race".
+
 **Questions the author has not answered yet:** the rap with the voice or without words? Émile (19, carried the coal) as the first person who disappeared? The new fights in the school: right, too easy or too hard? Is Lille right after Kabylia, for everybody?
 
 ## 5. How to work here

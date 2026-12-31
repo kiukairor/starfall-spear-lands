@@ -557,3 +557,38 @@ Seven places got Voss's people on one day, and nobody had played them by hand. T
 - Mafate: the way up the slope is cleared of plants but has no earth; the two long looks under the tree fern are twelve seconds, which is long if one only watches.
 - The museum: the heel of the lower hand, see above.
 - The longer coat of Voss is the same cloth as before, only longer. From straight in front he still reads mostly as a dark suit; that is why he stands side-on everywhere now.
+
+## Helper report: the tunnels race (31 December, night)
+
+**A proposal, built. The author has not seen it.** A place of its own in the menu "Places" ("The tunnels race", `#tunnels`). It is not in the order of the story.
+
+**What was seen in real photographs first** (public pages about the underground passages of the old town and about the station; no photograph is in the project):
+- *The passages.* The town stands on granite. The cellars are dug into soft, rotten granite, often on two levels; the first level is often masonry. Most are from the 11th to the 13th century. Seen: a gallery of round barrel vaults, one bay after the other, each a little lower and narrower, so that the arches sit inside each other like a telescope. About 3 to 4 m wide. Small rough stones in mortar, grey-beige with pale lime patches. **One arch of orange-red brick** among the stone ones. Further in, raw rock, brown and ochre, lumpy. A straight stair of big pale granite steps under a round vault; the way in is a trapdoor in the pavement. A floor of beaten earth, and one room with flat granite slabs. A square well, and a round pit in the rock floor that is always full of water. Light: warm lamps on the floor at the foot of the walls that shine up the stone, a few glass boxes in the floor that glow green-blue, deep shadows. About 12 degrees. No pointed vaults, no spiral stairs.
+- *The station.* It stands on a deck over the tracks. Pale limestone. A big copper dome, dark grey-green, with small stone turrets at its corners. The clock tower stands **left of the dome** when one comes from the gardens: a slim pale shaft, four clock faces, a bright green copper cap. A large glazed arch in the front, a long wing with a slate roof. In front: the gardens with a wide basin with a low kerb and jets, pale gravel, lawns.
+
+**What is built.** A race **on foot** (the passages are too narrow for cars), in the walking engine that exists; no new engine. The hero against three kids of Beaubreuil who are already in the game: **Kenza, Momo, Titouan** (`kids()` of `cour.js`). About 230 m, 65 to 75 seconds.
+1. A cellar door, a stone stair down (18 steps), and three vaulted bays that get narrower; the second arch is the brick one.
+2. A long narrow passage in the raw rock (2.2 m wide), lamps at the foot of the walls.
+3. The big room with four pillars and a bulb. **Here the way parts:** left, a small hole in the rock (1.5 m wide, short); straight on, the wide masonry way round (3.4 m wide, about 25 m longer). Momo takes the hole, Kenza the wide way.
+4. Both meet in the room of the well. Then a rock passage with the round flooded pit, a last cellar, and the open stair (40 steps) up into daylight.
+5. One comes up at the south end of the gardens and sees the station at once: the dome, and the clock tower left of it. Left or right round the basin, over the road, and **the finish is the door of the clock tower**.
+- **A liberty:** the real passages lie about one kilometre from the station. Here the stair comes out in the gardens in front of it.
+- The place above ground is the station of the game (`station.make()`), with its people; nothing of `station.js` is changed. A hole for the stair is cut into its ground net at run time.
+
+**For a child.** The place has `drive: 1` and `W.two`, so the button "Assist" of the races is there: with it he runs by himself, ALL keys on the left go left, ALL on the right go right. Without it: W runs, A and D steer (he always sprints in the race). Nobody can fall anywhere; walls hold him. The rivals wait a little for somebody far behind and run harder when they are behind (`gap` in `think`). After the door: who was which place, four different endings, and "Race again" at once, or stay. **"Start again"** (E) comes by itself when he stands still for 5 seconds, when all three others are at the door, or when he is more than 16 m behind the last. In testing mode the others never touch the door first and "Testing: to the last metres" (E) jumps to the end.
+
+**File.** `look-tests/limoges/tunnels.js` holds everything. The tunnel is one list, `SEG`: straight pieces with a width, the height of wall and vault, and the height of the floor at both ends. The same list draws the vaults, keeps runners between the walls (`hold()`), gives the height of the floor (`height()`), and holds the camera inside (`eye`). **A new passage is one more `seg(...)` line** and a point in `HOLE` / `WIDE` (the ways of the rivals). `LAMPS` is the list of lamps; six real lights jump to the lamps nearest to the camera, and under the ground the sun and the sky are switched off (`W.inside`). New lines in shared files: one in `main.js` (`PLACES.tunnels`), one in `index.html` (the button in the menu), and in `tools/make/voices.py` the new line `MORE = ('tunnels.js',)` (the end of the old list of files got `+ MORE`: **this one old line is touched**).
+
+**How to test.** `tools/quick/tunnels.js MODE [testing 0|1] [picture prefix]` plays with real keys, with the assist, as a child does (only keys on the left and on the right): `hole`, `wide` (steers well), `late` (waits nine seconds first, then races twice), `none` (never steers: runs into the first wall), `mash` (any key), `again` (takes "Start again"), `end` (testing mode: the jump to the last metres). `SHOT=5` takes a picture every 5 seconds. It says STUCK when he does not move for 8 seconds while he steers.
+
+**Open.**
+- Never played by hand, on a phone or on a real graphics card; only with keys pressed by a tool, in software drawing. Not tried: touch, a controller, the keys W A D without the assist.
+- No music of its own (the place is `quiet`).
+- The fork in the big room has no sign. Momo says before the start that the small hole is short; a child may still not see it.
+- The rivals do not see each other well in the narrow hole: they push each other a little.
+- The walls underground are not in the wall map of `solid.js` (the place keeps its own list); people of the station never come down, and the camera is held by `eye`.
+- **Whether a child can win is not shown.** The speed of the three (`v` in `RUN`: .92, .89, .86 of his own speed) and how much they wait are first values. The test tool steers well but never steers round a person, so it stays behind whoever is in front of it: it came in second by the hole (68 s) and third by the wide way (71 s), never first. In the narrow parts nobody can pass; one passes in the rooms and in the gardens. Nobody has judged it by hand.
+- In the small hole the picture is very dark for a moment, and the hero is hard to see there.
+- A passer-by of the station can stand in the way in the gardens; then the button "Answer" of the street appears in the middle of the race.
+- Voices: the 16 lines are recorded (Kenza, Momo, Titouan and the hero with their old voices; no new speaker) and were never heard.
+- The fire at the city hall is not shown and not spoken of.
