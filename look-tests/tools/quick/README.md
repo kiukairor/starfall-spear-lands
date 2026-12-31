@@ -11,6 +11,8 @@ These are the tools that were used every day for the chapters in `limoges/`. The
 | `node fightrun.js PLACE pre 0 1` | Plays to a fight and fights it |
 | `node keys.js 8124 0 9` | La Réunion with real keys. The robot walks where the makers think; **this one walks where a player might walk, and it found the walls that the robot never found.** Copy the idea for other places |
 | `node museum3.js good` | The museum from its first line to China, with real keys, for the machine of Voss (scene 3). Other players: `slow idle away bump mash far skip skip2 off` |
+| `node goal-yanis.js late` | The goal game against Yanis in the village with a real E key: `mash` presses all the time, `late` waits for the best moment after every save, `near` shoots badly first. Says GOAL or NO GOAL |
+| `node past-mafate.js wait` | Mafate, walking past the two of Voss with real keys: `wait` (waits for their backs), `now` (walks at once), `mid` (down the middle), `run`. Says PAST or CAUGHT; `TOP=1` takes the pictures from above |
 | `node canoe.js 20` | The canoe with a player who sees everything a third of a second late |
 | `node tourlaps.mjs [room ...]` | Drives the races of the toy world without pictures, in seconds, with three kinds of drivers: places, falls, whether somebody gets stuck |
 | `node tourrace.js ROOM pre 50` | One whole race in the browser: every line, every error, what is thrown, whether music runs, and pictures |
