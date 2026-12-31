@@ -377,6 +377,12 @@ The voice spelled them ("G, I, V, E"). `calm()` in `voices.py` gives it the word
 
 The author got stuck in the clock room between the armchair, Kaz and the table. People pushed him back by a fixed distance, the furniture pushed him the other way, and every step was undone. Now (`free()` and `slip()` in `main.js`): nobody can come nearer to a person, but a person never throws anybody back; and whoever pushes for half a second without moving, squeezed in, slips out to the nearest free place, never through a wall. `tools/quick/stuck.js place [goal] [seconds]` walks into people from all sides and counts who does not get out. Run it when a place gets new furniture or people.
 
+## Toy world: nobody is stuck at a pot any more (31 December)
+
+- **What was wrong (the author was stuck on the Shelf, down arrow, "Run to the last pot"):** K, J and L are keys of the normal game (jump, run, spin), but they are on the right side of the keyboard, so one press switched the keys for two hands on, and from then on the down arrow did nothing at a pot (only left and right together did). A pot also took him only within 9 points of its middle, so on its rim nothing happened. And in "Four twelve" a jump on the professor's head stopped the rules (`L` was not known in `think()`, since Shiyo's own lands), so he could never be beaten.
+- **What it is now** (`land16.js`, `toys.js`): the down arrow goes down with both kinds of keys; the whole top of a pot counts; **the last pot of every land takes him in by itself when he stands still on it for a second**, so a land can be finished without any side pot and without knowing the key. Pots without a way stay closed, as before. The professor can be beaten again.
+- **How to test:** `node tools/land-limoges.js` (all five lands, with the professor) and `node tools/solo-lands.mjs`; `node tools/quick/pots.mjs` stands badly on every pot of every land (rim, no key) and says which ones take him; `node tools/quick/potkeys.js PORT` presses real keys in the browser (normal keys, keys for two hands, K pressed first, no key at all). Not played by hand.
+
 ## Helper report: more of Voss's people (the kit, La Réunion, Mafate, Voss seen once) (31 December)
 
 **The running idea, for every place:** the closed helmet stays on, and over it they wear what they think the locals wear. They are a little stupid and never cruel, and they obey rules: they queue, they ask before they hit, they say sorry. They know the area and not the spot.
