@@ -2,7 +2,8 @@
 """Nobody who builds this can hear it, so it is measured.   python3 measure.py OUT_FOLDER [name ...]     (OUT_FOLDER: what music.py filled)
    loudness and peaks (ffmpeg ebur128), strength by octave, how flat or alive (crest), stereo, the seam of the loop, the drums against the grid, the notes against the key, and a picture of each mix"""
 import sys, os, re, json, subprocess, numpy as np
-R = 44100; D = sys.argv[1]; KEYS = {'tokyo': ('D miyako-bushi', [2, 3, 7, 9, 10]), 'newyork': ('C minor, dorian', [0, 2, 3, 5, 7, 9, 10]), 'sewer': ('C minor with a flat second and fifth', [0, 1, 3, 5, 6, 7, 8, 10])}
+R = 44100; D = sys.argv[1]; KEYS = {'tokyo': ('D miyako-bushi', [2, 3, 7, 9, 10]), 'newyork': ('C minor, dorian', [0, 2, 3, 5, 7, 9, 10]), 'sewer': ('C minor with a flat second and fifth', [0, 1, 3, 5, 6, 7, 8, 10]),
+  'tour-limoges': ('A minor', [9, 11, 0, 2, 4, 5, 7, 8]), 'tour-china': ('D, five notes, and G in the bass', [2, 4, 6, 9, 11, 7]), 'tour-japan': ('D minor', [2, 4, 5, 7, 9, 10, 0, 1]), 'tour-georgia': ('G major', [7, 9, 11, 0, 2, 4, 6]), 'tour-senegal': ('A minor, natural', [9, 11, 0, 2, 4, 5, 7]), 'tour-space': ('D minor', [2, 4, 5, 7, 9, 10, 0])}
 def read(p): return np.frombuffer(subprocess.check_output(['ffmpeg', '-v', 'error', '-i', p, '-ar', str(R), '-ac', '2', '-f', 'f32le', '-']), np.float32).reshape(-1, 2).T.astype(float)
 def picture(x, p, bar=0, off=0):
     from PIL import Image, ImageDraw
@@ -17,7 +18,7 @@ def report(name):
         if not re.match(re.escape(name) + r'[-=].*\.wav$', f): continue
         x = read(f'{D}/{f}'); e = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', f'{D}/{f}', '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr.split('Summary')[1]; g = lambda k: re.search(k + r':\s+(-?[\d.inf]+)', e)[1]
         P = np.abs(np.fft.rfft(x, 2 ** 22)) ** 2; P = P.sum(0); q = np.fft.rfftfreq(2 ** 22, 1 / R); b = [30, 60, 120, 250, 500, 1000, 2000, 4000, 8000, 16000]; o = [10 * np.log10(P[(q >= a) & (q < c)].sum() / P.sum() + 1e-9) for a, c in zip(b, b[1:])]; mid, side = (x[0] + x[1]) / 2, (x[0] - x[1]) / 2
-        a, c = (int(v * R) for v in m.get('loops', {}).get(f[len(name) + 1:-4], m['loop'])); c = c if c + R // 10 <= x.shape[1] else a  # a sound without a loop
+        a, c = (round(v * R) for v in m.get('loops', {}).get(f[len(name) + 1:-4], m['loop'])); c = c if c + R // 10 <= x.shape[1] else a  # a sound without a loop
         seam = 'no loop'
         if c > a: j = np.abs(np.diff(np.concatenate([x[:, c - 40:c], x[:, a:a + 40]], 1))).max(); u = np.abs(np.diff(x[:, a:c])).mean(); same = np.sqrt(((x[:, c:c + R // 10] - x[:, a:a + R // 10]) ** 2).mean() / ((x[:, a:a + R // 10] ** 2).mean() + 1e-12)); seam = f'seam: step {j:.3f} (usual step {u:.3f}), the music behind the end differs from the music behind the beginning by {20 * np.log10(same + 1e-6):.0f} dB'
         print(f'{f}: {x.shape[1] / R:.1f} s, {g("I")} LUFS, range {g("LRA")}, true peak {g("Peak")} dB, samples at the top {int((np.abs(x) > .999).sum())}, crest {20 * np.log10(np.abs(x).max() / np.sqrt((x ** 2).mean())):.1f} dB\n   above 150 Hz: {100 * P[q > 150].sum() / P.sum():.0f} %   octaves from 30: ' + ' '.join(f'{v:.0f}' for v in o) + f'   side/mid {10 * np.log10((side ** 2).mean() / (mid ** 2).mean() + 1e-9):.0f} dB\n   {seam}'); picture(x, f'{D}/{f[:-4]}.png', m['bar'], m['intro'] * m['bar'])

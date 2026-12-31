@@ -43,12 +43,12 @@ To run it: `cd look-tests && python3 -m http.server 8124`, then open `http://loc
 | Part | State |
 |---|---|
 | Canoe, wrestling arena, La Réunion, shops and food, music, cellar and new ending, mountain in Kabylia, Lille | Built, with voices, played through by a robot |
-| **The Grand Tour, six races** (`tour.js`, `race-*.js`) | Built, but the work was stopped at the end. **No voices yet.** After merging it was only opened, not raced again. Test it first |
+| **The Grand Tour, six races** (`tour.js`, `race-*.js`) | Built, with voices and its own music for each race. All six raced to the end by a robot after merging, the shelf played with real keys. Not yet played by hand |
 | All of it | Hardly played by hand, never measured on a real graphics card, sounds and music never heard by the one who made them |
 
 ## 4. What comes next
 
-1. The Grand Tour: test every race, record the voices, music for each race.
+1. ~~The Grand Tour: test every race, record the voices, music for each race.~~ Done on 31 December. The author should play it and say which race is too hard.
 2. **The fights, as one block** (not urgent, but important): see `HANDOFF.md`, "Not urgent, but important". In the samurai school whoever loses **bows** and is never thrown on the floor.
 3. The AI world (`wish.js`): futuristic robots; porcelain is the secret they protect; no fights, one has to be clever. **Ask the author which kind of puzzle.**
 4. Beaubreuil: a proper football match for the ship, a school. The author may send photos.

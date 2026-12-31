@@ -10,6 +10,8 @@ These are the tools that were used every day for the chapters in `limoges/`. The
 | `node fightrun.js PLACE pre 0 1` | Plays to a fight and fights it |
 | `node keys.js 8124 0 9` | La Réunion with real keys. The robot walks where the makers think; **this one walks where a player might walk, and it found the walls that the robot never found.** Copy the idea for other places |
 | `node canoe.js 20` | The canoe with a player who sees everything a third of a second late |
+| `node tourlaps.mjs [room ...]` | Drives the races of the toy world without pictures, in seconds, with three kinds of drivers: places, falls, whether somebody gets stuck |
+| `node tourrace.js ROOM pre 50` | One whole race in the browser: every line, every error, what is thrown, whether music runs, and pictures |
 | `python3 grid.py out.png 3 a.png b.png ...` | Many pictures on one sheet, to look at them at once |
 
 Run every new chapter with `film.js`, then look at the pictures from close: hands, feet, faces, what stands in front of the camera.

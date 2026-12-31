@@ -270,7 +270,7 @@ The author played them by hand and finds them awkward. To be worked through as o
 
 ## Helper report: the Grand Tour (races from every place of the journey)
 
-**The work was stopped by the author's wish just before the end (31 December 2026).** Everything is in, but after merging it was only opened, not raced again. Test first.
+**Finished on 31 December 2026:** all six races driven to the end after merging (24 times each without pictures, twice each in the browser), voices recorded, music made.
 
 **Built:** six new races, a shelf with six biscuit tins as the way to them (menu: "The Grand Tour"; also a choice at the Bedtime Cup for somebody who comes back), and the mystery. The Cup of the story and its four races are unchanged (checked: the simulation gives exactly the same numbers as before).
 
@@ -285,7 +285,9 @@ The author played them by hand and finds them awkward. To be worked through as o
 
 - **Files:** `tour.js` (the shelf, the order, what is open, all the dialogue), `tour-tracks.js` (roads and rules, no pictures; `TOURS`, `GRAND`), `tour-kit.js` (lights along a road, landscape, foam, crushed paper), `race-limoges.js`, `race-china.js`, `race-japan.js`, `race-georgia.js`, `race-senegal.js`, `race-space.js` (pictures, things to throw, sounds). Small hooks in `kartsim.js` and `bedtime.js` (`W.mod`), one line in `main.js`, a few lines in `orbit.js`.
 - **A new race** is one entry in `TOURS` and `GRAND`, one file with `look, tells, build, props, tick, hear`, one entry in `FILES`, `MINI`, `COL`, `hello` and `after`.
-- **To open a lid:** first, second or third in the race before. Reward in buttons: 15, 10, 6 (a better place later pays the difference). In testing mode all tins are open.
+- **To open a lid:** first, second or third in the race before, **or come to the end of it twice** (a beginner who only steers and never slides hardly ever comes in among the first three: he would have stayed in front of the second tin for ever). Reward in buttons: 15, 10, 6 (a better place later pays the difference). In testing mode all tins are open.
 - **Kept in the browser:** `starfall-tour` (best places, lines already said), `starfall-seen` (all places where a story has started, written by `main.js`: useful for other things too).
 - **The mystery:** he recognises a place only if he has really been there. In space: "I’ve never been to space. So that must be wrong." In orbit, only for somebody who has raced in the last tin: "Wait. I know this one."
-- **Open:** no recorded voices yet (`tour.js` is in the list of `voices.py`; new lines also in `bedtime.js` and `orbit.js`). Music is still the `Band` of the first races. Never played by hand, only by a robot and with single pictures. La Réunion and Kabylia could follow.
+- **Music:** `tools/make/tour_music.py` makes one piece for each race (`data/music-tour-*.json`): house with porcelain cups (Limoges), slow heavy drums and a zither (China), city pop with ticking clocks (Japan), banjo and hands (Georgia), our own drum patterns and a wooden xylophone (Senegal), synthesizers (space). In the last round a second layer comes in. Measured (loudness, seam of the loop, notes against the chords), never heard by the one who made it.
+- **Tests:** `tools/quick/tourlaps.mjs` (every race in seconds, with a robot, a beginner and somebody quite lost) and `tools/quick/tourrace.js` (one whole race in the browser).
+- **Open:** never played by hand. A beginner who does not slide comes in last in most races, also in the old ones of the Cup: ask the author if the help should be stronger. La Réunion and Kabylia could follow.
