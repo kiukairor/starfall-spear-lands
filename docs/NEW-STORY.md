@@ -726,6 +726,8 @@ The clocks (Limoges), the empty armour (China, Japan), "Then who did I teach?" (
 
 ## The races know where he goes (the author, 30 December 2026)
 
+**31 December, the author:** the tracks were too much alike. They need loopings and crazy jumps, and Space during a jump makes a figure. Done in all ten races (see `HANDOFF.md`, "Stunts").
+
 The toy world helps the story, but one should be able to come back and play on. About ten races in the end. **Each race is a place of the journey**, seen by a toy, and each has its own things to throw:
 
 | Race | Place | What is special | What one throws |
