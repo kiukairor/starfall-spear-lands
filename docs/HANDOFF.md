@@ -233,13 +233,15 @@ He likes the story in general. What is missing: **small adventures and enemies o
 
 51. **La Réunion, played by the author (30 December)**: he could not go on after the first fight. Reasons, all fixed: the scene at the lava began only in one small circle on the road (now along the whole edge); one could be killed by the lava before anybody had said that wet clothes help; between x = -2 and x = 10 an invisible wall stood before the water, so that one could not get wet; "Get wet" worked at one place only (now one simply runs into the sea, anywhere). After three falls into the lava ARIA offers help. Shiyo is now half as big (7 cm) and lives in the front pocket of the trousers.
 
-## Not urgent, but important (the author, 30 December): the fights
+## The fights, reworked (31 December)
 
-The author played them by hand and finds them awkward. To be worked through as one block, not in between:
-- **La Réunion, the first two men**: the fight feels very awkward. Fists, distance, camera, and that two attack at once.
-- **The fighting school (`school.js`), first fighter**: the balance is not right (to be asked: too easy, or impossible to win?).
-- **The school, second fighter**: his hammer goes through the hero's body.
-- **In the school nobody is thrown on the floor**: it is like a school of samurai. Whoever has lost stops, lowers his weapon and **bows**, and the winner bows too. (Everywhere else beaten people lie down, as decided before.)
+The author played them by hand and found them awkward. What was wrong, and what it is now:
+- **School, first opponent (Master Tomoe):** the training could not be won: he had endless lives and nothing said so. Now three numbered lessons (strike, guard, dodge), then a real short fight: "Now touch me three times." (`o.train`, `o.bout`, `o.known` in `round()`, `school.js`).
+- **After every defeat** in the school the opponent becomes a little slower and calmer (three steps, then it stays). Not the Iron Guest.
+- **Everybody bows** (`bows`, `greet` in `Fight`): before the first try, and after the last blow both step back, lower their weapon and bow, whoever has won. Space or a strike makes the first bow shorter. The Iron Guest does not bow; he is not a guest. In all other places beaten people lie down as before.
+- **Goro's hammer:** he carries it on the shoulder (`stance: 'carry'`), it stops at the body (`touches()` in `fighter.js`: a weapon that meets a body bounces back; for all weapons except fists and light blades), and when it misses, its head is in the ground and he is open: "Now! Strike!" (`slam`). Getting out of the way too early counts too.
+- **La Réunion:** on the beach the two men come one after the other, on the road both at once. Nobody attacks from behind the camera any more (`seen2`: the second one stays beside the first, in all fights). Fists really arrive. Long things are held upright when the hero has only his fists (`stance: 'high'`). The camera stands more to the side.
+- **Test:** `tools/quick/duels.js` (five simple players). A player who only strikes wins against Tomoe and Goro and mostly loses against the twins, Ren, the soldiers in China and the printing house; whoever guards or waits for the right moment almost always won. Not replayed: the last fight against Voss. Never tested by hand or by ear.
 
 ## Helper report: Kabylia, a walk up the mountain (point 14)
 

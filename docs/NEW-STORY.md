@@ -173,6 +173,8 @@ The floor turns white. You fall into the cup.
 
 After each win you remember a little more of an adult life that is not yours.
 
+**Decided by the author (31 December 2026):** it is a school of samurai. Both bow before the fight and after it, and nobody is thrown on the floor. Master Tomoe's training ends with a fight one can win: "Now touch me three times."
+
 **Scene 4. Boss: the Iron Guest.** A masked samurai wants the key. Under the mask is a machine of Voss. This one does not stop when you fall.
 
 > **Master Tomoe:** You fight like somebody with forty years of practice.

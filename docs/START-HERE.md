@@ -50,7 +50,7 @@ To run it: `cd look-tests && python3 -m http.server 8124`, then open `http://loc
 
 Done: the Grand Tour with voices and music; loops, corkscrews, flights and figures in the air; the Bedtime Cup without stunts again, and the Bedtime Cup 2 with them.
 
-1. **The fights.** Samurai school in Tokyo: whoever loses **bows** and is never thrown on the floor; the first opponent feels impossible to beat; the hammer of the second goes through the body. La Réunion: the fight with the two guards is awkward. See `HANDOFF.md`, "Not urgent, but important".
+1. **The fights: done** (the author still has to play them). Everybody bows in the Tokyo school, the first opponent can be won, the hammer stops at the body; La Réunion is readable now. See `HANDOFF.md`, "The fights, reworked".
 2. **The AI world** (`wish.js`): futuristic robots; porcelain is the secret they protect; no fights. The puzzle: **find the robot that lies**. Each says something, one of them lies.
 3. **Dialogues** over the whole story: more like real children of 10 to 12.
 4. **The joke with the cheese** in the other countries.
@@ -59,7 +59,7 @@ Done: the Grand Tour with voices and music; loops, corkscrews, flights and figur
 7. Beaubreuil: a proper football match for the ship, a school (perhaps with photos of the author). More of Voss's people in other places.
 8. Parked: choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness, a hike in Mafate.
 
-**Questions the author has not answered yet:** the rap with the voice or without words? Émile (19, carried the coal) as the first person who disappeared? The first fighter of the school: too easy, or impossible? Is Lille right after Kabylia, for everybody?
+**Questions the author has not answered yet:** the rap with the voice or without words? Émile (19, carried the coal) as the first person who disappeared? The new fights in the school: right, too easy or too hard? Is Lille right after Kabylia, for everybody?
 
 ## 5. How to work here
 
