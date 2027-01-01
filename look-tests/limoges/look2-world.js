@@ -4,12 +4,12 @@
 import * as T from './lib/three.module.min.js';
 import { look2Post } from './look2-post.js';
 // file: the upper half of a sky, bright values kept (tools/make/sky2.py). sunU: where the sun is in the picture (0..1 from the left), sunEl: how high, in degrees.
-// k: brightness, knee: how much bright clouds are pressed together. tint: colour. low: the haze below the horizon. env: 'bake' = the place takes its light from itself (main.js calls W.bake), 'sky' = from the sky alone.
+// k: brightness of the sky as a light, see: times that for the sky one sees (so that clouds keep their shapes), halo: the glow around the sun, knee: how much bright clouds are pressed together. tint: colour. low: the haze below the horizon. env: 'bake' = the place takes its light from itself (main.js calls W.bake), 'sky' = from the sky alone.
 // box: half width in metres of the exact sun shadow around the camera. amb: how bright the shade is against the sun (for the shadows at the feet).
 export const SKIES = {
-  street: { file: 'data/sky2-street.jpg', sunU: .5995, sunEl: 37.8, k: .80, knee: .6, tint: [.96, 1, 1.06], low: [.52, .55, .60], env: 'bake', box: 13, amb: .55 },
-  school: { file: 'data/sky2-school.jpg', sunU: .6, sunEl: 6.0, k: .42, knee: .5, tint: [1.10, .90, .84], low: [.10, .075, .06], env: 'sky', box: 11, amb: .30 },
-  newyork: { file: 'data/sky2-newyork.jpg', sunU: .6, sunEl: 11.4, k: .85, knee: .6, tint: [.90, .98, 1.12], low: [.62, .60, .58], env: 'bake', box: 14, amb: .50 },
+  street: { file: 'data/sky2-street.jpg', sunU: .5995, sunEl: 37.8, k: .80, knee: .6, see: .62, halo: .8, tint: [.96, 1, 1.06], low: [.52, .55, .60], env: 'bake', box: 13, amb: .55 },
+  school: { file: 'data/sky2-school.jpg', sunU: .6, sunEl: 6.0, k: .42, knee: .5, see: 1, halo: 1, tint: [1.10, .90, .84], low: [.10, .075, .06], env: 'sky', box: 11, amb: .30 },
+  newyork: { file: 'data/sky2-newyork.jpg', sunU: .6, sunEl: 11.4, k: .85, knee: .6, see: .75, halo: .8, tint: [.90, .98, 1.12], low: [.62, .60, .58], env: 'bake', box: 14, amb: .50 },
 };
 const load = url => new Promise((ok, no) => new T.TextureLoader().load(url, ok, undefined, no));
 // ---- the exact shadow near the camera is a second picture of the sun's shadows. The light of three.js reads it where it exists, and the old wide one elsewhere.
@@ -46,8 +46,8 @@ function nearShadow(W, scene, Q, S, cam) {
     cam.getWorldDirection(f); f.y = 0; if (f.lengthSq() < 1e-4) f.set(0, 0, -1); f.normalize(); c.copy(cam.position).addScaledVector(f, R * .62); c.y = Math.min(cam.position.y, 1.2);
     const x = Math.round(c.dot(ax) / texel) * texel, y = Math.round(c.dot(ay) / texel) * texel, z = c.dot(d); c.set(0, 0, 0).addScaledVector(ax, x).addScaledVector(ay, y).addScaledVector(d, z);
     n.target.position.copy(c); n.position.copy(c).addScaledVector(d, 150); n.target.updateMatrixWorld(); n.updateMatrixWorld();
-    // the wide old shadow picture is only read far away now: it is drawn again every fourth time (always in the first pictures of a place)
-    if (frame++ < 4 || frame % 4 === 0) sun.shadow.needsUpdate = true;
+    // the wide old shadow picture is only read far away now: it is drawn again every sixth time (always in the first pictures of a place)
+    if (frame++ < 4 || frame % 6 === 0) sun.shadow.needsUpdate = true;
   };
   return { light: n, place, texel, far };
 }
@@ -57,18 +57,21 @@ function skyOf(scene) { let s = null; scene.traverse(o => { if (!s && o.isMesh &
 function skyMat(tex, S, old, SUN) {
   const ph = (S.sunU - .5) * Math.PI * 2, el = S.sunEl * Math.PI / 180, P = new T.Vector3(Math.cos(el) * Math.cos(ph), Math.sin(el), Math.cos(el) * Math.sin(ph)), s = SUN.clone().normalize();
   const sf = new T.Vector3(s.x, 0, s.z).normalize(), pf = new T.Vector3(P.x, 0, P.z).normalize(), q1 = new T.Quaternion().setFromUnitVectors(sf, pf), q2 = new T.Quaternion().setFromUnitVectors(s.clone().applyQuaternion(q1), P), rot = new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(q2.multiply(q1)));
-  return new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { tSky: { value: tex }, rot: { value: rot }, k: { value: S.k }, knee: { value: S.knee ?? .5 }, tint: { value: new T.Vector3(...S.tint) }, low: { value: new T.Vector3(...S.low) }, sun: old.uniforms.sun, disc: old.uniforms.disc, t: old.uniforms.t },
+  return new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { tSky: { value: tex }, rot: { value: rot }, k: { value: S.k }, knee: { value: S.knee ?? .5 }, see: { value: S.see ?? 1 }, halo: { value: S.halo ?? 0 }, tint: { value: new T.Vector3(...S.tint) }, low: { value: new T.Vector3(...S.low) }, sun: old.uniforms.sun, disc: old.uniforms.disc, t: old.uniforms.t },
     vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
-    fragmentShader: `varying vec3 d; uniform sampler2D tSky; uniform mat3 rot; uniform vec3 tint,low,sun; uniform float k,knee,disc,t;
+    fragmentShader: `varying vec3 d; uniform sampler2D tSky; uniform mat3 rot; uniform vec3 tint,low,sun; uniform float k,knee,see,halo,disc,t;
       void main(){ vec3 w=normalize(d), n=rot*w; float u=atan(n.z,n.x)*.15915494+.5, e=asin(clamp(n.y,-1.,1.))*.63661977;
         vec3 v=pow(texture2D(tSky,vec2(u,clamp(e,.003,.997))).rgb,vec3(2.2)); vec3 c=v/max(1.-v,vec3(.016));
         // the photograph is far brighter near its sun than a picture can show: bright clouds are pressed together so that they keep their shapes, and only the sun itself burns
-        float l=dot(c,vec3(.2126,.7152,.0722)); c*=tint*k/(1.+l*knee); float s=dot(w,sun); c+=vec3(1.,.86,.66)*(smoothstep(.99965,.99985,s)*70.+pow(max(s,0.),260.)*1.6)*disc*smoothstep(-.02,.02,w.y);
+        float l=dot(c,vec3(.2126,.7152,.0722)); c*=tint*k/(1.+l*knee); float s=dot(w,sun); c*=mix(1.,see,disc); float sp=max(s,0.); c+=vec3(1.,.86,.66)*(smoothstep(.99965,.99985,s)*70.+pow(sp,260.)*1.6)*disc*smoothstep(-.02,.02,w.y)+vec3(1.,.78,.50)*(pow(sp,60.)*2.2+pow(sp,9.)*.32)*halo*disc*smoothstep(-.06,.06,w.y);
         c=mix(c,low,smoothstep(.0,-.10,w.y)); gl_FragColor=vec4(c,1.); }` });
 }
 // ---- a hand-held camera: a fraction of a degree, slow. More when the hero runs. Not for people who asked for less motion
 const nz = (t, s) => Math.sin(t * 1.31 + s) * .5 + Math.sin(t * 2.17 + s * 1.7) * .3 + Math.sin(t * .53 + s * 2.3) * .2;
-function sway(cam, t, v) { const a = .0022 + Math.min(1, v / 4) * .0028; cam.rotateX(nz(t * .9, 1.3) * a); cam.rotateY(nz(t * .8, 4.1) * a * 1.15); cam.rotateZ(nz(t * .7, 7.7) * a * .5); cam.updateMatrixWorld(); }
+// It never adds up: when the game has not moved the camera since the last picture (a pause), the last sway is taken back first.
+const swE = new T.Euler(), swQ = new T.Quaternion(), swI = new T.Quaternion(), swC = new T.Quaternion(); let swOn = false;
+function sway(cam, t, v) { const a = .0030 + Math.min(1, v / 4) * .0034; t *= 1.8; if (swOn && cam.quaternion.equals(swC)) cam.quaternion.multiply(swI);
+  swQ.setFromEuler(swE.set(nz(t * .9, 1.3) * a, nz(t * .8, 4.1) * a * 1.15, nz(t * .7, 7.7) * a * .5)); cam.quaternion.multiply(swQ); swI.copy(swQ).invert(); swC.copy(cam.quaternion); swOn = true; cam.updateMatrixWorld(); }
 // ---- dress a place that has just been built. o: { id, cam, post, calm, me() }
 export async function dress(W, scene, renderer, Q, o) {
   const S = SKIES[o.id]; if (!S || !W) return; const L = scene.userData.look2 = { id: o.id, S, W, t: 0 };
@@ -82,7 +85,7 @@ export async function dress(W, scene, renderer, Q, o) {
   L.near = nearShadow(W, scene, Q, S, o.cam);
   // draw() in main.js calls W.inside first, once for each picture, with the camera ready: the place of the near shadow and the sway of the hand are set there
   const inside = W.inside || (() => { }); let last = performance.now();
-  W.inside = p => { const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; L.t += dt; if (!o.calm && !o.still?.()) sway(o.cam, L.t, o.me?.()?.v || 0); L.near?.place(); return inside(p); };
+  W.inside = p => { const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; L.t += dt; if ((L.sway ?? !o.calm) && !o.still?.()) sway(o.cam, L.t, o.me?.()?.v || 0); L.near?.place(); return inside(p); };
   const drop = W.S?.drop?.bind(W.S); if (W.S) W.S.drop = () => { L.drop?.(); L.near?.light.shadow.map?.dispose(); drop?.(); };
 }
 // a place of the pilot: the same place, its make() followed by dress()

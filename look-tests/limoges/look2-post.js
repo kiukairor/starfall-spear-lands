@@ -4,11 +4,21 @@
 // post.js is not changed. look2Post(post) gives the Post of the game a second way to draw; it is only taken for a scene that dress() has marked.
 import * as T from './lib/three.module.min.js';
 // key: the brightness the eye is used to in this place (the mean of the picture before the film curve). amt: how far the eye follows (0 = not at all), lo..hi: its limits.
-// cs: strength of the shadows at the feet, len: their length in metres. blur: blur of a fast camera (0 = none). grade: the colour table, see table().
+// cs: strength of the shadows at the feet, len: their length in metres. blur: blur of a fast camera (0 = none).
+// glow: how much bright things shine into the air (with its colour), th: from which brightness on. roll: how softly bright things end (0 = as before).
+// deep: how dark it gets where the light of the sky does not reach (under awnings, in doorways, under cars), deepC: its colour.
+// split: sun and shade get two colours, sunC and shadeC; read from the real shadows, not from the brightness. air: times the haze of the place, halo: glow of the haze around the sun, rays: times the light shafts.
+// grade: the colour table, see table().
 export const LOOKS = {
-  street: { key: .15, amt: .5, lo: .78, hi: 1.30, cs: .9, len: .30, blur: .55, grade: { lift: [.000, .002, .008], gain: [1.012, 1.000, .985], gamma: [1, 1, 1], sat: 1.04, con: 1.04, lo: [.95, 1.0, 1.06], hi: [1.02, 1.0, .97] } },
-  school: { key: .12, amt: .45, lo: .88, hi: 1.30, cs: .9, len: .26, blur: .55, grade: { lift: [.004, .002, .010], gain: [1.025, .995, .955], gamma: [1.02, 1, .97], sat: 1.06, con: 1.05, lo: [.92, 1.0, 1.08], hi: [1.05, 1.0, .93] } },
-  newyork: { key: .16, amt: .5, lo: .78, hi: 1.30, cs: .9, len: .30, blur: .55, grade: { lift: [.004, .005, .010], gain: [1.012, 1.000, .980], gamma: [1, 1, 1], sat: 1.02, con: 1.05, lo: [.94, 1.0, 1.07], hi: [1.03, 1.0, .95] } },
+  // late morning: warm stone, cool shade
+  street: { key: .155, amt: .5, lo: .80, hi: 1.35, cs: .9, len: .30, blur: .55, glow: [.17, .15, .12], th: [1.5, 5], roll: .10, deep: .85, deepC: [.13, .15, .21], split: 1, sunC: [1.10, 1.0, .87], shadeC: [.84, .91, 1.04], air: 1.9, halo: .55, rays: 1.5,
+    grade: { lift: [.000, .002, .008], gain: [1.02, 1.0, .97], gamma: [1, 1, 1], sat: 1.10, con: 1.10, toe: .18, fade: 0, lo: [.90, .98, 1.10], hi: [1.05, 1.01, .93], skin: .6 } },
+  // golden hour, deep teal shadows
+  school: { key: .125, amt: .45, lo: .88, hi: 1.35, cs: .9, len: .26, blur: .55, glow: [.26, .19, .11], th: [1.1, 4], roll: .14, deep: .85, deepC: [.07, .13, .16], split: 1, sunC: [1.12, .99, .80], shadeC: [.78, .91, .99], air: 1.4, halo: .7, rays: 1.6,
+    grade: { lift: [.000, .004, .008], gain: [1.04, 1.0, .94], gamma: [1.02, 1, .97], sat: 1.12, con: 1.12, toe: .22, fade: 0, lo: [.74, 1.0, 1.10], hi: [1.09, 1.0, .85], skin: .6 } },
+  // film of 1989: a little faded, a strong blue sky
+  newyork: { key: .165, amt: .5, lo: .80, hi: 1.35, cs: .9, len: .30, blur: .55, glow: [.16, .14, .11], th: [1.5, 5], roll: .10, deep: .85, deepC: [.13, .14, .19], split: 1, sunC: [1.09, 1.0, .86], shadeC: [.86, .91, 1.01], air: 2.2, halo: .5, rays: 1.5,
+    grade: { lift: [.006, .006, .010], gain: [1.02, 1.0, .96], gamma: [1, 1.015, .97], sat: .93, con: 1.07, toe: .10, fade: .035, lo: [.95, 1.01, 1.06], hi: [1.05, 1.0, .90], hue: [215, 45, 1.45], skin: .6 } },
 };
 // a colour table as a picture: 32 small squares side by side, red to the right, green up, blue from square to square. Made once for each place from a few numbers;
 // a table from a grading program (32 x 32 x 32) can be loaded into the same picture instead.
@@ -17,8 +27,14 @@ export function table(id) {
   if (TABLES[id]) return TABLES[id]; const G = LOOKS[id].grade, N = 32, d = new Uint8Array(N * N * N * 4), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   for (let b = 0; b < N; b++) for (let g = 0; g < N; g++) for (let r = 0; r < N; r++) {
     let c = [r / 31, g / 31, b / 31]; const l0 = c[0] * .2126 + c[1] * .7152 + c[2] * .0722, lo = 1 - sm(0, .45, l0), hi = sm(.55, 1, l0);
-    c = c.map((v, i) => { v = v * G.gain[i] + G.lift[i] * (1 - v); v *= 1 + (G.lo[i] - 1) * lo + (G.hi[i] - 1) * hi; v = Math.pow(Math.max(v, 0), 1 / G.gamma[i]); return .45 + (v - .45) * G.con; });
-    const l = c[0] * .2126 + c[1] * .7152 + c[2] * .0722, k = (b * N + r + g * N * N) * 4; for (let i = 0; i < 3; i++) d[k + i] = Math.round(Math.min(1, Math.max(0, l + (c[i] - l) * G.sat)) * 255); d[k + 3] = 255;
+    const c0 = c.slice(), mx = Math.max(...c), mn = Math.min(...c), ch = mx - mn, hue = ch < 1e-4 ? 0 : (mx === c[0] ? ((c[1] - c[2]) / ch + 6) % 6 : mx === c[1] ? (c[2] - c[0]) / ch + 2 : (c[0] - c[1]) / ch + 4) * 60, st = mx < 1e-4 ? 0 : ch / mx;
+    c = c.map((v, i) => { v = v * G.gain[i] + G.lift[i] * (1 - v); v *= 1 + (G.lo[i] - 1) * lo + (G.hi[i] - 1) * hi; v = Math.pow(Math.max(v, 0), 1 / G.gamma[i]); v = .45 + (v - .45) * G.con; if (G.toe && v < .5) v = .5 * Math.pow(Math.max(v, 0) * 2, 1 + G.toe); return (G.fade || 0) + v * (1 - (G.fade || 0)); });
+    // one colour made stronger (hue in degrees, width, times), for a sky
+    let sat = G.sat; if (G.hue) { const dh = Math.abs(((hue - G.hue[0] + 540) % 360) - 180); sat *= 1 + (G.hue[2] - 1) * (1 - sm(G.hue[1] * .5, G.hue[1], dh)) * sm(.08, .3, st); }
+    const l = c[0] * .2126 + c[1] * .7152 + c[2] * .0722; c = c.map(v => l + (v - l) * sat);
+    // skin keeps its own colour: hues of skin, not grey and not pure, go only part of the way (the brightness goes all the way)
+    if (G.skin) { const dh = Math.abs(((hue - 24 + 540) % 360) - 180), sk = (1 - sm(12, 26, dh)) * sm(.14, .28, st) * (1 - sm(.62, .8, st)) * sm(.1, .25, mx) * G.skin, l1 = c0[0] * .2126 + c0[1] * .7152 + c0[2] * .0722, f = l1 > 1e-3 ? l / l1 : 1; c = c.map((v, i) => v + (Math.min(1, c0[i] * f) - v) * sk); }
+    const k = (b * N + r + g * N * N) * 4; for (let i = 0; i < 3; i++) d[k + i] = Math.round(Math.min(1, Math.max(0, c[i])) * 255); d[k + 3] = 255;
   }
   const t = new T.DataTexture(d, N * N, N, T.RGBAFormat, T.UnsignedByteType); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; return TABLES[id] = t;
 }
@@ -36,17 +52,23 @@ export function look2Post(post) {
         if(csLen>0.&&-P.z<34.&&nl>.03){ float len=csLen*(1.+(-P.z)*.05), j=ign(gl_FragCoord.xy+17.3); vec3 o=P+N*(.005+(-P.z)*.0016);
           for(int i=0;i<10;i++){ float f=(float(i)+j)/10.; vec3 q=o+sunV*len*f; vec4 h=pM*vec4(q,1.); vec2 u=h.xy/h.w*.5+.5; if(u.x<0.||u.x>1.||u.y<0.||u.y>1.) break; float dz=-q.z-lin(texture2D(tDepth,u).x); if(dz>.004+f*.012&&dz<.03+len*.2){ cs=1.-f*f*.55; break; } }
           cs*=1.-smoothstep(22.,34.,-P.z); }
-        gl_FragColor=vec4(clamp(1.-s*.055,0.,1.),1.-cs,clamp(nl,0.,1.),1.);`), { ...post.ao.uniforms, csLen: U(.3), sunV: U(new T.Vector3()), pM: U(new T.Matrix4()) });
+        // how much of the sky a place sees, over two and a half metres: dark under roofs, in doorways, under cars
+        float s2=0., R2=2.5, rad2=min(R2*proj/-P.z,.42); for(int i=0;i<8;i++){ float k2=(float(i)+.6)/8., a2=a0*1.7+float(i)*2.39996; vec2 o2=vec2(cos(a2),sin(a2))*rad2*sqrt(k2); o2.x*=px.x/px.y; vec3 q2=vpos(v+o2)-P; float dq=length(q2); s2+=max(0.,dot(q2,N)/max(dq,.001)-.10)*(1.-smoothstep(R2*.55,R2*1.15,dq)); }
+        gl_FragColor=vec4(clamp(1.-s*.055,0.,1.),1.-cs,clamp(nl,0.,1.),clamp(1.-s2*.275,0.,1.));`), { ...post.ao.uniforms, csLen: U(.3), sunV: U(new T.Vector3()), pM: U(new T.Matrix4()) });
     // 2. the old mixing pass, with two changes: ambient shade is weak where the sun really shines (read from the sun's own shadow pictures), and the shadows at the feet are laid into the sun light only
     let c = post.comp.fragmentShader;
-    c = swap(c, 'uniform float useAO,dens;', `uniform float useAO,dens,sunE,amb,csK,hasNear,hasFar; uniform sampler2D tSh0,tSh1; uniform mat4 mSh0,mSh1; uniform vec2 shB;
+    c = swap(c, 'uniform float useAO,dens;', `uniform float useAO,dens,sunE,amb,csK,hasNear,hasFar,deep,split,airK,halo,raysK; uniform vec3 deepC,sunC,shadeC; uniform sampler2D tSh0,tSh1; uniform mat4 mSh0,mSh1; uniform vec2 shB;
       #include <packing>
       float shTap(sampler2D m,vec3 q,float b){ return step(q.z-b,unpackRGBAToDepth(texture2D(m,q.xy))); }
       float sunLit(vec3 Wp){ vec4 h=mSh1*vec4(Wp,1.); vec3 q=h.xyz/h.w; vec2 e=abs(q.xy-.5)*2.; if(hasNear>.5&&max(e.x,e.y)<.97&&q.z<1.&&q.z>0.) return shTap(tSh1,q,shB.y); if(hasFar<.5) return 1.; h=mSh0*vec4(Wp,1.); q=h.xyz/h.w; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.) return 1.; return shTap(tSh0,q,shB.x); }`);
-    c = swap(c, 'float a=0.,w=0.;', 'vec3 a=vec3(0.); float w=0.;'); c = swap(c, 'a+=texture2D(tAO,u).r*k;', 'a+=texture2D(tAO,u).rgb*k;');
+    c = swap(c, 'float a=0.,w=0.;', 'vec4 a=vec4(0.); float w=0.;'); c = swap(c, 'a+=texture2D(tAO,u).r*k;', 'a+=texture2D(tAO,u)*k;');
     c = swap(c, 'c*=mix(vec3(1.),mix(vec3(.10,.09,.09),vec3(1.),a),.90); }', `vec3 Wq=(camW*vec4(P,1.)).xyz; float lit=sunLit(Wq)*smoothstep(.02,.12,a.z), dir=sunE*a.z*.318, part=dir/(dir+amb);
-          c*=mix(vec3(1.),mix(vec3(.10,.09,.09),vec3(1.),a.x),.90*(1.-.8*lit*part)); c*=1.-(1.-a.y)*lit*part*csK; }`);
-    X.comp = M(c, { ...post.comp.uniforms, sunE: U(10), amb: U(.5), csK: U(.9), hasNear: U(0), hasFar: U(0), tSh0: U(null), tSh1: U(null), mSh0: U(new T.Matrix4()), mSh1: U(new T.Matrix4()), shB: U(new T.Vector2(.001, .0004)) });
+          c*=mix(vec3(1.),mix(vec3(.10,.09,.09),vec3(1.),a.x),.90*(1.-.8*lit*part)); c*=1.-(1.-a.y)*lit*part*csK;
+          // lamps, signs and paper windows are left alone: they are bright without the sun
+          float em=1.-smoothstep(.55,1.5,max(c.r,max(c.g,c.b))), nearK=1.-smoothstep(60.,90.,z);
+          c*=mix(vec3(1.),mix(deepC,vec3(1.),a.w),deep*(1.-lit*part)*em); c*=mix(vec3(1.),mix(mix(vec3(1.),shadeC,em),sunC,lit),split*nearK); }`);
+    c = swap(c, 'vec3 fc=mix(cool,warm,pow(s,3.5))+warm*1.1*pow(s,28.);', 'vec3 fc=mix(cool,warm,pow(s,3.5))+warm*1.1*pow(s,28.)+warm*halo*pow(s,7.);'); c = swap(c, 'float f=1.-exp(-dens*(', 'float f=1.-exp(-dens*airK*('); c = swap(c, 'c+=texture2D(tR,v).rgb*rays;', 'c+=texture2D(tR,v).rgb*rays*raysK;');
+    X.comp = M(c, { ...post.comp.uniforms, sunE: U(10), amb: U(.5), csK: U(.9), deep: U(0), split: U(0), airK: U(1), halo: U(0), raysK: U(1), deepC: U(new T.Vector3(.1, .1, .1)), sunC: U(new T.Vector3(1, 1, 1)), shadeC: U(new T.Vector3(1, 1, 1)), hasNear: U(0), hasFar: U(0), tSh0: U(null), tSh1: U(null), mSh0: U(new T.Matrix4()), mSh1: U(new T.Matrix4()), shB: U(new T.Vector2(.001, .0004)) });
     // 3. soft background with 24 looks instead of 64 (speed)
     X.dof = M(post.dof.fragmentShader.replace('i<64', 'i<24').replace('/64.)', '/24.)'), post.dof.uniforms);
     // 4. a fast camera blurs the world (copied from the Tokyo race). What is nearer than the hero stays sharp: the hero moves with the camera
@@ -60,10 +82,12 @@ export function look2Post(post) {
     const ft = { type: T.HalfFloatType, depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter }; X.lumT = new T.WebGLRenderTarget(32, 18, ft); X.adA = new T.WebGLRenderTarget(1, 1, ft); X.adB = new T.WebGLRenderTarget(1, 1, ft);
     // 6. the last pass: the exposure follows the eye, and the colour table of the place comes after the film curve
     let f = post.fin.fragmentShader;
-    f = swap(f, 'uniform float t,fade,expo,flash,sat,aspect;', `uniform float t,fade,expo,flash,sat,aspect,lutK; uniform sampler2D tAd,tLut;
+    f = swap(f, 'uniform float t,fade,expo,flash,sat,aspect;', `uniform float t,fade,expo,flash,sat,aspect,lutK,roll; uniform vec3 glowC; uniform sampler2D tAd,tLut;
       vec3 lut(vec3 c){ c=clamp(c,0.,1.); float b=c.b*31., b0=floor(b); vec2 u=vec2((c.r*31.+.5)/1024.,(c.g*31.+.5)/32.); return mix(texture2D(tLut,u+vec2(b0/32.,0.)).rgb,texture2D(tLut,u+vec2(min(b0+1.,31.)/32.,0.)).rgb,b-b0); }`);
-    f = swap(f, 'c*=expo;', 'c*=expo*texture2D(tAd,vec2(.5)).r;'); f = swap(f, 'c=pow(max(c,0.),vec3(1./2.2));', 'c=pow(max(c,0.),vec3(1./2.2)); c=mix(c,lut(c),lutK);');
-    X.fin = M(f, { ...post.fin.uniforms, lutK: U(1), tAd: U(null), tLut: U(null) });
+    f = swap(f, 'c+=texture2D(tB,v).rgb*.06;', 'c+=texture2D(tB,v).rgb*glowC;'); f = swap(f, 'c*=expo;', 'c*=expo*texture2D(tAd,vec2(.5)).r; { float m=max(c.r,max(c.g,c.b)); c*=(1.+m*roll*.15)/(1.+m*roll); }'); f = swap(f, 'c=pow(max(c,0.),vec3(1./2.2));', 'c=pow(max(c,0.),vec3(1./2.2)); c=mix(c,lut(c),lutK);');
+    X.fin = M(f, { ...post.fin.uniforms, lutK: U(1), roll: U(0), glowC: U(new T.Vector3(.06, .06, .06)), tAd: U(null), tLut: U(null) });
+    // the glow begins later than in the old picture: the sun, lamps, signs and wet ground shine, a white wall in the sun does not
+    X.down = M(swap(swap(post.down.fragmentShader, 'uniform float first;', 'uniform float first; uniform vec2 th;'), 'c*=smoothstep(.75,2.2,l);', 'c*=smoothstep(th.x,th.y,l);'), { tC: U(null), px: U(new T.Vector2()), first: U(0), th: U(new T.Vector2(.75, 2.2)) });
   } catch (e) { console.warn(e.message + ': the picture stays the old one'); post.look2 = { off: true }; return post.look2; }
   // for tests: what the eye does now ({ e: exposure factor, avg: mean brightness of the picture })
   X.probe = () => { try { const b = new Uint16Array(4); post.r.readRenderTargetPixels(X.adA, 0, 0, 1, 1, b); return { e: +T.DataUtils.fromHalfFloat(b[0]).toFixed(3), avg: +T.DataUtils.fromHalfFloat(b[1]).toFixed(3) }; } catch (e) { return { err: e.message }; } };
@@ -79,7 +103,7 @@ function draw(post, X, L, scene, cam, sunDir, t) {
   if (post.q.ao) { const a = X.ao.uniforms; a.proj.value = .5 * cam.projectionMatrix.elements[5]; a.px.value.set(1 / w, 1 / h); a.csLen.value = on('contact') ? K.len : 0; a.sunV.value.copy(sunDir).transformDirection(cam.matrixWorldInverse); a.pM.value.copy(cam.projectionMatrix); post.pass(X.ao, post.aoT); }
   const p = sunDir.clone().multiplyScalar(300).add(cam.position).project(cam), f = new T.Vector3(); cam.getWorldDirection(f); const facing = f.dot(sunDir); post.rays.uniforms.sun.value.set(p.x * .5 + .5, p.y * .5 + .5); post.rays.uniforms.on.value = T.MathUtils.smoothstep(facing, .35, .7); post.rays.uniforms.tC.value = post.main.texture; post.pass(post.rays, post.rayT);
   const c = X.comp.uniforms; c.tC.value = post.main.texture; c.tAO.value = post.aoT.texture; c.tR.value = post.rayT.texture; c.px.value.set(1 / w, 1 / h); c.camW.value.copy(cam.matrixWorld); c.sunDir.value.copy(sunDir); c.useAO.value = post.q.ao ? 1 : 0;
-  { const sun = L.W.sun, n = L.near?.light, m0 = sun?.shadow?.map, m1 = n?.shadow?.map; c.hasFar.value = m0 ? 1 : 0; c.hasNear.value = m1 && on('near') ? 1 : 0; if (m0) { c.tSh0.value = m0.texture; c.mSh0.value.copy(sun.shadow.matrix); c.shB.value.x = Math.max(.0006, -sun.shadow.bias * 1.5); } if (m1) { c.tSh1.value = m1.texture; c.mSh1.value.copy(n.shadow.matrix); c.shB.value.y = Math.max(.0002, -n.shadow.bias * 1.5); } c.sunE.value = sun ? sun.intensity : 0; c.amb.value = L.S.amb; c.csK.value = on('contact') ? K.cs : 0; }
+  { const sun = L.W.sun, n = L.near?.light, m0 = sun?.shadow?.map, m1 = n?.shadow?.map; c.hasFar.value = m0 ? 1 : 0; c.hasNear.value = m1 && on('near') ? 1 : 0; if (m0) { c.tSh0.value = m0.texture; c.mSh0.value.copy(sun.shadow.matrix); c.shB.value.x = Math.max(.0006, -sun.shadow.bias * 1.5); } if (m1) { c.tSh1.value = m1.texture; c.mSh1.value.copy(n.shadow.matrix); c.shB.value.y = Math.max(.0002, -n.shadow.bias * 1.5); } c.sunE.value = sun ? sun.intensity : 0; c.amb.value = L.S.amb; c.csK.value = on('contact') ? K.cs : 0; const bold = on('bold'); c.deep.value = bold ? K.deep : 0; c.split.value = bold ? K.split : 0; c.airK.value = bold ? K.air : 1; c.halo.value = bold ? K.halo : 0; c.raysK.value = bold ? K.rays : 1; c.deepC.value.fromArray(K.deepC); c.sunC.value.fromArray(K.sunC); c.shadeC.value.fromArray(K.shadeC); }
   post.pass(X.comp, post.A);
   let src = post.A, other = post.B; if (post.q.dof && S.aperture > .01) { const d = X.dof.uniforms; d.tC.value = src.texture; d.focus.value = S.focus; d.ap.value = S.aperture; d.asp.value.set(h / w, 1); post.pass(X.dof, other); [src, other] = [other, src]; }
   // the blur of a fast camera: only when the camera really moved fast since the last picture
@@ -90,7 +114,7 @@ function draw(post, X, L, scene, cam, sunDir, t) {
     if (on('eye') && K.amt > 0) { X.lumA.uniforms.tC.value = src.texture; post.pass(X.lumA, X.lumT); const b = X.lumB.uniforms; b.tL.value = X.lumT.texture; b.tP.value = X.adA.texture; b.first.value = X.first || !(t > X.lastT) ? 1 : 0; b.up.value = 1 - Math.exp(-dt / .45); b.down.value = 1 - Math.exp(-dt / 1.4); b.key.value = K.key; b.amt.value = K.amt; b.lo.value = K.lo; b.hi.value = K.hi; post.pass(X.lumB, X.adB); [X.adA, X.adB] = [X.adB, X.adA]; X.eye = 1; }
     else if (X.eye !== 0) { const b = X.lumB.uniforms; b.first.value = 1; b.amt.value = 0; b.tL.value = X.lumT.texture; b.tP.value = X.adA.texture; post.pass(X.lumB, X.adB); [X.adA, X.adB] = [X.adB, X.adA]; X.eye = 0; }
     X.lastT = t; X.first = false; }
-  let prev = src.texture, pw = w, ph = h; post.mips.forEach((m, i) => { const d = post.down.uniforms; d.tC.value = prev; d.px.value.set(1 / pw, 1 / ph); d.first.value = i ? 0 : 1; post.pass(post.down, m); prev = m.texture; pw = m.width; ph = m.height; });
+  let prev = src.texture, pw = w, ph = h; post.mips.forEach((m, i) => { const d = X.down.uniforms; d.tC.value = prev; d.px.value.set(1 / pw, 1 / ph); d.first.value = i ? 0 : 1; if (on('bold')) d.th.value.fromArray(K.th); else d.th.value.set(.75, 2.2); post.pass(X.down, m); prev = m.texture; pw = m.width; ph = m.height; });
   for (let i = post.mips.length - 1; i > 0; i--) { const m = post.mips[i]; post.up.uniforms.tC.value = m.texture; post.up.uniforms.px.value.set(1 / m.width, 1 / m.height); post.pass(post.up, post.mips[i - 1]); }
-  const F = X.fin.uniforms; F.tC.value = src.texture; F.tB.value = post.mips[0].texture; F.t.value = t; F.fade.value = S.fade; F.expo.value = S.exposure; F.flash.value = S.flash; F.sat.value = S.sat; F.aspect.value = w / h; F.cells.value.set(0, 0); F.tAd.value = X.adA.texture; F.tLut.value = table(L.id); F.lutK.value = on('grade') ? 1 : 0; post.pass(X.fin, null); r.autoClear = ac;
+  const F = X.fin.uniforms; F.tC.value = src.texture; F.tB.value = post.mips[0].texture; F.t.value = t; F.fade.value = S.fade; F.expo.value = S.exposure; F.flash.value = S.flash; F.sat.value = S.sat; F.aspect.value = w / h; F.cells.value.set(0, 0); F.tAd.value = X.adA.texture; F.tLut.value = table(L.id); F.lutK.value = on('grade') ? 1 : 0; if (on('bold')) { F.glowC.value.fromArray(K.glow); F.roll.value = K.roll; } else { F.glowC.value.set(.06, .06, .06); F.roll.value = 0; } post.pass(X.fin, null); r.autoClear = ac;
 }
