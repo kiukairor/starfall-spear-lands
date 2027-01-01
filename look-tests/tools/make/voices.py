@@ -132,6 +132,7 @@ def lines():
         if f == 'main.js': L += [(w, 'Pardon. Tu as raison.') for w in 'FM'] + [(w, 'Sorry. You’re right.') for w in ('CF', 'CM')]
         BY['race' if 'tokyo' in f else f[:-3]] = [key(*x) for x in dict.fromkeys(L[n0:])]
         if 'tokyo' not in f and her(L[n0:]): H = her(L[n0:]); BY[f[:-3] + '-her'] = [key(*x) for x in H]; L += H
+        if 'tokyo' in f and her(L[n0:]): H = her(L[n0:]); BY['race-her'] = [key(*x) for x in H]; L += H
     return list(dict.fromkeys(L))
 def main():
     import sherpa_onnx, soundfile as sf
