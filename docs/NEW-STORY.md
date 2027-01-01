@@ -90,6 +90,9 @@ The road begins with porcelain and comes back to it.
 
 **Home in Limoges.** Your grandparents, Papi and Mamie, live in a small house with a blue door in Beaubreuil, between the blocks. That is why you spend the summer here. Your parents are in London. You can come in at any time and rest on the sofa. You wake up in the morning, but the clock on the wall still says 4:12.
 
+**Scene 0. The walk with Papi** *(decided by the author, 1 January 2027; not built yet)*. The very beginning: Papi and the hero walk through the old town of Limoges. Papi says that he wanted to show the hero something. When the hero understands that it is a museum, the hero complains. Then: all right, but I want to see the cellar. Papi: we'll see how things go. They go in, and scene 1 begins.
+- *For the builder:* the old town exists (`street.js`), so this is a short walk with a talk, not a new place. It is before 4:12: people move and the clocks run. In the museum the hero asks today "Papi, can I finally see the cellar this summer?" and Papi says "Not yet" (`museum.js`; the same question is in `home.js`): that question moves into this walk or becomes a short echo of it, so that it is not asked twice as if new. "Not yet" must stay somewhere, the sign on the cellar door answers it at the end. The lines need a version for a girl and new recordings with the voices that exist.
+
 **Scene 1. The course.** Rain on a summer afternoon. Your group visits a porcelain museum (invented, no real name). You are bored. You touch a broken cup with a gold line. All the clocks stop at 4:12, and so do the rain and all the people. Only you can move. That is why nobody sees what comes next.
 
 **Scene 2. The voice.** It comes from your headphones. They are not connected.
