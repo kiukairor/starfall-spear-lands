@@ -29,7 +29,7 @@ export const LOOKS = {
   liftoff: { key: .17, amt: .4, lo: .85, hi: 1.2, cs: .9, len: .30, blur: .5, glow: [.17, .16, .14], th: [1.6, 5], roll: .10, deep: .7, deepC: [.12, .15, .21], split: 1, sunC: [1.08, 1.0, .90], shadeC: [.86, .92, 1.05], air: 1.5, halo: .5, rays: 1.2,
     grade: { lift: [.000, .002, .006], gain: [1.02, 1.0, .98], gamma: [1, 1, 1], sat: 1.08, con: 1.08, toe: .14, fade: 0, lo: [.92, .99, 1.08], hi: [1.04, 1.01, .95], skin: .6 } },
   // the dark, home. Night: blue moon air, warm lamps and windows; the shade is lifted so that one can read it on a laptop in a bright room
-  darkhome: { key: .060, amt: .35, lo: .80, hi: 1.4, cs: .5, len: .25, blur: .5, glow: [.32, .23, .13], th: [.9, 4], roll: .12, deep: .7, deepC: [.06, .07, .10], split: 1, sunC: [.97, 1.0, 1.04], shadeC: [.92, .95, 1.02], air: .9, halo: .2, rays: .6,
+  darkhome: { key: .060, amt: .35, lo: .80, hi: 1.4, cs: .5, len: .25, blur: .5, glow: [.32, .23, .13], th: [.9, 4], roll: .12, deep: .7, deepC: [.06, .07, .10], split: 1, sunC: [.97, 1.0, 1.04], shadeC: [.92, .95, 1.02], air: 1.25, halo: .35, rays: 1.0,
     grade: { lift: [.005, .007, .011], gain: [1.0, 1.0, 1.0], gamma: [1, 1, 1], sat: .90, con: 1.10, toe: .10, fade: .008, lo: [.88, .97, 1.08], hi: [1.12, 1.0, .84], skin: .6 } },
   // the same place in the morning: low warm sun, long shadows, mist
   darkhome_am: { key: .150, amt: .45, lo: .85, hi: 1.35, cs: .9, len: .30, blur: .55, glow: [.24, .18, .11], th: [1.2, 4.5], roll: .12, deep: .8, deepC: [.10, .12, .17], split: 1, sunC: [1.12, .98, .82], shadeC: [.82, .90, 1.02], air: 1.4, halo: .5, rays: 1.5,

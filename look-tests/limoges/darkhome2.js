@@ -1,9 +1,11 @@
 // darkhome2.js: the new set of "The Dark, Home" (Beaubreuil by night, and again in the morning). Only with the new look (look2For('darkhome')).
 // darkhome.js builds the quarter as always and then calls build2() once. With the switch off nothing of this file is loaded.
 //   the home: two real rooms behind the two windows (living room, kitchen), lit by inside2.js; their light falls into the garden with the cross of the window
-//   the night: a moon, pools and cones of light under the street lamps, warm windows in the blocks, red lamps on the far towers, mist over the lawns
-//   things of a family in the garden and in the lane: a bike, a ball, a hose, a watering can, boots at the door, washing on a line
-//   the morning: the same place with the lamps off, the kitchen still lit, mist in the low sun
+//   the night: a sky of torn clouds with the moon low in the north (made by code), a blue moon side and an orange lamp side, halos, soft beams and pools
+//     under the street lamps, moths, rooms of many kinds in the windows of the blocks, lit halls at their doors, haze before the far towers, mist
+//   things of a family in the garden and in the lane: a bike, a ball, a hose, a watering can, boots at the door, washing on a line, smoke from the chimney
+//   the morning: the same place with the lamps off, the kitchen still lit, a photographed sky, warm mist in the low sun
+// Where the light comes from is said before the quarter is built: night2() (darkhome.js asks it, only with the new look).
 // Hidden old pieces: the painted glass of the two windows of the home (their frames and bars stay). Nothing else of the old place is changed.
 import * as T from './lib/three.module.min.js';
 import { V, Build, canvas, pic, clamp, mix, smooth, noise, rng } from './kit.js';
@@ -96,46 +98,126 @@ function garden(W, scene, HZ) {
   // washing on a line between the house and a pole: tea towels, a small shirt, socks
   { const z = HZ + 4.45, x0 = 20.5, x1 = 24.25, y = 1.86, sag = x => y - .10 * 4 * ((x - x0) / (x1 - x0)) * (1 - (x - x0) / (x1 - x0)); b.color(.30, .30, .28).tube([V(x0, 0, z), V(x0, 1.95, z)], .022, 6).box(.5, .03, .03, x0, 1.93, z); b.color(.75, .75, .72).tube(Array.from({ length: 13 }, (_, i) => { const x = mix(x0, x1, i / 12); return V(x, sag(x), z); }), .004, 4);
     for (const [x, w, h, c] of [[21.0, .42, .60, [.70, .68, .62]], [21.6, .42, .60, [.62, .16, .12]], [22.35, .50, .56, [.12, .20, .40]], [23.0, .12, .26, [.70, .70, .68]], [23.18, .12, .26, [.70, .70, .68]], [23.65, .44, .62, [.66, .60, .40]]]) { b.color(...c).sheet(4, 5, (u, v) => [x + (u - .5) * w, sag(x) - .01 - v * h, z + .02 * Math.sin(u * 7 + v * 3 + x)], 1, 1); b.sheet(4, 5, (u, v) => [x + (u - .5) * w, sag(x) - .01 - v * h, z - .006 + .02 * Math.sin(u * 7 + v * 3 + x)], 1, 1, true); b.color(.55, .40, .20).box(.015, .05, .02, x - w * .35, sag(x), z).box(.015, .05, .02, x + w * .35, sag(x), z); } }
+  // a football left at the edge of the court
+  b.at(9.6, .11, -2.1).color(.80, .80, .78).sheet(10, 8, (u, v) => { const a = u * 6.2832, q = v * 3.1416; return [Math.sin(q) * Math.cos(a) * .11, Math.cos(q) * .11, Math.sin(q) * Math.sin(a) * .11]; }, 1, 1, true); b.color(.05, .05, .05); for (let i = 0; i < 6; i++) { const a = i * 1.05, q = .9 + (i % 2) * 1.2; b.box(.05, .012, .05, Math.sin(q) * Math.cos(a) * .106, Math.cos(q) * .106, Math.sin(q) * Math.sin(a) * .106); } b.at();
   // on the bench: a folded paper and a cap. A number by the door
   b.at(21.5, 0, HZ + 3.7, .3 - k / 2).color(.78, .76, .70).box(.30, .02, .22, .2, .46, 0).color(.12, .18, .30); round(b, .10, .45, .50, 10); b.box(.12, .012, .10, -.35, .456, .09); b.at();
   const e = b.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, side: T.DoubleSide })); e.userData.look2 = 1; scene.add(e); return e;
 }
 
-// ---- the street lamps: a halo at each head, a cone of light in the mist, a pool on the ground. Red lamps on the far towers
+// ---- the street lamps: a halo at each head and a wide glow in the mist, a soft beam down to the ground, a pool on the ground, moths. Red lamps on the far towers
 function lamps(W, scene, HZ, M) {
   const POSTS = [[-4.9, 24.5, 1], [-7.8, 1.6, 1], [16.2, 9, 1], [16.4, 25, 1], [-8.2, -17, .7], [16.2, -17, .7]], H = 4.36, made = {};
-  if (!M) {
-    // halos: the six heads, the lamps at the two other doors, the bus shelter
-    const P = [], C = []; for (const [x, z, s] of POSTS) { P.push(x + .62, H - .05, z); C.push(1 * s, .64 * s, .30 * s); } for (const z of [HZ - 13 + .15, HZ + 13 + .15]) { P.push(24.16, 2.15, z); C.push(.5, .32, .15); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
-    made.halo = soft(new T.Points(g, new T.PointsMaterial({ map: dotTex(), size: 3.4, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); made.halo.frustumCulled = false; scene.add(made.halo);
-    // cones: brighter at the head, nothing at the ground, soft at the edges
-    const c = new Build(); for (const [x, z, s] of POSTS) { c.at(x + .62, 0, z); const n = 20, base = c.p.length / 3; for (let j = 0; j <= 6; j++) for (let i = 0; i <= n; i++) { const v = j / 6, a = i / n * 6.2832, r = .12 + v * 3.3, f = s * Math.pow(1 - v, 1.6); c.color(f, f * .62, f * .30); c.v(Math.cos(a) * r, H - .1 - v * (H - .12), Math.sin(a) * r, Math.cos(a), .3, Math.sin(a), i / n, v); } for (let j = 0; j < 6; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i; c.quad(a, a + 1, a + n + 2, a + n + 1); } } c.at();
-    made.cone = soft(new T.Mesh(c.geo(), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { k: { value: .11 } }, vertexShader: `attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC=color; vN=normalize(normalMatrix*normal); vec4 p=modelViewMatrix*vec4(position,1.); vV=normalize(-p.xyz); gl_Position=projectionMatrix*p; }`, fragmentShader: `varying vec3 vC, vN, vV; uniform float k; void main(){ float e=abs(dot(normalize(vN),normalize(vV))); gl_FragColor=vec4(vC*k*e*e,1.); }` }))); scene.add(made.cone);
-    // pools on the ground
-    const q = new Build(); for (const [x, z, s] of POSTS) { q.at(x + .62, .022, z).color(.50 * s, .30 * s, .13 * s); const r = 6.2; q.quad(q.v(-r, 0, r, 0, 1, 0, 0, 0), q.v(r, 0, r, 0, 1, 0, 1, 0), q.v(r, 0, -r, 0, 1, 0, 1, 1), q.v(-r, 0, -r, 0, 1, 0, 0, 1)); } q.at();
-    made.pool = soft(new T.Mesh(q.geo(), new T.MeshBasicMaterial({ map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); made.pool.material.color.setScalar(.55); scene.add(made.pool);
-    // the far towers and the water tower
-    const bp = []; for (const [x, y, z] of [[-6, 44.5, -88], [24, 44.5, -98], [58, 38.5, -76], [-74, 44.5, -60]]) bp.push(x, y, z); const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(bp, 3));
-    made.red = soft(new T.Points(bg, new T.PointsMaterial({ map: dotTex(), size: 5, sizeAttenuation: true, color: new T.Color(3, .12, .06), transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); made.red.frustumCulled = false; scene.add(made.red);
-  }
+  if (M) return made;
+  // halos: the six heads, the lamps at the two other doors
+  const halo = (size, k) => { const P = [], C = []; for (const [x, z, s] of POSTS) { P.push(x + .62, H - .05, z); C.push(1 * s * k, .64 * s * k, .30 * s * k); } if (size < 5) for (const z of [HZ - 13 + .15, HZ + 13 + .15]) { P.push(24.16, 2.15, z); C.push(.5, .32, .15); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
+    const e = soft(new T.Points(g, new T.PointsMaterial({ map: dotTex(), size, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); e.frustumCulled = false; scene.add(e); return e; };
+  made.halo = halo(3.2, 1); made.glow = halo(13, .16);
+  // beams: one flat sheet for each lamp that always turns to the camera, bright under the head, gone at the ground, soft at both sides
+  { const P = [], U = [], I = []; POSTS.forEach(([x, z, s], n) => { for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(x + .62, H - .08, z); U.push(u, v, s); } I.push(n * 4, n * 4 + 2, n * 4 + 1, n * 4, n * 4 + 3, n * 4 + 2); }); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aU', new T.Float32BufferAttribute(U, 3)); g.setIndex(I);
+    made.beam = soft(new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { k: { value: .20 } },
+      vertexShader: `attribute vec3 aU; varying vec3 vU; varying float vX; void main(){ vU=aU; vX=aU.x*(.25+aU.y*3.1); vec3 c=position; vec3 to=cameraPosition-c; vec3 r=normalize(vec3(to.z,0.,-to.x)); vec3 p=c+r*aU.x*(.25+aU.y*3.1)-vec3(0.,aU.y*${(H - .1).toFixed(2)},0.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: `varying vec3 vU; varying float vX; uniform float k; void main(){ float v=vU.y, u=vX/(.25+v*3.1); float a=exp(-u*u*3.2)*(1.-smoothstep(.93,1.,abs(u)))*pow(1.-v,1.5)*(.35+.65/(.12+v*3.))*smoothstep(0.,.03,v); gl_FragColor=vec4(vec3(1.,.62,.30)*a*k*vU.z,1.); }` }))); made.beam.frustumCulled = false; scene.add(made.beam); }
+  // pools on the ground
+  const q = new Build(); for (const [x, z, s] of POSTS) { q.at(x + .62, .022, z).color(.50 * s, .30 * s, .13 * s); const r = 7.5; q.quad(q.v(-r, 0, r, 0, 1, 0, 0, 0), q.v(r, 0, r, 0, 1, 0, 1, 0), q.v(r, 0, -r, 0, 1, 0, 1, 1), q.v(-r, 0, -r, 0, 1, 0, 0, 1)); } q.at();
+  made.pool = soft(new T.Mesh(q.geo(), new T.MeshBasicMaterial({ map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); made.pool.material.color.setScalar(.9); scene.add(made.pool);
+  // moths round the heads of the four near lamps and round the lamp at the door
+  { const AT = [...POSTS.slice(0, 4).map(([x, z]) => [x + .62, H - .25, z]), [24.1, 2.1, HZ + .15]], N = 7, P = new Float32Array(AT.length * N * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3));
+    made.moths = soft(new T.Points(g, new T.PointsMaterial({ map: dotTex(), size: .10, sizeAttenuation: true, color: new T.Color(1.6, 1.3, .9), transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); made.moths.frustumCulled = false; scene.add(made.moths);
+    made.fly = t => { let n = 0; for (let a = 0; a < AT.length; a++) for (let i = 0; i < N; i++) { const s = a * 7.3 + i * 2.1, r = (a === 4 ? .22 : .42) * (.5 + .5 * Math.sin(t * .7 + s * 3)); P[n++] = AT[a][0] + Math.sin(t * (2.1 + i * .37) + s) * r; P[n++] = AT[a][1] + Math.sin(t * (1.7 + i * .29) + s * 2) * .22; P[n++] = AT[a][2] + Math.cos(t * (2.4 + i * .31) + s) * r; } g.attributes.position.needsUpdate = true; }; }
+  // the far towers
+  const bp = []; for (const [x, y, z] of [[-6, 44.5, -88], [24, 44.5, -98], [58, 38.5, -76], [-74, 44.5, -60]]) bp.push(x, y, z); const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(bp, 3));
+  made.red = soft(new T.Points(bg, new T.PointsMaterial({ map: dotTex(), size: 5, sizeAttenuation: true, color: new T.Color(3, .12, .06), transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); made.red.frustumCulled = false; scene.add(made.red);
   return made;
 }
 
-// ---- mist: a few thin flat sheets that lie over the lawns and drift
+// ---- mist: thin flat sheets that lie over the lawns, the court and the square and drift. Each is a small net, so that it is blue where the moon is the only light and orange near a lamp
 function mist(scene, M) {
-  const b = new Build(), R = rng(31), tex = pic(canvas(128, 128, (g, w) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.5, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); }), { clamp: 1 });
-  for (const [x0, x1, z0, z1, n] of [[-24, -6.4, 4, 22, 6], [-3.2, 14.8, 11.5, 22, 5], [-24, -10, -32, -1, 5], [-6.4, 14.8, -35, -19, 4], [20, 24, -12, 18, 3], [-2, 14, -16, 0, 3]]) for (let i = 0; i < n; i++) { const x = mix(x0, x1, R()), z = mix(z0, z1, R()), r = 5 + R() * 5, y = .35 + R() * .7, f = .6 + R() * .4; b.color(f, f, f); b.quad(b.v(x - r, y, z + r * .7, 0, 1, 0, 0, 0), b.v(x + r, y, z + r * .7, 0, 1, 0, 1, 0), b.v(x + r, y, z - r * .7, 0, 1, 0, 1, 1), b.v(x - r, y, z - r * .7, 0, 1, 0, 0, 1)); }
-  const e = soft(new T.Mesh(b.geo(), new T.MeshBasicMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, opacity: M ? .20 : .16 }))); e.material.color.setRGB(...(M ? [.95, .80, .66] : [.16, .21, .34])); e.renderOrder = 2; scene.add(e); return e;
+  const b = new Build(), R = rng(31), LAMPS = [[-4.3, 24.5], [-7.2, 1.6], [16.8, 9], [17.0, 25], [-7.6, -17], [16.8, -17], [23.5, 3.5]], tex = pic(canvas(128, 128, (g, w) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.5, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); }), { clamp: 1 });
+  const col = (x, z, f) => { if (M) return [1.0 * f, .78 * f, .56 * f]; let w = 0; for (const [lx, lz] of LAMPS) w += Math.exp(-((x - lx) ** 2 + (z - lz) ** 2) / 40); w = Math.min(1.3, w); return [(.10 + .62 * w) * f, (.15 + .40 * w) * f, (.26 + .20 * w) * f]; };
+  for (const [x0, x1, z0, z1, n] of [[-23, -6.4, 3, 21, 7], [-3.6, 14.4, 11.5, 22, 6], [-23, -9, -22, -2, 5], [-2, 12.6, -16, -1, 5], [-14, 18, 22, 32, 6], [13, 20, -12, 22, 3], [20, 24, -12, 18, 1], [-30, 30, -40, -20, 6]]) for (let i = 0; i < n; i++) { const x = mix(x0, x1, R()), z = mix(z0, z1, R()), r = 5 + R() * 5, y = .30 + R() * .75, f = .6 + R() * .4, N = 4, base = b.p.length / 3;
+    for (let j = 0; j <= N; j++) for (let k2 = 0; k2 <= N; k2++) { const px = x + (k2 / N * 2 - 1) * r, pz = z + (j / N * 2 - 1) * r * .7; b.color(...col(px, pz, f)); b.v(px, y, pz, 0, 1, 0, k2 / N, j / N); } for (let j = 0; j < N; j++) for (let k2 = 0; k2 < N; k2++) { const a = base + j * (N + 1) + k2; b.quad(a, a + 1, a + N + 2, a + N + 1); } }
+  const e = soft(new T.Mesh(b.geo(), new T.MeshBasicMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, opacity: M ? .24 : .17 }))); e.renderOrder = 2; scene.add(e); return e;
 }
 
-// ---- the moon: a disc that is really bright, far behind everything, where the light of the night comes from
-function moon(scene, SUN) {
-  const d = SUN.clone().normalize(), m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { dir: { value: d } },
-    vertexShader: `uniform vec3 dir; varying vec2 v; void main(){ v=position.xy; vec3 r=normalize(cross(vec3(0.,1.,0.),dir)), u=cross(dir,r); vec3 p=dir*9.+(r*position.x+u*position.y)*1.5; vec4 q=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(p,1.); gl_Position=q.xyww; }`,
-    fragmentShader: `varying vec2 v; float h(vec2 p){ p=fract(p*vec2(127.1,311.7)); p+=dot(p,p+34.23); return fract(p.x*p.y); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y); }
-      void main(){ float r=length(v)*2., R=.115, d=1.-smoothstep(R*.93,R,r); vec2 q=v*2./R; float sea=smoothstep(.45,.7,n(q*1.4+3.)*.6+n(q*3.1)*.4); float lit=smoothstep(-.55,.25,q.x*.8+q.y*.35+sqrt(max(0.,1.-dot(q,q)))*.9);
-        vec3 c=vec3(.93,.95,1.)*(1.-.38*sea)*lit*d*7.; c+=vec3(.45,.55,.85)*(.55*exp(-r*r*70.)+.10*exp(-r*5.))*(1.-d*.8); gl_FragColor=vec4(c,1.); }` });
-  const e = soft(new T.Mesh(new T.PlaneGeometry(1, 1), m)); e.frustumCulled = false; e.renderOrder = -.5; scene.add(e); return e;
+// ---- the sky of the night: torn clouds that drift in front of the moon, with silver edges where they are thin; stars in the gaps. Made by code, so the moon can stand where the story needs it.
+// It takes the place of the photographed sky (which stays as the sky of a device that cannot do this, and is the sky of the morning). `disc` is the old switch "no sun in the light of the place".
+function cloudSky(prev, SUN) {
+  return new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { moon: { value: SUN.clone().normalize() }, disc: prev.uniforms.disc, t: { value: 0 }, k: { value: 1 } },
+    vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
+    fragmentShader: `varying vec3 d; uniform vec3 moon; uniform float disc,t,k;
+      float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y); }
+      float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+vec2(17.3,9.1); a*=.5; } return s; }
+      void main(){ vec3 w=normalize(d); float y=max(w.y,0.), m=max(dot(w,moon),0.), ang=acos(min(dot(w,moon),1.));
+        vec2 p=w.xz/(y+.22)*1.25+vec2(t*.010,t*.004); float warp=fbm(p*.8+3.), c=fbm(p*1.25+warp*1.5+vec2(0.,t*.003));
+        float cov=smoothstep(.43,.60,c), thick=smoothstep(.50,.80,c);
+        // the sky in the gaps, stars, the moon and its ring
+        vec3 sky=mix(vec3(.012,.020,.044),vec3(.022,.034,.066),pow(1.-y,3.))+vec3(.16,.22,.36)*(pow(m,40.)*.5+pow(m,6.)*.10);
+        vec2 sp=w.xz/(abs(w.y)+.35)*150.; vec2 si=floor(sp); sky+=disc*vec3(.8,.86,1.)*step(.996,h(si))*smoothstep(.40,.05,length(fract(sp)-.5))*(.4+.6*h(si+7.))*smoothstep(.02,.2,w.y);
+        float R=.016; vec2 q=vec2(dot(w,normalize(cross(vec3(0.,1.,0.),moon))),w.y-moon.y)/R; float sea=smoothstep(.40,.70,n(q*1.3+3.)*.6+n(q*2.9)*.4);
+        sky+=vec3(.93,.95,1.)*(1.-.32*sea)*(1.-smoothstep(R*.93,R,ang))*7.*disc;
+        // the clouds: dark where they are thick, bright where the moon shines through a thin edge
+        vec3 cl=vec3(.030,.040,.066)*(.55+.45*(1.-thick))+vec3(.10,.13,.20)*pow(m,3.)*(1.-thick*.7)+vec3(.62,.72,.95)*(1.-thick)*(pow(m,14.)*1.5+pow(m,60.)*2.2);
+        vec3 col=mix(sky,cl,cov*.94);
+        // the glow of the town low in the sky
+        col=mix(col,vec3(.060,.052,.056),smoothstep(.16,-.02,w.y)*.85); gl_FragColor=vec4(col*k,1.); }` });
+}
+
+// ---- the lit windows of the blocks and the houses: no two rooms alike. Warm lamps, cold tubes, a television that flickers, curtains half drawn, a blind, the bars of the window
+function windows2() {
+  return new T.ShaderMaterial({ uniforms: { t: { value: 0 }, k: { value: 1.5 } },
+    vertexShader: `attribute vec3 color; varying vec2 vU; varying vec3 vC; void main(){ vU=uv; vC=color; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec2 vU; varying vec3 vC; uniform float t,k;
+      float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      void main(){ float id=h(vC.rg*917.3), id2=h(vC.gb*531.7+2.), id3=h(vC.rb*173.1+5.); vec2 u=vU;
+        vec3 c=id<.46?vec3(1.,.60,.26):id<.62?vec3(1.,.76,.46):id<.72?vec3(.45,.62,1.):id<.84?vec3(.70,.86,1.):id<.93?vec3(1.,.42,.34):vec3(.72,.95,.66); float b=.45+.75*id2;
+        if(id>=.62&&id<.72){ float f=floor(t*(2.5+id2*5.)); c=mix(vec3(.30,.46,1.),vec3(.82,.88,1.),h(vec2(f,id*91.))); b=.25+.55*h(vec2(f*1.7,id2*57.)); }
+        float open=.10+.34*id3, side=min(u.x,1.-u.x), cur=smoothstep(open,open-.03,side), fold=.72+.28*sin(u.x*64.+id*9.);
+        vec2 e=(u-vec2(.30+.40*id2,.66))*vec2(1.,1.5); float room=mix(.40,1.,smoothstep(.05,.95,u.y))+exp(-dot(e,e)*16.)*1.8;
+        vec3 col=mix(c*room,c*fold*mix(.30,.75,id3),cur);
+        if(id3>.78) col*=mix(1.,.22,smoothstep(.50+.3*id2,.53+.3*id2,u.y));
+        col*=mix(.16,1.,smoothstep(.010,.022,abs(u.x-.5))*smoothstep(.010,.022,abs(u.y-.56)));
+        gl_FragColor=vec4(col*b*k,1.); }` });
+}
+
+// ---- the doors of the blocks: a lit hall behind the glass (letter boxes, a notice board, the stair), a pool of light in front, a small halo under the canopy
+function entrances(scene, M) {
+  const DOORS = [[-31.98, 23.7, k / 2], [-32.58, -4.92, k / 2], [-32.38, -32.44, k / 2], [-14.94, -44.98, 0], [13.44, -45.38, 0]];
+  const tex = pic(canvas(128, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#e6dfb4'); q.addColorStop(1, '#a9a27c'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.fillStyle = '#5b584b'; g.fillRect(0, h * .84, w, h * .16);
+    g.fillStyle = '#2f4a3c'; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) g.fillRect(8 + i * 11, 44 + j * 11, 9, 9); g.fillStyle = '#c9c2a0'; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) g.fillRect(10 + i * 11, 51 + j * 11, 5, 1);
+    g.fillStyle = '#8a7a52'; g.fillRect(62, 36, 22, 28); g.fillStyle = '#f3efe0'; g.fillRect(65, 39, 7, 9); g.fillRect(74, 41, 7, 6); g.fillRect(66, 51, 12, 8);
+    g.fillStyle = '#6f6a55'; for (let i = 0; i < 6; i++) g.fillRect(92 + i * 2, 100 - i * 9, 36 - i * 2, 9); g.fillStyle = '#3c3a30'; g.fillRect(90, 34, 3, 74); g.fillStyle = 'rgba(255,255,240,.9)'; g.fillRect(40, 4, 48, 5); }), { clamp: 1 });
+  const b = new Build(), q = new Build(), P = []; for (const [x, z, ry] of DOORS) { b.at(x, 0, z, ry).color(1, 1, 1); b.quad(b.v(-1.05, .1, .075, 0, 0, 1, 0, 0), b.v(1.05, .1, .075, 0, 0, 1, 1, 0), b.v(1.05, 2.4, .075, 0, 0, 1, 1, 1), b.v(-1.05, 2.4, .075, 0, 0, 1, 0, 1));
+    q.at(x, 0, z, ry).color(.30, .29, .20); const r = 4.2; q.quad(q.v(-r, .03, 2.4 + r, 0, 1, 0, 0, 0), q.v(r, .03, 2.4 + r, 0, 1, 0, 1, 0), q.v(r, .03, 2.4 - r, 0, 1, 0, 1, 1), q.v(-r, .03, 2.4 - r, 0, 1, 0, 0, 1)); P.push(x + Math.sin(ry) * .8, 2.5, z + Math.cos(ry) * .8); } b.at(); q.at();
+  const hall = soft(new T.Mesh(b.geo(), new T.MeshBasicMaterial({ map: tex }))); hall.material.color.setScalar(M ? .30 : 1.5); scene.add(hall); if (M) return;
+  const pool = soft(new T.Mesh(q.geo(), new T.MeshBasicMaterial({ map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); scene.add(pool);
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); const e = soft(new T.Points(g, new T.PointsMaterial({ map: dotTex(), size: 2.6, sizeAttenuation: true, color: new T.Color(.55, .55, .40), transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); e.frustumCulled = false; scene.add(e);
+}
+
+// ---- air between the near blocks and the far towers: one tall sheet of haze. By night it glows a little where the moon stands behind it, in the morning it is warm
+function haze(scene, M) {
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: new T.Color(...(M ? [.62, .50, .42] : [.040, .055, .095])) }, g: { value: new T.Color(...(M ? [.30, .20, .10] : [.10, .13, .21])) }, a: { value: M ? .55 : .8 } },
+    vertexShader: `varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec2 v; uniform vec3 c,g; uniform float a; void main(){ float d=v.x-.53; float al=pow(1.-v.y,1.6)*a*smoothstep(0.,.12,v.x)*smoothstep(1.,.88,v.x); gl_FragColor=vec4(c+g*exp(-d*d*40.)*(1.-v.y*.5),al); }` });
+  const e = soft(new T.Mesh(new T.PlaneGeometry(280, 50), m)); e.position.set(10, 25, -60); e.renderOrder = 1; scene.add(e); return e;
+}
+
+// ---- smoke from the chimney of the home: somebody keeps the soup warm
+function smoke(scene, HZ, M) {
+  const g = new T.PlaneGeometry(1, 1, 1, 10), m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, c: { value: new T.Color(...(M ? [.55, .42, .34] : [.050, .062, .090])) } },
+    vertexShader: `varying vec2 v; uniform float t; void main(){ v=uv; float y=uv.y; vec3 c=vec3(28.5+y*y*1.6,5.95+y*4.2,${(HZ - 2.7).toFixed(2)}+y*y*.9); vec3 to=cameraPosition-c; vec3 r=normalize(vec3(to.z,0.,-to.x)); vec3 p=c+r*position.x*(.35+y*1.5)+r*sin(y*5.-t*.9)*.12*y; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+    fragmentShader: `varying vec2 v; uniform float t; uniform vec3 c; float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y); }
+      void main(){ float a=n(v*vec2(3.,5.)-vec2(0.,t*.35))*.6+n(v*vec2(7.,11.)-vec2(t*.1,t*.6))*.4; a=smoothstep(.30,.75,a)*smoothstep(.5,.15,abs(v.x-.5))*smoothstep(0.,.08,v.y)*smoothstep(1.,.35,v.y); gl_FragColor=vec4(c,a*.55); }` });
+  const e = soft(new T.Mesh(g, m)); e.frustumCulled = false; e.renderOrder = 2; scene.add(e); return e;
+}
+
+// ---- before the quarter is built (darkhome.js asks): where the light of the new look comes from.
+// Night: the moon stands low in the north, in the gap between the two far towers. One sees it from where the hero starts and all the way up the lane; trees and lamp posts throw long shadows toward the camera; more windows are lit.
+// Morning: the sun a little higher, so that more of the ground is in its light.
+export function night2(N, M) {
+  if (M) { N.sun = V(-.76, .30, .58).normalize(); N.sunK = 7.2; return; }
+  N.sun = V(.2785, .3007, -.9118).normalize(); N.sunC = [.50, .58, .76]; N.sunK = 4.4; N.lit = .36;
 }
 
 // ---- everything together. o: { M: the morning, HZ: where the house stands along the lane }
@@ -143,22 +225,23 @@ export async function build2(W, scene, renderer, Q, o) {
   const { M, HZ } = o, wins = [{ z: HZ - 2.4, w: 1.5 }, { z: HZ + 3.1, w: 1.1 }];
   SKIES.darkhome = M ? SKIES.darkhome_am : PM;
   openWindows(W, scene, wins);
-  // the moon is silver, not blue paint: the old light of the night was a strong blue, and with the new sky the whole place turned blue
-  if (!M && W.sun) W.sun.color.setRGB(.52, .585, .73);
-  const home = rooms(W, scene, HZ, M), sp = spill(scene, HZ, M), things = garden(W, scene, HZ), L = lamps(W, scene, HZ, M), fog = mist(scene, M), mn = M ? null : moon(scene, W.SUN);
-  // the lit windows of the blocks had no material of their own and were plain white: now each keeps its warm colour and glows
-  if (W.lampglass) { W.lampglass.material = new T.MeshBasicMaterial({ vertexColors: true }); W.lampglass.material.color.setScalar(M ? .5 : 1.7); }
+  const home = rooms(W, scene, HZ, M), sp = spill(scene, HZ, M), things = garden(W, scene, HZ), L = lamps(W, scene, HZ, M), fog = mist(scene, M), smk = smoke(scene, HZ, M); entrances(scene, M); haze(scene, M);
+  // the lit windows of the blocks had no material of their own and were plain white boxes
+  let wm = null; if (W.lampglass) { if (M) { W.lampglass.material = new T.MeshBasicMaterial({ vertexColors: true }); W.lampglass.material.color.setScalar(.5); } else W.lampglass.material = wm = windows2(); }
+  if (W.lampL) for (const l of W.lampL) { l.intensity = 60; l.distance = 22; }
   // the window under the roof: a small night light
   if (!M) { const e = soft(new T.Mesh(new T.PlaneGeometry(.92, 1.0), new T.MeshBasicMaterial({ map: dotTex(), color: new T.Color(.55, .30, .12), transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }))); e.position.set(24.238, 4.62, HZ); e.rotation.y = -k / 2; scene.add(e); W.night2 = e; }
   // the lamp at the door gets a halo; it goes out with the house
   const door = new T.Sprite(new T.SpriteMaterial({ map: dotTex(), color: new T.Color(1, .62, .28), transparent: true, depthWrite: false, blending: T.AdditiveBlending })); door.position.set(24.16, 2.15, HZ + .15); door.scale.setScalar(M ? .5 : 1.5); soft(door); scene.add(door);
   clutter2('darkhome', { scene, W, HZ, M });
-  // after the place is dressed (look2-world.js): the moon of the photograph is enough, the burning sun disc of the day is taken away; the morning has its own row of looks
-  let dressed = 0, lvl = 1; W.up.push((t, dt) => {
-    if (!dressed) { const D = scene.userData.look2; if (D?.sky) { dressed = 1; if (M) D.id = 'darkhome_am'; else D.sky.material.uniforms.sun = { value: V(0, -1, 0) }; } }
+  // after the place is dressed (look2-world.js) and before it takes its light from itself: the night gets the sky of clouds; the morning keeps the photograph and gets its own row of looks
+  let sky = null; const swap = () => { const D = scene.userData.look2; if (!D?.sky || D.sky.userData.sky2) return; D.sky.userData.sky2 = 1; if (M) { D.id = 'darkhome_am'; return; } const prev = D.sky.material; D.sky.material = sky = cloudSky(prev, W.SUN); prev.dispose(); };
+  if (W.bake) { const bake = W.bake; W.bake = (...a) => { try { swap(); } catch (e) { console.warn('darkhome2: the sky of clouds was not made', e); } return bake.apply(W, a); }; }
+  let lvl = 1; W.up.push((t, dt) => {
+    swap(); if (sky) sky.uniforms.t.value = t; if (wm) wm.uniforms.t.value = t; smk.material.uniforms.t.value = t; L.fly?.(t);
     const q = W.home ? clamp(W.home.intensity / 9) : 1; if (q !== lvl) { lvl = q; home.level(q); for (const l of sp) l.intensity = l.userData.k * q; door.material.opacity = q; if (W.night2) W.night2.material.opacity = q; }
     fog.position.x = Math.sin(t * .05) * 1.6; fog.position.z = Math.cos(t * .037) * 1.2;
     if (L.red) L.red.material.opacity = .25 + .75 * smooth(.0, .25, Math.sin(t * 1.6) * .5 + .5);
   });
-  W.look2set = { home, sp, things, L, fog, mn }; return W;
+  W.look2set = { home, sp, things, L, fog, smk }; return W;
 }

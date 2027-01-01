@@ -179,7 +179,12 @@ const PLACES = {
     K.scatter(14, R => K.stain('crack', 15.2 + R() * 4, -12 + R() * 38, .6 + R() * .5, { ry: R() * 6.28, k: .32 }));
     K.scatter(16, R => K.stain('damp', 15 + R() * 4.4, -12 + R() * 38, 1, { ry: R() * 6.28, sx: 1.6 + R() * 2, sz: 1.4 + R() * 1.6, k: .6 + R() * .3 }));
     K.scatter(8, R => K.stain('crack', -2 + R() * 16, 24.2 + R() * 3, .6 + R() * .5, { ry: R() * 6.28, k: .32 }));
-    for (const [x, z, s, ry] of [[17.7, 8.3, 1.5, .3], [18.5, 12.6, 1.1, 1.2], [17.2, 20.4, 1.6, 2.2], [15.6, 24.9, 1.3, .6], [18.3, 1.2, 1.2, 1.9], [8.2, 25.7, 1.4, 1.1], [17.0, -4.5, 1.3, .2]]) K.wet(x, z, s, { ry, sx: s * (1 + R() * .5), sz: s * (.7 + R() * .4) });
+    // the square where one starts: seams of tar, iron covers and grates, leaves at the edges of the lawns, and the hopscotch that children have drawn with chalk
+    K.scatter(16, R => K.stain('tar', -12 + R() * 28, 22.6 + R() * 8, 1, { ry: (R() < .6 ? 0 : 1.57) + (R() - .5) * .2, sx: 3 + R() * 4, sz: .8, k: .55 }));
+    for (const [x, z] of [[3.6, 24.3], [12.2, 27.6], [-6.5, 26.8], [17.3, 14.5], [17.1, -2.5]]) K.flat('cover', x, z, .78, { ry: R() * 6, y: .006 }).stain('damp', x, z, 1.7, { k: .6 });
+    for (const [x, z] of [[-3.3, 22.5], [14.9, 22.4], [19.3, 9.6], [19.3, -3.2], [14.9, 11.0]]) K.flat('grate', x, z, .48, { ry: 0, y: .006 });
+    K.scatter(70, R => { const e = R() * 3 | 0, x = e === 0 ? -3.6 + R() * 18 : e === 1 ? 14.7 + Math.pow(R(), 2) * 1.2 : -23 + R() * 16.5, z = e === 0 ? 22.2 + Math.pow(R(), 2) * 1.4 : e === 1 ? 11.2 + R() * 11 : 21.5 + Math.pow(R(), 2) * 1.4; K.flat(R() < .7 ? 'leafA' : 'leafB', x, z, .09 + R() * .05, { ry: R() * 6.28, rx: (R() - .5) * .2, c: [.34 + R() * .2, .30 + R() * .12, .12], y: .012 }); });
+    { const x0 = 4.6, z0 = 24.9, C = [.74, .74, .70]; for (const dz of [-.3, .3]) K.flat('paper', x0 + 1.6, z0 + dz, 1, { sx: 3.3, sz: .035, c: C, y: .007 }); for (let i = 0; i < 8; i++) K.flat('paper', x0 + i * .46, z0, 1, { sx: .035, sz: .6, c: C, y: .007 }); }
     K.scatter(34, R => K.flat(R() < .7 ? 'leafA' : 'leafB', 19.55 - Math.pow(R(), 2) * 1.6, -13 + R() * 40, .09 + R() * .05, { ry: R() * 6.28, rx: (R() - .5) * .2, c: [.34 + R() * .2, .30 + R() * .12, .12], y: .012 }));
     for (const dz of [-13, 0, 13]) { const z = HZ + dz + 3.35 + (R() - .5) * .3; K.thing('bin', 19.58, z, -Math.PI / 2 + (R() - .5) * .16, { c: dz ? [1, 1, 1] : [.9, 1.1, .9] }); W.solid?.push([19.62, z, .40]); }
     K.thing('crate', 19.52, HZ + 13 + 4.1, -1.4).thing('bucket', 23.3, HZ - 3.9, .4).thing('bucket', 21.0, HZ + 2.3, 2, { rz: 1.5, y: .13 });
