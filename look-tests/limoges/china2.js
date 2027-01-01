@@ -12,9 +12,11 @@ export default function china2(K, scene, o) {
   const { B, W } = K, { SUN, Y0, KX, KZ, Q0 } = o, R = rng(16502), wd = B.wood, st = B.stone, pl = B.plaster, pn = B.plain, made = [];
   const add = m => { m.userData.look2 = 1; m.userData.soft = 1; scene.add(m); made.push(m); return m; };
   const SKIP = new URLSearchParams(location.search).get('c2') || '';
+  // c2=x: none of the new set at all (to count what the look layer alone costs)
+  if (SKIP.includes('x')) return;
   K.spot(0, 0, 0, 0);
   // the light of the new look: the sun has almost gone and the air is cool, so that the fire of the oven is the one warm thing
-  W.sun.intensity = 2.1; W.sun.color.setRGB(1, .50, .27); scene.traverse(l => { if (l.isHemisphereLight) { l.intensity = .50; l.color.setRGB(.40, .50, .98); l.groundColor.setRGB(.40, .30, .24); } }); if (o.place) o.place.air = { cool: [.070, .085, .150], warm: [.50, .23, .10], dens: .0066 };
+  W.sun.intensity = 2.1; W.sun.color.setRGB(1, .50, .27); scene.traverse(l => { if (l.isHemisphereLight) { l.intensity = .52; l.color.setRGB(.62, .62, .84); l.groundColor.setRGB(.40, .30, .24); } }); if (o.place) o.place.air = { cool: [.070, .085, .150], warm: [.50, .23, .10], dens: .0066 };
   // ==== 1. the hills. The old ones are flat cut-outs (twelve sheets of one colour): they go
   for (const m of scene.children) if (m.isMesh && m.material.isMeshBasicMaterial && m.geometry.attributes.position?.count === 322) m.visible = false;
   if (!SKIP.includes('h')) add(hills(SUN));
@@ -68,7 +70,20 @@ export default function china2(K, scene, o) {
   for (const [x, a] of [[-13.6, 1], [16.9, -1]]) B.cloth.color(.24, .19, .11).tube([V(x, .55, Q0 + .45), V(x + a * .3, -.1, Q0 - .4), V(x + a * .8, -.28, Q0 - .9)], .012, 5);
   // bamboo poles against the store houses of the quay, a ladder
   for (const [x, z, dx] of [[-8.75, -65.2, .0], [-8.7, -65.5, .05], [-8.78, -65.8, -.04], [8.75, -65.6, 0], [8.7, -66.0, .05]]) pn.color(.42, .40, .22).tube([V(x + Math.sign(x) * -.5, 0, z), V(x + dx, 3.1 + R() * .6, z + dx)], [.028, .018], 6);
-  // ==== 5. on the ground: cart ruts down the way, shards, straw, ash, white dust. Flat, one walks over them
+  // boats with a lamp out on the river, and a warm light at the ship: its own lanterns light hull and quay a little
+  sampan(-31, Q0 - 9.5, -.25); sampan(24, Q0 - 13, .5); sampan(-6, Q0 - 19, 1.2);
+  for (const [x, z] of [[-13.4, Q0 - 1.35], [16.2, Q0 - 1.5], [-31, Q0 - 9.5], [24, Q0 - 13], [-6, Q0 - 19]]) { wd.color(.12, .08, .05).tube([V(x + .9, .1, z), V(x + .9, 1.55, z)], .018, 5); o.lamp(x + .9, 1.32, z, .11); }
+  o.light(1.6, 2.6, Q0 - 1.2, [1, .58, .28], 5, 13);
+  if (W.ship && W.ship.children[1]) { const e = W.ship.children[1], m0 = e.material, m = m0.clone(); m.onBeforeCompile = m0.onBeforeCompile; if (m0.customProgramCacheKey) m.customProgramCacheKey = m0.customProgramCacheKey; m.emissive = new T.Color(.085, .036, .013); m.emissiveIntensity = 1; e.material = m; }
+  // ==== 4b. work in the yard. Low boards with white ware in two rows (the middle stays free: people carry boards there), hens, washing on a bamboo pole behind the start
+  for (const [x, z, ry, n] of [[-3.9, 20.6, Math.PI / 2, 3], [-3.9, 17.0, Math.PI / 2 + .04, 3], [3.9, 26.6, Math.PI / 2 - .03, 3], [-4.0, 8.6, Math.PI / 2, 2], [4.0, 4.4, Math.PI / 2 + .05, 3], [4.1, .6, Math.PI / 2, 2]]) boards(x, z, ry, n);
+  const hen = (x, z, ry, c) => K.move(x, 0, z, ry, () => { pn.color(...c); K.move(0, .2, 0, 0, () => pn.lathe([[.001, -.13], [.06, -.11], [.085, -.02], [.075, .07], [.04, .12], [.001, .14]], 8, 1, 1), 1.25); K.move(0, .30, .12, 0, () => pn.lathe([[.001, -.05], [.034, -.03], [.036, .02], [.001, .05]], 7, 1, 1), .5); pn.color(c[0] * .7, c[1] * .7, c[2] * .7).box(.012, .10, .10, 0, .27, -.15, 0); pn.color(.55, .07, .05).box(.012, .03, .05, 0, .365, .13, 0); pn.color(.50, .36, .12).box(.012, .012, .035, 0, .315, .18, 0); for (const sx of [-.03, .03]) pn.color(.42, .30, .12).tube([V(sx, .12, 0), V(sx, 0, .01)], .006, 4); });
+  for (const [x, z, ry, c] of [[-6.6, 26.2, .4, [.36, .17, .08]], [-6.2, 25.7, 2.2, [.50, .46, .40]], [-7.0, 25.2, -1, [.09, .07, .06]], [6.8, 31.6, 1.8, [.36, .17, .08]], [7.3, 32.3, -.6, [.50, .46, .40]], [-7.2, 13.8, 2.9, [.30, .14, .07]], [7.4, 7.6, .2, [.09, .07, .06]], [6.9, 8.1, 1.4, [.40, .20, .09]]]) hen(x, z, ry, c);
+  { const z = 38.6, x0 = 4.6, x1 = 9.0; for (const x of [x0, x1]) pn.color(.42, .40, .22).tube([V(x, 0, z), V(x, 2.05, z)], [.03, .024], 6); pn.tube([V(x0 - .3, 2.0, z), V(x1 + .3, 2.03, z)], .02, 6); let x = x0 + .25; for (const [w, h, c] of [[.95, 1.15, [.06, .09, .19]], [.8, .9, [.34, .31, .25]], [1.0, 1.25, [.07, .10, .20]], [.7, .8, [.40, .38, .34]]]) { B.cloth.color(...c).box(w, h, .012, x + w / 2, 2.0 - h / 2, z, 0); x += w + .12; } }
+  // a warm fill at the mouth of the cold oven, from the side of its lantern, so that a face can be read there
+  o.light(-1.15, 1.75, Y0 - 1.3, [1, .62, .34], 2.4, 6.5);
+  // ==== 5. the ground itself, and on it shards, straw, ash, white dust. Flat, one walks over them
+  if (!SKIP.includes('e')) earth(K, o);
   if (!SKIP.includes('g')) ground(add, R, { Y0, KX, KZ, Q0 });
   // ==== 6. smoke that catches the fire: out of the mouth of the oven and up under the roof, the foot of the column over the chimney, a thin haze in the yards
   const sm = smoke(R, KX, KZ); if (!SKIP.includes('s')) add(sm); W.up.push(t => { sm.material.uniforms.t.value = t; });
@@ -81,39 +96,34 @@ export default function china2(K, scene, o) {
 function hills(SUN) {
   const p = [], c = [], ix = [], cx = 0, cz = -18, NV = 10;
   // side and back distance, distance across the river, heights, how far (0 near .. 1 far), seed
-  const RING = [[58, 150, 6, 7, 0, 3.1], [72, 176, 11, 24, .18, 1.3], [98, 216, 22, 44, .42, 5.7], [150, 268, 44, 74, .70, 9.2], [240, 350, 74, 112, 1, 14.5]];
-  // far rings first: all hills are drawn at the far end of the depth (see the shader), so inside this one mesh the later ring covers the earlier one
-  for (const [rs, rf, hs, hf, k, sd] of RING.slice().reverse()) { const NU = k < .3 ? 420 : 260, b = p.length / 3; for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const az = i / NU * 6.28319, v = j / NV, w = smooth(.25, .85, -Math.cos(az)), R0 = mix(rs, rf, w), q = R0 * .012, ca = Math.cos(az), sa = Math.sin(az);
+  let ring = 0; const RING = [[58, 150, 6, 7, 0, 3.1], [72, 176, 11, 24, .18, 1.3], [98, 216, 22, 44, .42, 5.7], [150, 268, 44, 74, .70, 9.2], [240, 350, 74, 112, 1, 14.5]];
+  // far rings first. All hills are drawn at the far end of the depth (see the shader), each ring one small step nearer than the ring behind it: at one and the same depth their triangles showed through each other in patches
+  for (const [rs, rf, hs, hf, k, sd] of RING.slice().reverse()) { ring++; const NU = k < .3 ? 420 : 260, b = p.length / 3; for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const az = i / NU * 6.28319, v = j / NV, w = smooth(.25, .85, -Math.cos(az)), R0 = mix(rs, rf, w), q = R0 * .012, ca = Math.cos(az), sa = Math.sin(az);
       let H = mix(hs, hf, w) * (.35 + .95 * Math.pow(noise(ca * q + sd, sa * q + sd * 2), 1.4) + .25 * noise(ca * q * 4 + sd, sa * q * 4 + 4)); H += ((noise(ca * R0 * .22 + 3, sa * R0 * .22) - .5) * 2.6 + (noise(ca * R0 * .6, sa * R0 * .6 + 7) - .5) * 1.2) * (k < .3 ? 1 : .6 + k);
       const D = R0 * .30, g = (fbm(ca * q * 9 + sd, sa * q * 9 + v * 2.2, 3) - .5) * D * .55 * Math.sin(v * 3.14159), r = R0 + v * D + g, y = -2 + (H + 2) * Math.pow(v, .72) * (1 + .10 * (fbm(ca * q * 14, sa * q * 14 + v * 5 + sd, 2) - .5) * (1 - v)) + (fbm(ca * q * 11 + sd * 3, sa * q * 11 + sd, 3) - .5) * H * .55 * Math.sin(Math.min(1, v * 1.15) * 3.14159);
-      p.push(cx + sa * r, y, cz + ca * r); c.push(k, v, clamp(H / 112)); if (i && j) { const a = b + (j - 1) * (NU + 1) + i - 1, d = a + NU + 1; ix.push(a, d, d + 1, a, d + 1, a + 1); } } }
+      p.push(cx + sa * r, y, cz + ca * r); c.push(k, v, ring); if (i && j) { const a = b + (j - 1) * (NU + 1) + i - 1, d = a + NU + 1; ix.push(a, d, d + 1, a, d + 1, a + 1); } } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aC', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals();
-  const m = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { sun: { value: SUN.clone().normalize() } }, vertexShader: 'attribute vec3 aC; varying vec3 vP,vN,vC; void main(){ vP=position; vN=normal; vC=aC; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w*.999999; }',
+  const m = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { sun: { value: SUN.clone().normalize() } }, vertexShader: 'attribute vec3 aC; varying vec3 vP,vN,vC; void main(){ vP=position; vN=normal; vC=aC; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w*(1.-aC.b*2.5e-6); }',
     fragmentShader: `varying vec3 vP,vN,vC; uniform vec3 sun; float h(vec2 a){ return fract(sin(dot(a,vec2(127.1,311.7)))*43758.5453); } float n(vec2 a){ vec2 i=floor(a),f=fract(a); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
       void main(){ float k=vC.r, v=vC.g; vec3 N=normalize(vN); if(N.y<0.) N=-N;
         float az=atan(vP.x,vP.z+18.), tl=n(vec2(az*mix(300.,110.,k),k*7.))*.6+n(vec2(az*mix(820.,300.,k),3.))*.4; if(v>1.-mix(.11,.035,k)*tl) discard;
-        float f=n(vP.xz*.11+vP.y*.19)*.55+n(vP.xz*.37+3.)*.30+n(vP.xz*1.3)*.15;
-        vec3 c=mix(vec3(.006,.010,.009),vec3(.020,.028,.019),f);
-        float nl=max(dot(N,sun),0.); c+=vec3(1.,.42,.16)*nl*.05*(.4+f); c+=vec3(.012,.016,.030)*(.4+.6*N.y);
-        vec3 e=vP-cameraPosition; float dist=length(e.xz), s=pow(max(dot(normalize(e.xz),normalize(sun.xz)),0.),4.);
-        vec3 haze=mix(vec3(.105,.090,.135),vec3(.62,.30,.14),s);
-        float fa=1.-exp(-dist*mix(.0050,.0062,s)), m=exp(-v*3.6)*.55;
-        c=mix(c,haze,clamp(fa+m*(1.-fa),0.,.96)); c+=vec3(1.,.45,.16)*s*.10*smoothstep(.55,1.,v)*(1.-fa);
+        vec3 e=vP-cameraPosition; float dist=length(e.xz), s=pow(max(dot(normalize(e.xz),normalize(sun.xz)),0.),3.);
+        float f=(n(vP.xz*.9+vP.y)*.5+n(vP.xz*2.3+7.)*.3+n(vP.xz*5.1)*.2-.5)*exp(-dist*.012);
+        // near ridges dark and green, far ones pale: the colour of a layer comes from how far it is, not from the light on single faces
+        vec3 c=k<.3?mix(vec3(.010,.019,.012),vec3(.022,.034,.024),k/.3):k<.6?mix(vec3(.022,.034,.024),vec3(.058,.064,.072),(k-.3)/.3):mix(vec3(.058,.064,.072),vec3(.150,.128,.150),(k-.6)/.4);
+        c*=1.+f*1.2; float nl=max(dot(N,sun),0.); c+=vec3(1.,.45,.18)*nl*.035*(.3+k); c+=vec3(.30,.13,.04)*s*k*k*.55;
+        vec3 mist=mix(vec3(.150,.135,.170),vec3(.42,.24,.14),s);
+        float m=exp(-v*mix(5.5,3.0,k))*mix(.50,.80,k);
+        c=mix(c,mist,clamp(m,0.,1.));
         gl_FragColor=vec4(c,1.); }` }));
   // after the sky ball (it writes no depth), and as far as the sky for the haze of the picture: the hills bring their own haze, so they look the same in the puddles
   m.renderOrder = 4;
   m.frustumCulled = false; m.castShadow = m.receiveShadow = false; return m;
 }
-// ---- flat things on the ground, two draw calls: what only darkens (ruts, damp), and what takes light (shards, straw, ash, white dust)
+// ---- flat things on the ground, one draw call: what takes light (shards, straw, ash, white dust).
 function ground(add, R, { Y0, KX, KZ, Q0 }) {
   const O = new T.Object3D(), C = new T.Color(), quad = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const put = e => { O.position.set(e.x, e.y || .006, e.z); O.rotation.set(0, e.ry || 0, 0); O.scale.set(e.sx, 1, e.sz); O.updateMatrix(); return O.matrix; };
-  // the ruts of carts and barrows: two soft dark lines, and the marks of feet between them
-  const ruts = pic(canvas(128, 512, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (const x of [30, 98]) for (let k = 0; k < 3; k++) { g.strokeStyle = `rgba(96,78,64,${[.10, .13, .16][k]})`; g.lineWidth = [26, 15, 6][k]; g.lineCap = 'round'; g.beginPath(); for (let y = -10; y <= h + 10; y += 16) g.lineTo(x + Math.sin(y * .021 + x) * 5 + Math.sin(y * .07) * 2, y); g.stroke(); } for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(100,84,70,${.06 + R() * .08})`; g.beginPath(); g.ellipse(46 + R() * 36, R() * h, 5 + R() * 4, 9 + R() * 5, (R() - .5) * .6, 0, 7); g.fill(); } }));
-  ruts.wrapT = T.RepeatWrapping;
-  const L1 = []; for (let z = Y0 - 1.6; z > -12.6; z -= 2.5) L1.push({ x: .35 * Math.sin(z * .11) + (z < 2 ? -.5 * smooth(2, -8, z) : 0), z, sx: 1.45, sz: 2.62, ry: Math.cos(z * .11) * .04 }); for (let z = -1; z > -9; z -= 2.4) L1.push({ x: -1.2 - (-1 - z) * .55, z: z - 1, sx: 1.3, sz: 2.8, ry: .62 });
-  { const m = new T.ShaderMaterial({ uniforms: { map: { value: ruts } }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor, blendEquation: T.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D map; varying vec2 vU; void main(){ vec3 t=pow(texture2D(map,vU).rgb,vec3(2.2)); float e=smoothstep(0.,.12,vU.x)*smoothstep(1.,.88,vU.x); gl_FragColor=vec4(mix(vec3(1.),t,e),1.); }' });
-    const e = new T.InstancedMesh(quad.clone(), m, L1.length); L1.forEach((q, i) => e.setMatrixAt(i, put(q))); e.castShadow = e.receiveShadow = false; e.renderOrder = 1; add(e); }
   // the sheet of four: shards, straw, a soft blot (ash, or white clay dust), small stones
   const sheet = pic(canvas(512, 512, g => { const S = 256, cell = (k, f) => { g.save(); g.translate((k % 2) * S, (k >> 1) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); f(); g.restore(); };
     cell(0, () => { for (let i = 0; i < 46; i++) { const x = 128 + (R() + R() - 1) * 100, y = 128 + (R() + R() - 1) * 100, r = 4 + R() * 11, a0 = R() * 6.28, n = 3 + (R() * 3 | 0), v = 205 + R() * 50 | 0; g.fillStyle = R() < .2 ? `rgb(${70 + R() * 30 | 0},${100 + R() * 30 | 0},${190 + R() * 40 | 0})` : `rgb(${v},${v - 4},${v - 14})`; g.beginPath(); for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.28 + (R() - .5) * .5, q = r * (.6 + R() * .5); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); } });
@@ -121,7 +131,7 @@ function ground(add, R, { Y0, KX, KZ, Q0 }) {
     cell(2, () => { for (let i = 0; i < 80; i++) { const q = R() * 6.28, d = Math.pow(R(), .7) * 78, x = 128 + Math.cos(q) * d, y = 128 + Math.sin(q) * d, rr = 14 + R() * 34, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, S, S); } });
     cell(3, () => { for (let i = 0; i < 60; i++) { const x = 128 + (R() + R() - 1) * 110, y = 128 + (R() + R() - 1) * 110, r = 2 + R() * 5, v = 120 + R() * 90 | 0; g.fillStyle = `rgba(${v},${v - 6},${v - 16},.9)`; g.beginPath(); g.ellipse(x, y, r, r * (.6 + R() * .4), R() * 3, 0, 7); g.fill(); } }); }), { clamp: 1 });
   const L = [], F = (cell, x, z, s, col, o = {}) => L.push({ cell, x, z, sx: s * (o.w || 1), sz: s, ry: o.ry ?? R() * 6.28, c: col, y: o.y });
-  const WH = [.80, .78, .72], ASH = [.10, .095, .09], STRAW = [.85, .72, .42];
+  const WH = [.50, .48, .43], ASH = [.10, .095, .09], STRAW = [.85, .72, .42];
   // the yard of the cold oven
   F(2, 7.4, 27.5, 4.2, WH); F(0, 7.3, 27.6, 2.9, [1, 1, 1]); F(0, 6.2, 28.4, 1.5, [.9, .9, .9]); F(0, -7.6, 28.2, 2.3, [1, 1, 1]); F(2, -6.0, 27.9, 3.4, WH); F(2, -1.5, 33.7, 2.6, ASH); F(2, 1.0, 33.9, 2.0, ASH); F(2, -.2, 32.6, 3.0, [.16, .15, .14]); F(1, 4.6, 30.2, 2.2, STRAW); F(1, -3.4, 29.8, 1.6, STRAW); F(2, -5.0, 29.2, 3.0, WH); F(0, -2.9, 31.2, .9, [1, 1, 1]); F(0, 2.6, 30.9, .8, [1, 1, 1]); F(3, 1.5, 28.4, 1.6, [.5, .45, .4]); F(3, -2.0, 26.6, 1.8, [.5, .45, .4]);
   // the workshops: white dust where clay is worked, straw where cups are packed, shards at the foot of the racks
@@ -142,17 +152,50 @@ function ground(add, R, { Y0, KX, KZ, Q0 }) {
 }
 // ---- smoke as flat pictures that turn to the camera, all in one draw call
 function smoke(R, KX, KZ) {
-  const N = 150, g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
-  const s = new Float32Array(N * 4), md = new Float32Array(N); for (let i = 0; i < N; i++) { s.set([R(), R(), R(), R()], i * 4); md[i] = i < 34 ? 0 : i < 62 ? 1 : 2; } g.setAttribute('aS', new T.InstancedBufferAttribute(s, 4)); g.setAttribute('aM', new T.InstancedBufferAttribute(md, 1)); g.instanceCount = N;
+  const N = 182, g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
+  const s = new Float32Array(N * 4), md = new Float32Array(N); for (let i = 0; i < N; i++) { s.set([R(), R(), R(), R()], i * 4); md[i] = i < 34 ? 0 : i < 62 ? 1 : i < 110 ? 2 : i < 134 ? 3 : 4; } g.setAttribute('aS', new T.InstancedBufferAttribute(s, 4)); g.setAttribute('aM', new T.InstancedBufferAttribute(md, 1)); g.instanceCount = N;
   const tx = pic(canvas(128, 128, (c, w) => { for (let i = 0; i < 46; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * w * .27, rr = w * (.10 + R() * .14), x = w / 2 + Math.cos(a) * r, y = w / 2 + Math.sin(a) * r, k = c.createRadialGradient(x, y, 0, x, y, rr); k.addColorStop(0, 'rgba(255,255,255,.13)'); k.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = k; c.fillRect(0, 0, w, w); } }), { clamp: 1 });
   const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, map: { value: tx }, fire: { value: new T.Vector3(KX, 1.2, KZ) } },
     vertexShader: `attribute vec4 aS; attribute float aM; uniform float t; uniform vec3 fire; varying vec2 vU; varying vec4 vC;
       void main(){ float u=fract(t*(.025+aS.y*.02)+aS.x), sz; vec3 p; float a; vec3 c;
         if(aM<.5){ p=fire+vec3(.5+u*u*7.5+sin(aS.z*6.+u*5.)*.5, .9+u*4.6+aS.w*.5, (aS.z-.5)*1.7+sin(aS.w*6.3+u*3.)*1.6*u); sz=1.3+u*4.6; a=sin(u*3.14159)*.11; c=mix(vec3(1.7,.60,.16),vec3(.20,.12,.09),smoothstep(0.,.65,u)); }
         else if(aM<1.5){ p=fire+vec3(-10.4+u*5.+sin(aS.z*6.+u*4.)*.8, 12.6+u*8.5, -u*3.+(aS.w-.5)*1.4); sz=2.2+u*6.; a=sin(u*3.14159)*.34; c=mix(vec3(2.0,.62,.14),vec3(.22,.12,.09),smoothstep(0.,.7,u)); }
+        else if(aM>3.5){ float w=fract(t*.006*(.5+aS.y)+aS.x); p=vec3(-70.+aS.z*140.+w*6., .25+aS.y*.9, fire.z-66.-aS.w*46.); sz=9.+aS.y*9.; c=vec3(.16,.14,.17)+vec3(.50,.24,.10)*exp(-abs(p.x+14.)*.03)*.5; a=sin(w*3.14159)*.035; }
+        else if(aM>2.5){ float q=floor(aS.z*4.); vec3 b=q<.5?vec3(15.5,4.2,8.):q<1.5?vec3(-15.,4.4,22.):q<2.5?vec3(13.5,4.0,-31.):vec3(-14.5,4.2,-47.); p=b+vec3(u*u*3.2+sin(aS.w*6.+u*4.)*.3*u, u*7.5, sin(aS.w*9.+u*3.)*.5*u); sz=.5+u*2.6; a=sin(u*3.14159)*.10*(1.-u*.5); c=mix(vec3(.30,.24,.20),vec3(.20,.18,.20),u); }
         else { float w=fract(t*.012*(.5+aS.y)+aS.x); p=vec3(-8.+aS.z*16.+sin(t*.05+aS.w*6.)*1.5, .5+aS.y*2.2+w*.6, 34.-fract(aS.w+w*.1)*50.); sz=5.+aS.y*5.; float d=length(p.xz-fire.xz); c=vec3(.16,.13,.13)+vec3(1.3,.48,.14)*exp(-d*.16); a=sin(w*3.14159)*.018*(1.+2.5*exp(-d*.12)); }
         vU=uv; float r=aS.w*6.28+t*.05*(aS.z-.5); vec2 o=position.xy; o=vec2(o.x*cos(r)-o.y*sin(r),o.x*sin(r)+o.y*cos(r));
         vec4 mv=viewMatrix*vec4(p,1.); mv.xy+=o*sz; a*=smoothstep(.6,2.2,-mv.z); vC=vec4(c,a); gl_Position=projectionMatrix*mv; }`,
     fragmentShader: 'uniform sampler2D map; varying vec2 vU; varying vec4 vC; void main(){ float a=texture2D(map,vU).a*vC.a*3.; if(a<.003) discard; gl_FragColor=vec4(vC.rgb,a); }' }));
   m.frustumCulled = false; m.renderOrder = 3; return m;
+}
+
+// ---- the ground of a working town, instead of the cobbles: beaten earth in the yards (brown and grey, big patches of white clay dust, ash at the ovens, a paler trodden way down the middle with the prints of feet, puddles that mirror,
+// no cart ruts: two tries read as lines painted on a road), stone slabs in the lane and on the quay, green at the wall feet.
+// It is the same mesh with a material of its own: lights, shadows and the mirror picture of the place work as on every floor (see floor.js)
+function earth(K, { Y0, KX, KZ }) {
+  const gu = K.S.gu, g = K.W.ground; if (!g || !gu) return; const m = new T.MeshStandardMaterial({ roughness: .9, metalness: 0 }), F = v => v.toFixed(2);
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { tRef: gu.tRef, tm: gu.tm, useRef: gu.useRef }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vW; uniform sampler2D tRef; uniform mat4 tm; uniform float useRef; float fR,fM; vec2 fN; float hq(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float nq(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hq(i),hq(i+vec2(1,0)),f.x),mix(hq(i+vec2(0,1)),hq(i+vec2(1,1)),f.x),f.y); } float fq(vec2 p){ return nq(p)*.5+nq(p*2.1+3.)*.25+nq(p*4.3+7.)*.125+nq(p*8.7)*.0625; }`)
+      .replace('#include <map_fragment>', `vec2 w=vW.xz; float slab=max(step(abs(w.x),4.35)*smoothstep(-12.7,-13.5,w.y),smoothstep(-58.7,-59.5,w.y));
+        float big=fq(w*.13+4.)/.94, mid=fq(w*.9+20.)/.94, fine=fq(w*7.)/.94;
+        vec3 al=mix(vec3(.150,.108,.074),vec3(.250,.195,.140),smoothstep(.25,.75,big)); al*=.80+.40*mid; al*=.90+.20*fine; al=mix(al,vec3(.21,.20,.18),smoothstep(.74,.82,nq(w*23.))*.35);
+        fR=.93; fM=0.; fN=vec2(0.);
+        float side=smoothstep(2.0,6.5,abs(w.x)), dust=smoothstep(.46,.68,fq(w*.21+9.)/.94+side*.14)*(1.-slab); al=mix(al,vec3(.32,.28,.22)*(.75+.5*mid),dust*.70);
+        vec2 d1=w-vec2(${F(KX + 3.4)},${F(KZ)}), d0=w-vec2(0.,${F(Y0 - 1.6)}); float ash=clamp((exp(-dot(d1,d1)/9.)+exp(-dot(d0,d0)/2.6)*.7)*(.35+mid*1.1),0.,1.); al=mix(al,vec3(.050,.046,.043),ash*.8);
+        float zr=smoothstep(-13.5,-10.,w.y)*smoothstep(${F(Y0 + 1)},${F(Y0 - 3)},w.y)*(1.-slab), px=w.x-.45*sin(w.y*.05+1.), way=exp(-px*px/5.5)*zr*(1.-ash);
+        al=mix(al,al*1.30+vec3(.022,.018,.012),way*(.35+.45*mid));
+        for(int i=0;i<2;i++){ float o=i==0?-.55:.75, dir=i==0?1.:-1.; vec2 fp=vec2(px-o,w.y*dir/.72+float(i)*.37); float sn=floor(fp.y); vec2 fc=vec2(fp.x-(mod(sn,2.)<.5?-.15:.15)-(hq(vec2(sn,3.+float(i)))-.5)*.35,fract(fp.y)-.5);
+          float foot=smoothstep(1.,.55,length(fc*vec2(9.5,2.9)))*step(.30,hq(vec2(sn,9.+float(i))))*zr*(1.-ash); al*=1.-.20*foot; fR=mix(fR,.70,foot); }
+        float pn=fq(w*.17+11.)/.94, dm=smoothstep(.57,.665,pn)*(1.-slab)*(1.-ash*.8), pd=smoothstep(.655,.70,pn)*(1.-slab)*(1.-ash); al*=1.-.32*dm; fR=mix(fR,.50,dm); al*=1.-.45*pd; fR=mix(fR,.035,pd); fM=max(fM,pd*.94);
+        float gw=smoothstep(7.5,8.8,abs(w.x))*(1.-slab)*smoothstep(.38,.60,fq(w*1.9+3.)/.94); al=mix(al,vec3(.034,.058,.022)*(.7+.6*fine),gw*.85);
+        vec2 q=w*vec2(1.35,.89); q.x+=.5*floor(q.y); vec2 id=floor(q), f=fract(q); float tone=hq(id), jd=min(min(f.x,1.-f.x)/1.35,min(f.y,1.-f.y)/.89), joint=1.-smoothstep(.006,.030,jd);
+        vec3 sl=mix(vec3(.105,.100,.094),vec3(.190,.180,.165),tone)*(.82+.36*mid)*(.92+.16*fine); float wetS=smoothstep(.50,.64,fq(w*.21+30.)/.94+(tone-.5)*.22); sl*=1.-.30*wetS; sl*=1.-.55*joint;
+        float mo=joint*smoothstep(2.6,3.7,abs(w.x))*step(w.y,-13.)*step(-59.,w.y); sl=mix(sl,vec3(.030,.050,.020),mo*.7);
+        vec2 ed=vec2(smoothstep(.035,0.,f.x/1.35)-smoothstep(.035,0.,(1.-f.x)/1.35),smoothstep(.035,0.,f.y/.89)-smoothstep(.035,0.,(1.-f.y)/.89));
+        al=mix(al,sl,slab); fR=mix(fR,mix(.66,.11,wetS)+joint*.25,slab); fM=mix(fM,wetS*.88*(1.-joint),slab); fN=mix(fN,ed*.22,slab);
+        diffuseColor.rgb=al;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=fR;').replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(fN.x,1.,fN.y,0.)).xyz);')
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\nif(useRef>.5){ vec4 rc=tm*vec4(vW,1.); radiance=mix(radiance,min(textureLod(tRef,rc.xy/rc.w+fN*2.2,clamp(roughnessFactor*9.,0.,6.)).rgb,vec3(6.)),fM); }`); };
+  m.customProgramCacheKey = () => 'china2-earth'; g.material = m;
 }
