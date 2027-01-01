@@ -105,11 +105,11 @@ export function makeKit(scene, W, seed = 1) {
 // ---- the three pilot places: what lies where
 const PLACES = {
   // the take-off in Kabylia (liftoff2.js): crates of olives, sacks, cut wood and buckets at the shed, tyre marks on the track, footprints from the track to the ship. Y(x, z): height of the ground there
-  liftoff(K, { Y, trackZ }) { const R = K.R, nx = .84, nz = .54, dx = .54, dz = -.84, at = (u, v) => [-20 + dx * u + nx * v, -4 + dz * u + nz * v];
+  liftoff(K, { Y, trackZ }) { const R = K.R, nx = .84, nz = .54, dx = .54, dz = -.84, at = (u, v) => [-19 + dx * u + nx * v, -9 + dz * u + nz * v];
     for (let j = 0; j < 8; j++) { const [x, z] = at(-2.1 + (j % 2) * .64, .55 + ((j / 2 | 0) % 2) * .02); K.thing('crate', x, z, 1.0 + (R() - .5) * .16, { y: Y(x, z) + (j / 2 | 0) * .305, c: j % 3 ? [.16, .30, .13] : [.62, .13, .08] }); }
     for (let j = 0; j < 4; j++) { const [x, z] = at(-.6 + j * .5 + (R() - .5) * .1, 1.15 + (R() - .5) * .5); K.thing('bag', x, z, R() * 6.28, { y: Y(x, z), c: [.62, .54, .40] }); }
     { const [x, z] = at(2.95, .35); K.thing('logs', x, z, 1.0, { y: Y(x, z) }); const [x2, z2] = at(.1, 1.9); K.thing('bucket', x2, z2, .4, { y: Y(x2, z2), c: [.20, .32, .55] }); const [x3, z3] = at(-3.1, 1.5); K.thing('basket', x3, z3, 2, { y: Y(x3, z3) }); }
-    for (let x = -15; x < 50; x += 2.1) { const z = trackZ(x), a = Math.atan2(-(trackZ(x + .5) - z), .5); K.stain('tyre', x, z, 1.55, { y: Y(x, z) + .006, ry: a + Math.PI / 2, sz: 2.2, k: .55 }); }
+    for (let x = -14; x < 50; x += 2.1) { const z = trackZ(x), a = Math.atan2(-(trackZ(x + .5) - z), .5); K.stain('tyre', x, z, 1.55, { y: Y(x, z) + .006, ry: a + Math.PI / 2, sz: 2.2, k: .55 }); }
     for (let i = 0; i < 26; i++) { const t = i / 25, x = 5.5 - 4.2 * t + (i % 2 ? .16 : -.16) + (R() - .5) * .3, z = 7.2 - 3.6 * t + (R() - .5) * .2; K.stain('prints', x, z, .62, { y: Y(x, z) + .005, ry: Math.atan2(-4.2, -3.6) + (R() - .5) * .3, k: .5 }); } },
   // the old town after the rain: wet leaves, drains in the channel, damp at the foot of the walls, bins, crates at the shops, down pipes, wires between the houses
   street(K, { at, W }) { const R = K.R, L = (s, l) => at(s, l), HALF = 2.95, YEL = [[.86, .66, .20], [.70, .44, .12], [.52, .36, .14], [.80, .74, .30], [.46, .24, .09]];
