@@ -1,12 +1,18 @@
 // The very beginning: the walk with Papi through the old town, to the door of the museum. It is before 4:12: people move, nothing has stopped yet.
 // The street is the one of street.js (town.js). Nothing of the later visit is here: no stopped people, no shops, no cat, no cup.
-import street from './street.js'; import { at, where } from './town.js'; import { V, clamp } from './kit.js';
+import * as T from './lib/three.module.min.js'; import street from './street.js'; import { at, where } from './town.js'; import { V, clamp } from './kit.js';
 const face = (p, q) => Math.atan2(q.x - p.x, q.z - p.z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // the talk: two parts. The second one waits until the museum can be seen
 const TALK1 = [['Papi', 'I wanted to show you something.'], ['You', 'A surprise? Is it something to eat?'], ['Papi', 'No.'], ['You', 'A go-kart track? ... A pool with a slide?'], ['Papi', 'Better. It’s old, it’s quiet, and you mustn’t touch anything.'], ['You', 'Papi. That’s not better. That’s the opposite of better.']];
 const TALK2 = [['You', 'Wait. That big grey house with the banners ...'], ['You', 'It’s a MUSEUM. Papi! It’s the holidays!'], ['Papi', 'A porcelain museum. The finest cups in the world were made in this town.'], ['You', 'Cups. ... OK. But I want to see the cellar.'], ['Papi', 'We’ll see how things go.'], ['You', 'You ALWAYS say that.']];
+// The clock of the watchmaker is a painted dial that says 4:12 (the later visit). Here it is earlier and it runs: a dial of our own in front of each of its two faces
+function runClock(W, scene) { if (!W.clock) return; const h = at(where(W.clock.x, W.clock.z, 30).s).h, white = new T.MeshStandardMaterial({ color: 0xf3f0e6, roughness: .6 }), ink = new T.MeshStandardMaterial({ color: 0x1a1a1c, roughness: .5 }), hands = [];
+  for (const sd of [1, -1]) { const g = new T.Group(); g.position.set(W.clock.x + Math.sin(h) * .078 * sd, W.clock.y, W.clock.z + Math.cos(h) * .078 * sd); g.rotation.y = h + (sd > 0 ? 0 : Math.PI); g.add(new T.Mesh(new T.CircleGeometry(.305, 40), white)); for (let i = 0; i < 12; i++) { const m = new T.Mesh(new T.BoxGeometry(.012, .045, .002), ink), a = i / 12 * 6.283; m.position.set(Math.sin(a) * .262, Math.cos(a) * .262, .002); m.rotation.z = -a; g.add(m); } hands.push([[.15, .026], [.235, .016], [.26, .006]].map(([l, w], i) => { const p = new T.Group(), m = new T.Mesh(new T.BoxGeometry(w, l, .003), ink); m.position.set(0, l / 2 - .03, .004 + i * .003); p.add(m); g.add(p); return p; })); scene.add(g); }
+  W.up.push(t => { const sec = 38 * 60 + 20 + t; for (const [a, b, c] of hands) { a.rotation.z = -(3 + sec / 3600) / 12 * 6.283; b.rotation.z = -sec / 3600 * 6.283; c.rotation.z = -Math.floor(sec) / 60 * 6.283; } }); }   // twenty to four, and the second hand ticks
 export default { ...street, name: 'The walk with Papi', line: 'The very beginning. A summer day in the old town of Limoges. Papi wants to show you something.', goal: '', bell: false, goalAt: () => null, goalR: 1,
+  async make(renderer, scene, Q) { const W = await street.make(renderer, scene, Q); runClock(W, scene); return W; },
   start: { ...(p => ({ x: p.x, z: p.z, yaw: p.h }))(at(1.2, .45)) },
+  title(t) { const p = at(-3.0 + Math.sin(t * .06) * .25, .95 + Math.sin(t * .09) * .12), q = at(15, -.1); return { p: V(p.x, 1.66 + .03 * Math.sin(t * .13), p.z), q: V(q.x, 1.72, q.z), f: 41, ap: .05, focus: 4.4 }; },   // behind the two, over their shoulders, down the street
   people(W, { girl, boy, tee, teacher, old, blazer, vest }, me) {
     const set = (p, s, l) => { const e = at(s, l); p.x = e.x; p.z = e.z; p.yaw = e.h; }, D = W.doorS = where(W.door.x, W.door.z, 34.7).s;
     set(old, 1.2, -.45);   // Papi, on the left of the hero
