@@ -33,3 +33,8 @@
 
 ## All fights, later
 18. People who fall or lose always jump back and land on their back. They could fall on the side or to the front, depending on the blow and where they stand. ("To be fixed later.")
+
+## New ideas (stored too, not to be built before the author says so)
+19. **The cellar: Papi's secret recipes from La Réunion.** Papi comes from La Réunion, and the cellar also holds his secret recipes from the island.
+    - *New for the story:* until now no page says where Papi comes from. The cellar is opened at the very end (`cellar.js`), so the recipes are found there.
+    - *Suggestions, not decided:* this may be one more reason why Papi always says "Not yet"; the soup of the last scene could be made from one of the recipes; and one small sign in the La Réunion chapter could prepare it.
