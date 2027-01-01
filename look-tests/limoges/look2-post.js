@@ -51,8 +51,8 @@ export const LOOKS = {
     grade: { lift: [.001, .003, .007], gain: [1.01, 1.0, .985], gamma: [1, 1, 1], sat: 1.05, con: 1.08, toe: .16, fade: 0, lo: [.90, .98, 1.08], hi: [1.03, 1.0, .95], skin: .6 } },
 };
 // wave 2, Beaubreuil by day (beau2.js): a late afternoon in summer. Warm low sun on pale concrete, cool blue shade between the blocks, haze toward the far towers
-LOOKS.beaubreuil = { key: .155, amt: .5, lo: .80, hi: 1.35, cs: .9, len: .30, blur: .55, glow: [.18, .15, .11], th: [1.5, 5], roll: .10, deep: .85, deepC: [.12, .14, .20], split: 1, sunC: [1.11, 1.0, .85], shadeC: [.86, .92, 1.04], air: .95, halo: .36, rays: 1.3,
-  grade: { lift: [.000, .002, .008], gain: [1.03, 1.0, .96], gamma: [1, 1, 1], sat: 1.08, con: 1.10, toe: .18, fade: 0, lo: [.90, .98, 1.10], hi: [1.06, 1.01, .92], skin: .6 } };
+LOOKS.beaubreuil = { key: .155, amt: .5, lo: .80, hi: 1.35, cs: .7, len: .30, blur: .55, glow: [.18, .15, .11], th: [1.5, 5], roll: .10, deep: .6, deepC: [.16, .17, .21], split: 1, sunC: [1.11, 1.0, .85], shadeC: [.90, .94, 1.02], air: .95, halo: .36, rays: 1.3,
+  grade: { lift: [.006, .008, .012], gain: [1.03, 1.0, .96], gamma: [1, 1, 1], sat: 1.08, con: 1.06, toe: .10, fade: 0, lo: [.90, .98, 1.10], hi: [1.06, 1.01, .92], skin: .6 } };
 // The Last Key and 4:13 are the same quarter a little later: the same table
 LOOKS.last = LOOKS.after = LOOKS.beaubreuil;
 // a colour table as a picture: 32 small squares side by side, red to the right, green up, blue from square to square. Made once for each place from a few numbers;

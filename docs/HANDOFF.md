@@ -1405,6 +1405,8 @@ So the new set costs almost no draw calls (it is merged into the builders of the
 
 **How it works, for the next place**
 - `open2(K, scene, Q, id)` wraps `K.window` (it writes down where each window is and passes `glass: null`) and `K.done` (just before it the new things go into the merged shapes, just after it the lawn gets its material and the kit lays the small things). Any place built with `site.js` can get rooms behind its windows the same way.
+- `bald()` puts the old grass blades (`tufts()` of `nature.js`) under the ground where the map of wear says bare earth. It finds their mesh by its material; if `tufts()` changes its material, this does nothing any more.
+- **Pass 2, asked by the lead:** the shade is lifted (`amb: .80` in `SKIES`; in `LOOKS` `deep: .6`, `cs: .7`, `toe: .10`, a little `lift`), because the court and the tar were almost black-blue. If it is still too dark where one plays: `amb` first.
 - **A trap that cost half an hour:** a value that is the same at all corners of a window (its seed) is still not exactly the same in every pixel after it came through a varying. A hash of it gave a pattern of dots. Use whole numbers and round them in the shader (`floor(vS.z+.5)`).
 - `clutter2()` does nothing while `Night.on` is set. `last.js` sets it only for another sun, so `close()` puts it aside for that one call.
 - A group of the crowd is drawn only within about 36 metres of the hero (each body is drawn again for every shadow and for the wet ground: about 10 draw calls and 31,000 triangles a person at High).
@@ -1418,10 +1420,9 @@ So the new set costs almost no draw calls (it is merged into the builders of the
 - Never played by hand, on a phone or on a real graphics card. The later visits of `after` (after Beaublanc, after the football, the goodbye at the blue door) were not played with the new look; they use the same set.
 - The adults of the crowd are second copies of four passers-by (the bodies `p3`, `p4`, `p6`, `p7`): one may meet the same face twice in the quarter.
 - The groups come and go at 36 metres; nobody has looked at that moment while walking.
-- The plain address of `last` on a phone showed an almost white picture right after "Start" (the white of the arrival, we think; `after` draws well). Not compared with the old look at the same second.
+- The plain address of `last` is almost white right after "Start": that is the white of the arrival in the story, and the old look shows the same white. `after` draws well on both phone sizes. The laptop-sized window was not seen (the tool did not get that far in software drawing).
 - Nothing new moves: the washing and the towels are stiff, at 4:13 too.
 - Against the sun the haze is strong and the far blocks go pale.
-- The grass blades of the old lawn still stand on the bare earth of the paths.
 - From high up and very flat one still looks through the open sides of some loggias (it was so before).
 - The rooms are drawn, not built: from very close one sees that the curtain is a flat picture 10 cm behind the glass.
 

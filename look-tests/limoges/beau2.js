@@ -136,8 +136,8 @@ function wornMap() {
     for (const [a, b, c, d] of LAWNS) for (let i = 0; i < 14; i++) blob(mix(a, b, R()), mix(c, d, R()), 1.2 + R() * 2.6, .5 + R() * .4, '0,255,0');
   });
 }
-function lawnMat() {
-  const tex = pic(wornMap(), { clamp: 1, data: 1 }); tex.flipY = false; tex.needsUpdate = true;
+function lawnMat(N2) {
+  const cv = N2.worn = wornMap(), tex = pic(cv, { clamp: 1, data: 1 }); tex.flipY = false; tex.needsUpdate = true;
   const frag = `{ vec2 wu=(vW.xz-vec2(${MX}.,${MZ}.))/vec2(${MW}.,${MH}.); vec4 wm=texture2D(worn2,wu)*step(0.,wu.x)*step(wu.x,1.)*step(0.,wu.y)*step(wu.y,1.);
     float a=fb(vW.xz*.7), b=vn(vW.xz*38.), c=vn(vW.xz*vec2(90.,70.));
     vec3 g=diffuseColor.rgb*(.45+.75*b*.6+.55*c)*(.65+.7*a);
@@ -209,9 +209,16 @@ export function small(K, o) {
 function build(K, scene, Q, N2, W) {
   N2.glass = windows(scene, N2); loggias(K, N2); N2.court = court(scene);
 }
+// ---- the old grass blades (tufts() of nature.js, one instanced mesh) do not stand on bare earth: where the map of wear is red, a blade is made very small and put under the ground
+function bald(scene, cv) {
+  const w = cv.width, h = cv.height, D = cv.getContext('2d').getImageData(0, 0, w, h).data, m = new T.Matrix4(), z0 = new T.Matrix4().makeScale(.001, .001, .001);
+  for (const e of scene.children) { if (!e.isInstancedMesh || e.material?.side !== T.DoubleSide || e.material.roughness !== .75 || !e.material.vertexColors) continue; let n = 0;
+    for (let i = 0; i < e.count; i++) { e.getMatrixAt(i, m); const x = m.elements[12], z = m.elements[14], u = Math.round((x - MX) * MS), v = Math.round((z - MZ) * MS); if (u < 0 || v < 0 || u >= w || v >= h) continue; if (D[(v * w + u) * 4] > 84) { z0.elements[12] = x; z0.elements[13] = -1; z0.elements[14] = z; e.setMatrixAt(i, z0); n++; } }
+    if (n) e.instanceMatrix.needsUpdate = true; }
+}
 // ---- after K.done(): the lawn reads the map of wear; the small things of the kit. Night.on only says "another sun" here (last.js), so it is put aside for the kit
 function close(K, scene, Q, N2, W) {
-  if (W.lawn) W.lawn.material = N2.lawn = lawnMat();
+  if (W.lawn) { W.lawn.material = N2.lawn = lawnMat(N2); bald(scene, N2.worn); }
   const N = Night.on; Night.on = null; try { clutter2(N2.id, { scene, W, small }); } finally { Night.on = N; }
   W.beau2 = N2;
 }

@@ -21,9 +21,9 @@ export const SKIES = {
   mafate: { file: 'data/sky2-reunion.jpg', sunU: .5951, sunEl: 47.9, k: 1.12, knee: .6, see: .68, halo: .8, tint: [.94, 1, 1.08], low: [.58, .68, .80], env: 'bake', box: 15, amb: .50 },
   wish: { file: 'data/sky2-wish.jpg', sunU: .5968, sunEl: 10.0, k: .25, knee: .45, see: 1, halo: .25, tint: [.98, .93, .97], low: [.17, .115, .10], env: 'bake', box: 13, amb: .40 },
   // wave 2, Beaubreuil by day (beau2.js): one late-afternoon sky with high small clouds for the three places of the quarter
-  last: { file: 'data/sky2-beau.jpg', sunU: .5968, sunEl: 10.0, k: 1.05, knee: .6, see: .66, halo: .7, tint: [.97, 1, 1.05], low: [.56, .57, .60], env: 'bake', box: 14, amb: .55 },
-  after: { file: 'data/sky2-beau.jpg', sunU: .5968, sunEl: 10.0, k: 1.05, knee: .6, see: .66, halo: .7, tint: [.97, 1, 1.05], low: [.56, .57, .60], env: 'bake', box: 14, amb: .55 },
-  beaubreuil: { file: 'data/sky2-beau.jpg', sunU: .5968, sunEl: 10.0, k: 1.05, knee: .6, see: .66, halo: .7, tint: [.97, 1, 1.05], low: [.56, .57, .60], env: 'bake', box: 14, amb: .55 },
+  last: { file: 'data/sky2-beau.jpg', sunU: .5968, sunEl: 10.0, k: 1.05, knee: .6, see: .66, halo: .7, tint: [.97, 1, 1.05], low: [.56, .57, .60], env: 'bake', box: 14, amb: .80 },
+  after: { file: 'data/sky2-beau.jpg', sunU: .5968, sunEl: 10.0, k: 1.05, knee: .6, see: .66, halo: .7, tint: [.97, 1, 1.05], low: [.56, .57, .60], env: 'bake', box: 14, amb: .80 },
+  beaubreuil: { file: 'data/sky2-beau.jpg', sunU: .5968, sunEl: 10.0, k: 1.05, knee: .6, see: .66, halo: .7, tint: [.97, 1, 1.05], low: [.56, .57, .60], env: 'bake', box: 14, amb: .80 },
 };
 const load = url => new Promise((ok, no) => new T.TextureLoader().load(url, ok, undefined, no));
 // ---- the exact shadow near the camera is a second picture of the sun's shadows. The light of three.js reads it where it exists, and the old wide one elsewhere.
