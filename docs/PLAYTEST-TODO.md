@@ -13,11 +13,18 @@
 
 ## Tokyo
 6. Kaz should suspect the hero first: the hero comes out of the closet, and Kaz's grandfather is found dead.
-7. The race should be longer.
+   - **The locked door does not make sense (the author, 1 January 2027):** how did they get into the grandfather's room if it was closed? Today the scene starts with both of them inside, and Kaz asks "It was locked. How did you open that?" "I don't know. My hands knew." But later the clue at the door says that the key *and* the bolt are on the inside, so nobody can open it from outside. (`clocks.js`)
+   - *Suggestion, not decided:* one sees the hero do it: a hidden trick in the door that lifts the bolt from outside. Kaz: "Only my grandfather knew that." So the hero is the first suspect (point 6), and later one understands that the older self of the hero had learned it from Mr. Arata.
+7. The race should be longer. (Asked for a second time.)
 8. When the hero hits cars or things, he says that Kaz won't be happy.
 9. The three other cars have crashes too, and the film scene shows them: on arriving in time, one also sees all the cars crash.
 10. The tower, men with helmets. The hero asks if they are the drivers. "Why?" "Because of the helmet?" "No." "Then why wear a helmet?" "Why not?" Then he steals a helmet and walks past one of them, who takes him for one of their team, until a team mate recognises the shoes. Then they fight.
 11. A greenish thing like a bottle floats on the Lumen on the roof of the tower. (Repair.)
+
+- **More on the race (the author, 1 January 2027, after playing it again):**
+    - He did not see the enemy cars crash. (Today one only crashes when its attack misses, when it is pushed into a wall or into traffic, or after four hits.)
+    - Point 9 in his words: if he is in time to win, the three enemies crash **one after the other**, each with a nice film scene, and they go through other cars.
+    - **When he hits a car from behind, it stays stuck in front of him and turns on itself.** "It should just crash, not always block me in this very weird way." The likely cause: `bump` in `tokyo/drive.js` puts the hero right behind the car he hit, and `placeCars` turns that car back and pulls it into a lane, so it goes on in front of him. It should fly off to the side and stay a wreck. How the hero's own car drives stays as it is.
 
 ## Georgia
 12. The right ear of the headset, in the corn. (Repair; look at it first, the note is short.)
