@@ -20,5 +20,8 @@ These are the tools that were used every day for the chapters in `limoges/`. The
 | `node tourlaps.mjs [room ...]` | Drives the races of the toy world without pictures, in seconds, with three kinds of drivers: places, falls, whether somebody gets stuck |
 | `node tourrace.js ROOM pre 50` | One whole race in the browser: every line, every error, what is thrown, whether music runs, and pictures |
 | `python3 grid.py out.png 3 a.png b.png ...` | Many pictures on one sheet, to look at them at once |
+| `LV=1 node look2-shot.js 8124 look=new street pre '["title","front"]' 960 540` | The look pilot (`look2.js`): the same cameras with `look=old` and `look=new`. `AB=bold,near,contact` adds the same picture with one part of the new look switched off |
+| `node look2-key.js 8124` | The switch "Look: new / old" with a real key L and a real click: same place after the reload, nothing during a fight or in a text field |
+| `node look2-motion.js 8124 street pre` | The new look in motion: blur while the camera turns, the hand-held sway, draw calls of eight pictures in a row at three picture levels (old and new), and walking from a pilot place into other places and back |
 
 Run every new chapter with `film.js`, then look at the pictures from close: hands, feet, faces, what stands in front of the camera.
