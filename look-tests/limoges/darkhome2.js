@@ -120,7 +120,7 @@ function lamps(W, scene, HZ, M) {
       fragmentShader: `varying vec3 vU; varying float vX; uniform float k; void main(){ float v=vU.y, u=vX/(.25+v*3.1); float a=exp(-u*u*3.2)*(1.-smoothstep(.93,1.,abs(u)))*pow(1.-v,1.5)*(.35+.65/(.12+v*3.))*smoothstep(0.,.03,v); gl_FragColor=vec4(vec3(1.,.62,.30)*a*k*vU.z,1.); }` }))); made.beam.frustumCulled = false; scene.add(made.beam); }
   // pools on the ground
   const q = new Build(); for (const [x, z, s] of POSTS) { q.at(x + .62, .022, z).color(.50 * s, .30 * s, .13 * s); const r = 7.5; q.quad(q.v(-r, 0, r, 0, 1, 0, 0, 0), q.v(r, 0, r, 0, 1, 0, 1, 0), q.v(r, 0, -r, 0, 1, 0, 1, 1), q.v(-r, 0, -r, 0, 1, 0, 0, 1)); } q.at();
-  made.pool = soft(new T.Mesh(q.geo(), new T.MeshBasicMaterial({ map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); made.pool.material.color.setScalar(.9); scene.add(made.pool);
+  made.pool = soft(new T.Mesh(q.geo(), new T.MeshBasicMaterial({ map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); made.pool.material.color.setScalar(.5); scene.add(made.pool);
   // moths round the heads of the four near lamps and round the lamp at the door
   { const AT = [...POSTS.slice(0, 4).map(([x, z]) => [x + .62, H - .25, z]), [24.1, 2.1, HZ + .15]], N = 7, P = new Float32Array(AT.length * N * 3), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3));
     made.moths = soft(new T.Points(g, new T.PointsMaterial({ map: dotTex(), size: .10, sizeAttenuation: true, color: new T.Color(1.6, 1.3, .9), transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); made.moths.frustumCulled = false; scene.add(made.moths);
@@ -131,13 +131,35 @@ function lamps(W, scene, HZ, M) {
   return made;
 }
 
-// ---- mist: thin flat sheets that lie over the lawns, the court and the square and drift. Each is a small net, so that it is blue where the moon is the only light and orange near a lamp
+// ---- mist: low wisps over the lawns, the court and the square. Each is a small stack of thin flat nets, so that a post or a trunk that stands in it fades over half a metre
+// and is not cut by one line. Near the camera there is none (so the ground under the feet keeps its puddles and stones); it begins about 11 m away. Blue where the moon is
+// the only light, orange near a lamp, warm in the morning. It drifts.
 function mist(scene, M) {
-  const b = new Build(), R = rng(31), LAMPS = [[-4.3, 24.5], [-7.2, 1.6], [16.8, 9], [17.0, 25], [-7.6, -17], [16.8, -17], [23.5, 3.5]], tex = pic(canvas(128, 128, (g, w) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.5, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); }), { clamp: 1 });
-  const col = (x, z, f) => { if (M) return [1.0 * f, .78 * f, .56 * f]; let w = 0; for (const [lx, lz] of LAMPS) w += Math.exp(-((x - lx) ** 2 + (z - lz) ** 2) / 40); w = Math.min(1.3, w); return [(.10 + .62 * w) * f, (.15 + .40 * w) * f, (.26 + .20 * w) * f]; };
-  for (const [x0, x1, z0, z1, n] of [[-23, -6.4, 3, 21, 7], [-3.6, 14.4, 11.5, 22, 6], [-23, -9, -22, -2, 5], [-2, 12.6, -16, -1, 5], [-14, 18, 22, 32, 6], [13, 20, -12, 22, 3], [20, 24, -12, 18, 1], [-30, 30, -40, -20, 6]]) for (let i = 0; i < n; i++) { const x = mix(x0, x1, R()), z = mix(z0, z1, R()), r = 5 + R() * 5, y = .30 + R() * .75, f = .6 + R() * .4, N = 4, base = b.p.length / 3;
-    for (let j = 0; j <= N; j++) for (let k2 = 0; k2 <= N; k2++) { const px = x + (k2 / N * 2 - 1) * r, pz = z + (j / N * 2 - 1) * r * .7; b.color(...col(px, pz, f)); b.v(px, y, pz, 0, 1, 0, k2 / N, j / N); } for (let j = 0; j < N; j++) for (let k2 = 0; k2 < N; k2++) { const a = base + j * (N + 1) + k2; b.quad(a, a + 1, a + N + 2, a + N + 1); } }
-  const e = soft(new T.Mesh(b.geo(), new T.MeshBasicMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, opacity: M ? .24 : .17 }))); e.renderOrder = 2; scene.add(e); return e;
+  const b = new Build(), R = rng(31), LAMPS = [[-4.3, 24.5], [-7.2, 1.6], [16.8, 9], [17.0, 25], [-7.6, -17], [16.8, -17], [23.5, 3.5]], LAY = 4;
+  const col = (x, z, f) => { if (M) return [1.0 * f, .80 * f, .60 * f]; let w = 0; for (const [lx, lz] of LAMPS) w += Math.exp(-((x - lx) ** 2 + (z - lz) ** 2) / 40); w = Math.min(1.3, w); return [(.11 + .50 * w) * f, (.16 + .34 * w) * f, (.27 + .18 * w) * f]; };
+  for (const [x0, x1, z0, z1, n] of [[-23, -6.4, 3, 21, 7], [-3.6, 14.4, 11.5, 22, 6], [-23, -9, -22, -2, 5], [-2, 12.6, -16, -1, 5], [-14, 18, 22, 32, 5], [13, 20, -12, 22, 3], [20, 24, -12, 18, 1], [-30, 30, -40, -20, 6]]) for (let i = 0; i < n; i++) { const x = mix(x0, x1, R()), z = mix(z0, z1, R()), r0 = 5 + R() * 5, y0 = .12 + R() * .4, f = .6 + R() * .4, N = 4;
+    for (let l = 0; l < LAY; l++) { const r = r0 * (1 - l * .09), y = y0 + l * .2, base = b.p.length / 3; for (let j = 0; j <= N; j++) for (let k2 = 0; k2 <= N; k2++) { const px = x + (k2 / N * 2 - 1) * r, pz = z + (j / N * 2 - 1) * r * .7; b.color(...col(px, pz, f)); b.v(px, y, pz, 0, 1, 0, k2 / N, j / N); } for (let j = 0; j < N; j++) for (let k2 = 0; k2 < N; k2++) { const a = base + j * (N + 1) + k2; b.quad(a, a + 1, a + N + 2, a + N + 1); } } }
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { t: { value: 0 }, a: { value: M ? .085 : .07 } },
+    vertexShader: `attribute vec3 color; varying vec3 vC,vW; varying vec2 vU; void main(){ vC=color; vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `varying vec3 vC,vW; varying vec2 vU; uniform float t,a;
+      float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y); }
+      void main(){ float r=length(vU-.5)*2., f=pow(max(1.-r,0.),1.3), d=distance(cameraPosition.xz,vW.xz);
+        float w=n(vW.xz*.20+vec2(t*.05,t*.03))*.6+n(vW.xz*.55-vec2(t*.04,t*.01))*.4;
+        gl_FragColor=vec4(vC,f*a*smoothstep(11.,26.,d)*(.25+.75*smoothstep(.30,.75,w))); }` });
+  const e = soft(new T.Mesh(b.geo(), m)); e.renderOrder = 2; e.frustumCulled = false; scene.add(e); return e;
+}
+
+// ---- the big picture of the cup on the block is a landmark of the quarter: by night three lamps on arms over its top light it (the same picture once more, as light)
+function cupLamp(scene) {
+  let pic0 = null; scene.traverse(e => { const q = e.geometry?.parameters; if (e.isMesh && q && Math.abs(q.width - 9.9) < .01 && Math.abs(q.height - 15.4) < .01 && e.material?.map) pic0 = e; }); if (!pic0) { console.warn('darkhome2: the picture of the cup was not found'); return null; }
+  const g = new T.PlaneGeometry(9.9, 15.4, 10, 14), P = g.attributes.position, C = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); let s = 0; for (const lx of [-3.1, 0, 3.1]) { const dx = x - lx, dy = 8.3 - y; s += 26 / (6 + dx * dx * 1.4 + dy * dy * .45); } s = Math.min(1.25, .10 + s * .42); C[i * 3] = s; C[i * 3 + 1] = s * .86; C[i * 3 + 2] = s * .62; } g.setAttribute('color', new T.BufferAttribute(C, 3));
+  const e = soft(new T.Mesh(g, new T.MeshBasicMaterial({ map: pic0.material.map, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); e.material.color.setScalar(.55);
+  pic0.updateWorldMatrix(true, false); pic0.matrixWorld.decompose(e.position, e.quaternion, e.scale); const nz = V(0, 0, 1).applyQuaternion(e.quaternion); e.position.addScaledVector(nz, .03); scene.add(e);
+  const b = new Build(), H = []; b.color(.035, .04, .045); for (const lx of [-3.1, 0, 3.1]) { b.box(.07, .07, 1.25, lx, 7.95, .62); b.box(.55, .10, .26, lx, 7.93, 1.25); H.push(lx, 7.84, 1.25); } const arms = soft(new T.Mesh(b.geo(), new T.MeshBasicMaterial({ vertexColors: true }))); arms.position.copy(e.position); arms.quaternion.copy(e.quaternion); scene.add(arms);
+  const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(H, 3)); const halo = soft(new T.Points(hg, new T.PointsMaterial({ map: dotTex(), size: 2.4, sizeAttenuation: true, color: new T.Color(1, .80, .50), transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); halo.position.copy(e.position); halo.quaternion.copy(e.quaternion); halo.frustumCulled = false; scene.add(halo);
+  return e;
 }
 
 // ---- the sky of the night: torn clouds that drift in front of the moon, with silver edges where they are thin; stars in the gaps. Made by code, so the moon can stand where the story needs it.
@@ -225,7 +247,7 @@ export async function build2(W, scene, renderer, Q, o) {
   const { M, HZ } = o, wins = [{ z: HZ - 2.4, w: 1.5 }, { z: HZ + 3.1, w: 1.1 }];
   SKIES.darkhome = M ? SKIES.darkhome_am : PM;
   openWindows(W, scene, wins);
-  const home = rooms(W, scene, HZ, M), sp = spill(scene, HZ, M), things = garden(W, scene, HZ), L = lamps(W, scene, HZ, M), fog = mist(scene, M), smk = smoke(scene, HZ, M); entrances(scene, M); haze(scene, M);
+  const home = rooms(W, scene, HZ, M), sp = spill(scene, HZ, M), things = garden(W, scene, HZ), L = lamps(W, scene, HZ, M), fog = mist(scene, M), smk = smoke(scene, HZ, M); entrances(scene, M); haze(scene, M); if (!M) cupLamp(scene);
   // the lit windows of the blocks had no material of their own and were plain white boxes
   let wm = null; if (W.lampglass) { if (M) { W.lampglass.material = new T.MeshBasicMaterial({ vertexColors: true }); W.lampglass.material.color.setScalar(.5); } else W.lampglass.material = wm = windows2(); }
   if (W.lampL) for (const l of W.lampL) { l.intensity = 60; l.distance = 22; }
@@ -238,7 +260,7 @@ export async function build2(W, scene, renderer, Q, o) {
   let sky = null; const swap = () => { const D = scene.userData.look2; if (!D?.sky || D.sky.userData.sky2) return; D.sky.userData.sky2 = 1; if (M) { D.id = 'darkhome_am'; return; } const prev = D.sky.material; D.sky.material = sky = cloudSky(prev, W.SUN); prev.dispose(); };
   if (W.bake) { const bake = W.bake; W.bake = (...a) => { try { swap(); } catch (e) { console.warn('darkhome2: the sky of clouds was not made', e); } return bake.apply(W, a); }; }
   let lvl = 1; W.up.push((t, dt) => {
-    swap(); if (sky) sky.uniforms.t.value = t; if (wm) wm.uniforms.t.value = t; smk.material.uniforms.t.value = t; L.fly?.(t);
+    swap(); if (sky) sky.uniforms.t.value = t; if (wm) wm.uniforms.t.value = t; smk.material.uniforms.t.value = t; fog.material.uniforms.t.value = t; L.fly?.(t);
     const q = W.home ? clamp(W.home.intensity / 9) : 1; if (q !== lvl) { lvl = q; home.level(q); for (const l of sp) l.intensity = l.userData.k * q; door.material.opacity = q; if (W.night2) W.night2.material.opacity = q; }
     fog.position.x = Math.sin(t * .05) * 1.6; fog.position.z = Math.cos(t * .037) * 1.2;
     if (L.red) L.red.material.opacity = .25 + .75 * smooth(.0, .25, Math.sin(t * 1.6) * .5 + .5);
