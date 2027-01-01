@@ -28,6 +28,8 @@ const PLACE = {
   beaubreuil: { a: [.22, .40, .75, 1.3], b: [0, 1, .7, .5], keys: ['stone', 'plaster', 'brick', 'paint', 'slate', 'wood'], chip: { paint: .14 } },
   last: { a: [.22, .40, .75, 1.3], b: [0, 1, .7, .5], keys: ['stone', 'plaster', 'brick', 'paint', 'slate', 'wood'], chip: { paint: .14 } },
   after: { a: [.22, .40, .75, 1.3], b: [0, 1, .7, .5], keys: ['stone', 'plaster', 'brick', 'paint', 'slate', 'wood'], chip: { paint: .14 } },
+  // the home in London: only what stands outside in the rain. Inside, london2.js lays its own marks (the wood of the floor must not go green)
+  london: { a: [.16, .34, .50, 1.0], b: [0, 1, .45, .5], keys: ['brick', 'stone', 'slate'] },
 };
 const PARS = `
 uniform vec4 uH2, uH2b; uniform float uH2c; varying vec3 vH2, vH2n;

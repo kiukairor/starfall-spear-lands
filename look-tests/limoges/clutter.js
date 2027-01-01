@@ -216,6 +216,8 @@ const PLACES = {
     K.scatter(30, (R, i) => K.stain('damp', .2 + (i % 2 ? 1 : -1) * (.72 + R() * .22), -15.2 + (i >> 1) * .58 + R() * .2, 1, { ry: 1.57 + (R() - .5) * .5, y: .034, sx: .7 + R() * .7, sz: .35 + R() * .3, c: [.50, .40, .30], k: .55 })).stain('damp', -3.6, -12.8, 1.5, { y: .024, c: [.55, .45, .33], k: .5 });
     // and the lawn has darker and mossy places: more than one green
     K.scatter(34, R => { const a = R() * 6.28, d = Math.sqrt(R()) * 9.6, x = Math.sin(a) * d, z = -16.2 + Math.cos(a) * d; K.stain(R() < .6 ? 'moss' : 'damp', x, z, 2.2 + R() * 3.2, { y: .024, ry: R() * 6.28, c: R() < .5 ? [.50, .62, .42] : [.62, .60, .40], k: .45 }); }); },
+  // wave 2, the home in London (london2.js): the rain stands on the slabs behind the house (and on the same slabs seen from the room upstairs), green at their edges, a streak below the neighbour's gutter
+  london(K) { const R = K.R; for (const [ox, oy] of [[0, 0], [40, -2.8]]) { for (let i = 0; i < 7; i++) K.wet(ox - 5.4 + i * 1.35 + R() * .5, -4.25 - R() * 2.0, 1, { y: oy - .009, sx: .7 + R() * .9, sz: .5 + R() * .6, ry: R() * 3 }); for (let i = 0; i < 6; i++) K.stain('moss', ox - 5.6 + i * 1.7 + R(), -6.55 - R() * .2, 1.1 + R() * .5, { y: oy - .010, ry: R() * 3, k: .7 }); } K.wet(-5.5, .4, 1, { y: -.009, sx: .7, sz: 1.6 }); K.wet(-5.3, -2.2, 1, { y: -.009, sx: .8, sz: 1.1 }); },
 };
 // ---- second pass: groups of bigger things, within a few metres of the way one really walks. The middle of every way stays free
 const MORE = {
