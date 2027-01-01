@@ -40,6 +40,9 @@ export const LOOKS = {
   // the cell of the dark: one hard warm lamp through the bars, cold moon at the window. The eye hardly adapts (the dark must stay dark), the corners are deep, the lamp glows into the dust
   cell: { key: .060, amt: .25, lo: .85, hi: 1.25, cs: .5, len: .22, blur: .4, glow: [.30, .22, .13], th: [1.0, 4], roll: .12, deep: .75, deepC: [.05, .06, .085], split: 1, sunC: [.96, 1.0, 1.06], shadeC: [1.0, 1.0, 1.0], air: 1.0, halo: 0, rays: 1.0,
     grade: { lift: [.003, .005, .009], gain: [1.02, 1.0, .97], gamma: [1, 1, 1], sat: .96, con: 1.12, toe: .16, fade: .006, lo: [.86, .98, 1.10], hi: [1.10, 1.0, .86], skin: .6 } },
+  // Mafate, a hole in the mountains at noon: hard sun on green walls, blue air in the depth, white cloud below. The cloud and the far haze are drawn by mafate2.js, so the air of the picture is off
+  mafate: { key: .16, amt: .45, lo: .80, hi: 1.30, cs: .9, len: .30, blur: .5, glow: [.17, .15, .12], th: [1.6, 5], roll: .10, deep: .8, deepC: [.09, .13, .19], split: 1, sunC: [1.09, 1.0, .88], shadeC: [.84, .92, 1.06], air: 0, halo: .4, rays: 1.2,
+    grade: { lift: [.000, .002, .006], gain: [1.03, 1.0, .96], gamma: [1, 1, 1], sat: 1.08, con: 1.10, toe: .16, fade: 0, lo: [.90, .98, 1.10], hi: [1.05, 1.01, .93], skin: .6 } },
 };
 // a colour table as a picture: 32 small squares side by side, red to the right, green up, blue from square to square. Made once for each place from a few numbers;
 // a table from a grading program (32 x 32 x 32) can be loaded into the same picture instead.

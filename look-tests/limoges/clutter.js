@@ -202,6 +202,8 @@ const PLACES = {
   // wave 2, the cell of the dark (cell2.js): rust that runs down below the window bars, the pipe brackets and the basin, damp in the corners, fine cracks in the floor. Only stains: one draw call
   cell(K) { const R = K.R, RUST = [.55, .30, .16]; K.stain('streak', .60, -2.49, 1, { wall: 0, y: 1.55, sx: .55, sz: .9, c: RUST, k: .55 }); for (const x of [-1.2, -.1, 1.0]) K.stain('streak', x, -2.49, 1, { wall: 0, y: .12, sx: .22, sz: .2, c: RUST, k: .6 }); K.stain('streak', 1.74, -1.9, 1, { wall: -Math.PI / 2, y: .45, sx: .4, sz: .55, c: RUST, k: .5 });
     for (const [x, z, s] of [[1.3, -2.0, 1.5], [-1.4, 1.5, 1.1], [1.45, 1.6, .9], [-.6, -2.2, 1.2], [.2, 3.3, 1.8], [-2.8, 5.4, 1.6], [2.9, 2.6, 1.4]]) K.stain('damp', x, z, s, { k: .7, ry: R() * 6 }); for (const [x, z, s] of [[-.5, .6, 1.1], [.9, -.6, .9], [.4, 4.6, 1.3], [-3, 3.6, 1.2]]) K.stain('crack', x, z, s, { ry: R() * 6, k: .55 }); K.stain('oil', -.35, 4.0, .5, { k: .35 }); },
+  // Mafate (wave 2): the big things of the new set are in mafate2.js, which also lays the small things of the path
+  mafate(K, o) { o.small?.(K); },
 };
 // ---- second pass: groups of bigger things, within a few metres of the way one really walks. The middle of every way stays free
 const MORE = {
