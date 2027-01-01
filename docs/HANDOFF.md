@@ -1176,3 +1176,59 @@ The lengths are measured (until 5% of the peak). The first thuds were too deep f
 - The wet film mirrors the sky; people and palms are in it only where the mirror picture has them (far palms are left out to save triangles).
 - The banana plants and the low bushes with flowers are the old ones (the bananas only a deeper green).
 - Elie's face under his big hat is dark on the side away from the light.
+
+## Wave 1 of the new look: the kiln town in China (`china`) (1 January 2027)
+
+**A proposal, built. The author has not seen it.** Only with the new look (`?look=new`, key L, the button). With the old look the place is as it was: same draw calls, same triangles, and the robot plays it with the same log, line for line.
+
+**Files.** `china2.js` is new and holds the whole new set. `china.js` has two new lines: the import of `look2For`, and one line before `K.done` that calls `china2.js` with the helpers of the old place (`wood`, `sag`, `house`, `lamp`, `light` and the places of the ovens and the quay). Rows on lines of their own: `PILOT` (`look2.js`), `SKIES` (`look2-world.js`), `LOOKS` (`look2-post.js`), `PLACES` (`clutter.js`), `PLACE` (`patina.js`), `CREDITS.md`. The sky is `data/sky2-china.jpg` (Poly Haven, CC0, 182 KB); nothing else was downloaded.
+
+**What stands behind the switch**
+- **Hills** (`hills()`): the twelve flat cut-outs of the old place are hidden. One mesh of five rings around the town, with relief and a tree line on the crest. Near rings are dark and green, far ones pale, each one pale at its foot, where the mist lies. They are drawn at the far end of the depth, each ring one small step nearer than the one behind it, so the haze of the picture treats them as sky and they bring their own haze; they look the same in the puddles.
+- **The ground** (`earth()`): the same mesh with a material of its own, instead of the cobbles with their bright dots. Beaten earth in the yards, patches of white clay dust, ash at the two ovens, a paler trodden way down the middle with prints of feet, puddles that mirror, green at the wall feet; stone slabs in the lane and on the quay, some wet, moss in the joints at the walls. It takes the lights, the shadows and the mirror picture of the place as `floor.js` does.
+- **The edges of the town**: yard walls with tiled caps, wood ricks, a wall of old saggars at the wood yard, trees, far roofs. Before, the town ended in nothing beside the cold oven and behind the burning one.
+- **Work**: water jars, rakes, shard heaps, stacks of white clay bricks, low boards with unfired bowls in two rows (the middle of the yard stays free), wheelbarrows with one wheel, baskets with a carrying pole, hens, washing on a bamboo pole behind the start, straw bundles on the quay.
+- **The river**: six small boats with a mat roof, five with a paper lantern; mist over the water; a warm light at the ship, and the sails take a little light from behind.
+- **Smoke** (`smoke()`, one draw call, 182 flat pieces): out of the mouth of the burning oven, lit orange; the foot of the column over its chimney; a thin haze in the yards; four thin cook fires behind the roofs; mist on the river.
+- **Light**: the sun is lower in strength and the sky light less blue, so that the fire of the oven leads. Two more small lights without shadows: one in the mouth of the kiln shed, one at the cold oven so that a face can be read in the opening picture.
+
+**What was kept for play**
+- Nothing new is in `W.blocks` (what hides the hero from the guards). In the guarded lane (z -14 to -58) nothing new stands above the knee: only brooms and buckets against the walls, and the new slabs. The piles, the guards and their lantern light are the old ones.
+- Nothing new stands in the room of the fight on the quay.
+- The burning oven is still the only strong fire. The cook fires are thin grey smoke far away, without light.
+- Everything new that one can reach is solid by itself (`solid.js` reads it). The flat things and the smoke are `soft`.
+
+**How to reuse**
+- `hills(SUN)` works for any place in a valley: `RING` is the list of rings (distance at the sides, distance on the far side, heights, how far 0..1, a seed).
+- `earth(K, o)` is the pattern for a ground of one's own: take `K.S.gu` (the mirror picture) and give `W.ground` a new material. All of the look is the GLSL in one place: colour `al`, roughness `fR`, how much it mirrors `fM`, a small tilt `fN`.
+- `?look=new&c2=h` (or `t`, `g`, `e`, `s`, `c`; several letters at once) leaves a part of the new set out: hills, trees, flat things, earth, smoke, small things of the shared kit. That is how the faults below were found.
+
+**Traps found**
+- `patina.js`: the key `'slate'` in a row turned puddles black wherever they mirror the underside of a shed roof. The key `'plain'` broke the whole picture of this place (white dots everywhere). Both are left out of the row of China.
+- Big `damp` stains of `clutter.js` on dark earth are black, not damp. They are only used small, at the wall feet of the lane.
+- Two ways of drawing cart ruts (a sticker that darkens, then lines in the ground itself) read as lines painted on a road. They are left out.
+- Hill rings at one and the same depth showed through each other in patches; each ring needs its own small step of depth.
+
+**Not done, of what was asked for:** more people in the distance who carry boards, people with cases on the quay (new people can be run into while one carries the cup; that would change play); lantern glow on the walls of the lane; wear on the planks of the ship.
+
+**Numbers** (software drawing, 960 x 540, the view from the cold oven down the yard, which is the heaviest):
+
+| Picture level | Old look | New look | New look without `china2.js` (`c2=x`) |
+|---|---|---|---|
+| Medium | 488 draw calls, 1.27 million triangles | 482, 1.67 million | 490, 1.27 million |
+| High | 673, 1.88 million | 819, **3.20 million** | 817, 2.45 million |
+| Very low | | 247, 0.85 million | |
+
+So the new set costs almost no draw calls (it is merged into the builders of the old town), and 0.4 million triangles on Medium. **On High it is over the 2.5 million of the order**: the look layer alone puts the old town at 2.45 million there, and the new set adds 0.75 million (it is drawn again for the shadows and for the mirror). Not repaired. The first things to look at: the fourteen trees (0.15 million on High), the wood ricks and the saggar wall.
+
+**Tested** (rented machine, software drawing): the robot of the place plays it with the new look as with the old one, line for line the same (oven found, caught once by a guard, at the river; the fight won; on board; the fight lost on purpose and won again). Real keys walked into every new thing from all sides (28 places, 561 walks, nobody stuck) and into the things of the shared kit (349 walks, nobody stuck). The ways of the people end at the same places in the same seconds with both looks. Switch off: same numbers as before, and the same picture as the main branch side by side. The plain address draws in a phone-sized window (level Low, no error) and in a laptop-sized one (level High, no error; in software drawing a picture takes seven seconds there, so a tool that waits for a screenshot gives up: read the picture from the canvas). Key L and the button: the shared test of the switch passes. Very low and High keep the mood in stills.
+
+**Not tested:** by hand, on a phone, on a real graphics card, with sound. The motion (smoke, mist, the fire light) was only seen in stills.
+
+**Weak, said plainly**
+- The shade is still rather violet, and the near ground is dark in the opening view.
+- The face in the mouth of the cold oven is still dark; the fill light lifts the brick and the floor more than the face.
+- The hens are made of a few round shapes and stand still.
+- The sails are smooth cloth; the light behind them is a glow of the whole cloth, not light through it.
+- From the start one sees the far hill crest with a hard, even tree line.
+- The middle of the yard is clear on purpose (the porters walk there), so it still reads as empty ground from the cold oven.
