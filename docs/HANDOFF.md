@@ -1491,3 +1491,52 @@ Only with the new look (`?look=new`, key L). With the switch off nothing of this
 - **The price:** one more loading. On the test machine (software drawing) the cabin took 2.7 s and the street 5.2 s. The menu button "The dark" opens `off` (`data-p="off"` in `index.html`), so the street is built only once; `data-also="dark"` keeps the button marked while one is in the street. Only the address `#dark` still builds the street twice. The two waits on black of the old beginning (0.8 s and 1.6 s) are gone or shorter (0.7 s).
 
 **Tested (once, on a rented machine):** `node --check`; the way `#dark` → cabin → button → Tokyo with its first four lines, no line on black, headphones on before and off after, no errors; pictures of the hands and the headphones with the first hero and with a girl; the plain address of `off` in a laptop-sized and a phone-sized window. One click on "The dark" in the menu, then "Walk here": the cabin, the line, the button, one loading, the street. **Not tested:** the way from the end of the AI world by play (read in the code only), the new look (`off` has no row, like `four`), sound by ear, a real machine.
+
+## Wave 2 of the new look: the home in London (`london`) (1 January 2027)
+
+**A proposal, built. The author has not seen it.** Only with the new look (`?look=new`, key L, the button). With the old look the place is as it was: the same draw calls and triangles at eight cameras (144 to 201 calls, 325 to 382 thousand triangles), and real keys play it to the same end.
+
+**The idea.** A Saturday morning at 10:13 in a home where a family lives: grey light from the big window with rain on the glass, one warm lamp over the breakfast table, corners that go darker. The audit said "clean like a show room"; so the work is mostly things, and a light with one direction.
+
+**Files.** `london2.js` is new and holds the whole new set and its light. `london.js` has four new lines (the import of `look2For`; `mark()` before the old view of the garden; `garden()` after it, which takes the old view away and builds the new one; and one line before the end that lets `set2()` and `build2()` work after the old place stands). Rows on lines of their own: `PILOT` (`look2.js`), `SKIES` (`look2-world.js`), `LOOKS` (`look2-post.js`), `PLACES` (`clutter.js`: puddles and moss on the slabs), `PLACE` (`patina.js`). New data: `data/sky2-london.jpg` (185 KB). New test: `tools/quick/london-keys.js`.
+
+**What stands behind the switch**
+- **Outside** (`gardens()`): the back of a London terrace of today, 24 metres away: eleven houses of yellow stock brick with back additions, slate roofs, chimney stacks, drain pipes, a few lit windows; in front of it wet lawns, fences, a shed, a rotary washing line, a goal and a ball, a covered barbecue, pots, a hose. Further away roofs, one tower block, a crane. In the side passage: the neighbour's wall, two wheelie bins, a food caddy, a bike. No brands, no signs. Upstairs one sees the same gardens from above.
+- **Rain**: drops that stand and drops that run on the four panes (`wetGlass()`, one see-through mesh, soft round edges, no white), and thin streaks that fall in the gardens (`rainFall()`). Both are in `W.soft`: nobody can walk into them.
+- **The kitchen after breakfast** (`set2()`): dish rack, things in the sink, a cloth over the tap, pans on the hob, a tea towel on the oven rail, bread board with crumbs, fruit, a phone on its lead; the table with teapot, mugs, cereal box, post and keys; a bag on a chair back and a hoodie over another; magnets, drawings, a bin-day sheet and letters on the fridge; a calendar, a clock at 10:13, a noticeboard, a shelf unit with books and shoes, a row of shoes, wellies, an umbrella and a football at the garden door, bin, recycling box and a tied bag, an airer with washing, socks on the radiator, a rolled-up blind; hand marks and scuffs on the walls and the marks of a growing child on the cupboard frame.
+- **His room**: the desk lamp is on, books, pens, a letter from school, curtains, a school bag that was never unpacked, a ball, shoes, a small cup on the sill, a drawing and a photograph on the wall.
+- **Printed things** (`atlas()`): one picture of 2048 x 2048, drawn by code when the place opens: calendar, letters, drawings, lists, clock face, sockets, marks. All words are invented.
+- **The light** (`build2()`): the open sky lights the gardens (hemisphere). Inside, every surface reads a small stored picture of the room's light (`stored()`, made with `inside2.js`: two rooms, 3D textures of half floats) and takes only that share of the sky: bright at the window, dark in the far corners and under the worktop. The "sun" of the old place is now the soft grey light through the big window, with a shadow. Three lamps without shadow stand in the window openings and shine into the room. The lamp over the table is a warm spot with a shadow, and its shade glows. People read the same stored light.
+- **The close pictures**: the small lamp of the story (`W.key`) comes from the side of the nearest lamp and is warm, because a face stands against the grey window here.
+
+**What was kept for play.** Every way, spot, person, word and camera. New things stand on the worktop, on the table, on the walls or against walls, out of the ways of the story; those on the floor are solid (one walks round them). The old sill plants were neon green; their colour is duller now (only with the new look).
+
+**How to tune.** `C2` at the top of `london2.js` (every number has a comment). In a test page: `Object.assign(dbg.W.look2.C2, {...}); dbg.W.look2.apply()`.
+
+**How to reuse.** `stored()` and `reads()` give any room a light that falls off from its windows without one more real light: give the box, the windows and the lamps as for `inside2()`. `wetGlass()` takes a list of panes. `atlas()` with `onWall()` / `lay()` puts paper on walls and tables.
+
+**Traps**
+- People keep their materials from place to place. The uniforms of the stored light are one object for ever (`U`), and on leaving they are set so that the extra code does nothing.
+- A point lamp near a window mirrors itself in the glass as a white star. Lamps that stand for the window are spots in the plane of the wall that shine into the room, without falling off (`decay` 0).
+- Two lights cast shadows in each room, so the near shadows of `look2-world.js` are off here (it says so in the console).
+- With only the open sky as light the gardens were black and the picture read as night: the hemisphere has to be strong outside, and the rooms take a third of it.
+
+**Numbers** (software drawing, 1280 x 720, High): old 144 to 201 draw calls and 325 to 382 thousand triangles; new 170 to 217 draw calls and 714 to 881 thousand triangles.
+
+**Tested** (rented machine, software drawing)
+- Switch off, eight cameras, next to the common branch before this work: the same draw calls and triangles at every camera. Real keys (`london-keys.js`, `mash` and `plain` with a girl) come to the same end card with the old look.
+- The robot (`tools/quick/film.js london`) plays the chapter to the end card with the new look: every line in its order.
+- Real keys, badly (`tools/quick/london-keys.js PORT look=new mash`): W held down, turned at every new thing (bins, garden door, shelves, shoes, airer, fridge, table, bag on the chair; upstairs every corner, the bed, the desk), a key four times a second. It comes to the end card, no page error, never outside the rooms, never stuck. The same with a girl (`HERO=g00`, mode `plain`).
+- The plain address `/limoges/#london` without `?test`, phone upright, phone wide and laptop: the title draws with the place behind it, no page error. After "Start" the picture is black at first; that is the cupboard of the story.
+- One picture each on Low and Very low: the light keeps its direction.
+- The close pictures of Mum ("How was France?", "Toast!") were looked at.
+
+**Not tested:** by hand; on a real phone or with touch; with a controller; on a real graphics card; sound; other skins and styles of the hero; the place in motion (only stills were looked at, so the running drops and the falling rain were never seen moving).
+
+**Open**
+- The wall with the window is very dark against the glass, downstairs and most of all upstairs. It is true to a grey day, but it may be too dark on a small screen in daylight: `flat` (more) and `win` (less) in `C2`.
+- The lamp over the table mirrors itself in the big window as a small star.
+- Mum's face from close is lit by the small lamp of the story only; her face itself is the work of the builder of the faces. The light parting lines in her hair are bright when she stands at the window.
+- The terrace behind the gardens is built from plain boxes: no gutters, no window sills from close. From the windows it holds; nobody can walk there.
+- The room upstairs got fewer things than the kitchen: no clothes on the chair, nothing on the bed.
+- Through the side window one sees the neighbour's wall and the bins only; no street is seen from any window, so there is no London street in this place.

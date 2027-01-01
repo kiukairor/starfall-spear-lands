@@ -377,6 +377,8 @@ export function build2(W, K, scene, renderer, Q) {
   // ---- the stored light of both rooms, and every surface of the place that reads it
   const wall = [.50, .50, .43]; U.l2VA.value = stored([X0, X1, 0, H, Z0, Z1], { lamps: [{ p: [TB.x, 1.78, TB.z], c: C2.lampC, k: .30, up: .15, side: .5 }], windows: [{ p: [-1.8, 1.7, Z0], n: [0, 0, 1], w: 2.5, h: 1.25, c: C2.winC, k: 2.4 }, { p: [X0, 1.65, -.8], n: [1, 0, 0], w: 1.5, h: 1.4, c: C2.winC, k: 1.5 }, { p: [2.3, 1.47, Z0], n: [0, 0, 1], w: .74, h: 1.0, c: C2.winC, k: 1.0 }], floor: [.26, .17, .10], wall, ceil: [.68, .67, .64], amb: [.075, .080, .088], blocks: [{ x0: TB.x - .875, x1: TB.x + .875, z0: TB.z - .45, z1: TB.z + .45, y: .74 }] }, [-.6, 1.5, .8]);
   U.l2VB.value = stored([RM.x0, RM.x1, 0, H, RM.z0, RM.z1], { lamps: [{ p: [41.25, 1.15, -.83], c: C2.deskC, k: .16, up: .1, side: .4 }], windows: [{ p: [39.15, 1.62, RM.z0], n: [0, 0, 1], w: 1.45, h: 1.35, c: C2.winC, k: 2.0 }], floor: [.26, .17, .10], wall: [.30, .38, .46], ceil: [.68, .67, .64], amb: [.075, .080, .088] }, [RM.x0 + 1.9, 1.5, .6]);
+  // wet slate mirrored the grey light as a white bar in the window upstairs: the roofs are dull here
+  if (K.S.slate) { K.S.slate.roughness = 1; K.S.slate.roughnessMap = null; K.S.slate.metalness = 0; K.S.slate.needsUpdate = true; }
   clutter2('london', { scene, W });
   const skip = new Set(W.hide || []), seen = new WeakSet(), wrap = () => scene.traverse(o => { if (!o.isMesh || seen.has(o)) return; seen.add(o); if (o.isInstancedMesh || o.userData.look2 || skip.has(o)) return; for (const m of [].concat(o.material)) reads(m); }); wrap();
   // ---- the sky is a lid of cloud: no disc of a sun in it. And the light the place takes from itself is lower: the rooms are lit by their windows, not by the air
