@@ -10,13 +10,19 @@ import { LOOK2 } from './look2.js';
 export const P2 = { on: { value: 0 } };
 // strengths, in one place: tune here
 const K = { wrap: .50, red: .10, sheen: .05, shine: .14, hair: .30, hair2: .12, rim: 2.6, eye: 2.3, thru: .26, sky: .75 };
+// wave 2, faces: a face has a form. Tune here
+//   fill: a soft light from beside the camera, as a film has it, in parts of the light that is around. form: how much less light comes from below than from above
+//   ao: shade in the eye sockets, under the nose, under the lip and under the chin. top: how much of a light from above these places lose. soft: skin in full sun does not burn out
+//   bounce: light that comes back from a sunlit ground. white: how bright the white of an eye is. lid: shade of the upper lid on the eye. iris: colour of the iris. ring: its dark edge
+const F = { fill: .60, form: .30, ao: 1, top: 1, soft: .42, bounce: .10, white: .56, lid: .72, iris: 1.40, ring: .50, blush: 1 };
 const PARS = `
-uniform float uL2; varying vec3 vL2; float l2skin=0., l2hair=0.;
+uniform float uL2; varying vec3 vL2; float l2skin=0., l2hair=0., l2eye=0., l2ao=1., l2top=0.;
 void RE_Direct_L2( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
-  RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
-  if(uL2<.5) return;
-  vec3 lc=directLight.color; float nl=dot(geometryNormal,directLight.direction), nv=clamp(dot(geometryNormal,geometryViewDir),0.,1.);
-  if(l2skin>.01){ float w=clamp((nl+.40)/1.40,0.,1.), lam=clamp(nl,0.,1.), band=smoothstep(-.32,.10,nl)*smoothstep(.58,.10,nl), pale=mix(1.5,.55,smoothstep(.04,.40,dot(material.diffuseColor,vec3(.33))));
+  if(uL2<.5){ RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); return; }
+  IncidentLight l2d=directLight; l2d.color*=1.-l2top*smoothstep(.10,.62,dot(directLight.direction,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)));
+  RE_Direct_Physical( l2d, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+  vec3 lc=l2d.color; float nl=dot(geometryNormal,directLight.direction), nv=clamp(dot(geometryNormal,geometryViewDir),0.,1.);
+  if(l2skin>.01){ float w=clamp((nl+.40)/1.40,0.,1.), lam=clamp(nl,0.,1.), band=smoothstep(-.32,.10,nl)*smoothstep(.58,.10,nl), pale=mix(1.05,.55,smoothstep(.04,.40,dot(material.diffuseColor,vec3(.33))));
     reflectedLight.directDiffuse+=lc*material.diffuseColor*RECIPROCAL_PI*l2skin*pale*((w-lam)*smoothstep(.70,.10,nl)*vec3(1.,.54,.40)*${K.wrap.toFixed(2)}+band*vec3(.62,.10,.04)*${K.red.toFixed(2)});
     reflectedLight.directSpecular+=lc*l2skin*lam*pow(clamp(dot(geometryNormal,normalize(directLight.direction+geometryViewDir)),0.,1.),10.)*${K.sheen.toFixed(3)}; }
   if(l2hair>.01){ vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), t=up-geometryNormal*dot(up,geometryNormal); float tl=dot(t,t); if(tl>1e-5){ t*=inversesqrt(tl); vec3 h=normalize(directLight.direction+geometryViewDir); float th=dot(t,h), s=sqrt(max(0.,1.-th*th)), lit=smoothstep(-.15,.35,nl);
@@ -33,12 +39,30 @@ const SKY = `
 #if defined( RE_IndirectDiffuse )
 if(uL2>.5){ float l2f=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),2.6); vec3 l2u=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float l2s=clamp(dot(geometryNormal,l2u)*.55+.60,0.,1.);
   reflectedLight.indirectSpecular+=irradiance*l2f*l2s*${K.sky.toFixed(2)}*(vec3(.05)+material.diffuseColor*.55);
-  reflectedLight.indirectDiffuse+=irradiance*material.diffuseColor*RECIPROCAL_PI*l2skin*vec3(.10,.02,.0); }
+  reflectedLight.indirectDiffuse+=irradiance*material.diffuseColor*RECIPROCAL_PI*l2skin*vec3(.10,.02,.0);
+  float l2k=smoothstep(.0,.35,l2skin), l2m=max(l2k,l2eye);
+  if(l2m>.0){ float l2h=dot(geometryNormal,l2u); vec3 l2A=reflectedLight.indirectDiffuse, l2L=normalize(vec3(-.42,.40,.82)); float l2q=clamp(dot(geometryNormal,l2L)*.62+.38,0.,1.); l2q*=l2q;
+    vec3 l2B=vec3(0.);
+#if NUM_DIR_LIGHTS > 0
+    l2B=directionalLights[0].color*material.diffuseColor*RECIPROCAL_PI*vec3(1.,.93,.84)*${F.bounce.toFixed(3)}*clamp(.70-l2h*.30,0.,1.);
+#endif
+    reflectedLight.indirectDiffuse=mix(l2A,(l2A*(mix(1.-${F.form.toFixed(2)},1.08,l2h*.5+.5)+l2q*${F.fill.toFixed(2)})+l2B)*l2ao,l2m);
+    reflectedLight.indirectSpecular*=mix(1.,l2ao,l2m);
+    if(l2eye>.5){ float l2i=1.-${F.lid.toFixed(2)}*smoothstep(.02,.42,l2h); reflectedLight.indirectDiffuse*=l2i; reflectedLight.directDiffuse*=l2i; }
+    vec3 l2D=reflectedLight.directDiffuse; reflectedLight.directDiffuse=mix(l2D,l2D/(1.+${F.soft.toFixed(2)}*max(l2D.r,max(l2D.g,l2D.b))),l2k); } }
 #endif
 `;
 // how[mode]: what is skin, what is hair. Read from the colour after the picture (and after the painting of a chapter): skin is warmer than it is blue; eyes, teeth, brows and cloth are not
 const MASK = {
-  head: f => `if(uL2>.5){ l2skin=smoothstep(.015,.065,diffuseColor.r-diffuseColor.b)*smoothstep(.02,.06,diffuseColor.r); vec3 q=vL2-vec3(0.,${f.ny},${f.nz}); float tz=smoothstep(.034,.006,abs(q.x))*smoothstep(-.050,-.012,q.y)*smoothstep(-.070,-.030,q.z)+smoothstep(.060,.020,abs(q.x))*smoothstep(${f.brow}-.004,${f.brow}+.022,vL2.y)*smoothstep(-.085,-.045,q.z)+smoothstep(.022,.0,length(vec2(abs(q.x)-.044,q.y-.004)))*.6; roughnessFactor*=1.-${K.shine.toFixed(2)}*l2skin*clamp(tz,0.,1.); }`,
+  head: f => `if(uL2>.5){ l2skin=smoothstep(.015,.065,diffuseColor.r-diffuseColor.b)*smoothstep(.02,.06,diffuseColor.r); vec3 q=vL2-vec3(0.,${f.ny},${f.nz});
+    float l2r=length(vMapUv-vec2(.267,.067)); l2eye=1.-smoothstep(.074,.084,l2r);
+    if(l2eye>.5){ l2skin=0.; float ir=1.-smoothstep(.016,.021,l2r), rg=smoothstep(.011,.019,l2r)*(1.-smoothstep(.019,.027,l2r)), wh=smoothstep(.020,.028,l2r); vec3 c=diffuseColor.rgb; c=mix(c,max(mix(vec3(dot(c,vec3(.333))),c,${F.iris.toFixed(2)}),0.)*1.15,ir); c*=(1.-${F.ring.toFixed(2)}*rg)*mix(1.,${F.white.toFixed(2)},wh); diffuseColor.rgb=c; }
+    else if(l2skin>.01){ vec3 e=vec3(abs(vL2.x)-${f.ex},vL2.y-${f.ey},vL2.z-${f.ez}); float dl=vL2.y-${f.ly};
+      float so=exp(-(e.x*e.x/.00046+e.y*e.y/.00017))*smoothstep(-.032,-.010,e.z), no=exp(-(q.x*q.x/.00017+(q.y+.013)*(q.y+.013)/.00005))*smoothstep(-.040,-.014,q.z), ch=smoothstep(-.030,-.052,dl)*smoothstep(-.004,-.040,vL2.z-${f.lz})*smoothstep(-.150,-.100,vL2.z-${f.lz})*mix(1.,.45,smoothstep(-.06,-.17,dl)), li=exp(-(q.x*q.x/.0004+(dl+.013)*(dl+.013)/.00004))*smoothstep(-.030,-.012,vL2.z-${f.lz});
+      l2ao=1.-${F.ao.toFixed(2)}*(.30*so+.40*no+.48*ch+.20*li); l2top=${F.top.toFixed(2)}*clamp(.40*so+.75*no+.80*ch+.30*li,0.,1.); ${f.hood ? `l2ao*=1.-.26*smoothstep(.046,.082,abs(vL2.x))-.24*smoothstep(${f.brow}+.012,${f.brow}+.045,vL2.y);` : ''}${f.hat ? `l2ao*=1.-.34*smoothstep(${f.ny},${f.brow}+.02,vL2.y);` : ''}
+      float ck=exp(-((abs(vL2.x)-.040)*(abs(vL2.x)-.040)/.0005+(q.y+.004)*(q.y+.004)/.0005))*smoothstep(-.078,-.030,q.z), tp=exp(-dot(q,q)/.00035), pl=smoothstep(.04,.40,dot(diffuseColor.rgb,vec3(.333)));
+      diffuseColor.rgb*=mix(vec3(1.),vec3(1.045,.955,.935),${F.blush.toFixed(2)}*l2skin*clamp(ck*.9+tp*.8,0.,1.)*mix(.4,1.,pl))*(1.-.10*so*l2skin); }
+    if(l2eye>.5) roughnessFactor=.24; float tz=smoothstep(.034,.006,abs(q.x))*smoothstep(-.050,-.012,q.y)*smoothstep(-.070,-.030,q.z)+smoothstep(.060,.020,abs(q.x))*smoothstep(${f.brow}-.004,${f.brow}+.022,vL2.y)*smoothstep(-.085,-.045,q.z)+smoothstep(.022,.0,length(vec2(abs(q.x)-.044,q.y-.004)))*.6; roughnessFactor*=1.-${K.shine.toFixed(2)}*l2skin*clamp(tz,0.,1.); }`,
   body: () => `if(uL2>.5){ l2skin=smoothstep(.09,.19,diffuseColor.r-diffuseColor.b)*step(.10,diffuseColor.r)*.7; }`,
   hair: () => `if(uL2>.5){ l2hair=1.; }`, rim: () => '' };
 function patch(m, mode, f) {
@@ -47,7 +71,7 @@ function patch(m, mode, f) {
   m.onBeforeCompile = (s, r) => { old.call(m, s, r); if (!s.fragmentShader.includes('#include <lights_physical_pars_fragment>') || !s.fragmentShader.includes('#include <roughnessmap_fragment>') || !s.vertexShader.includes('#include <begin_vertex>')) return; s.uniforms.uL2 = P2.on;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL2=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + MASK[mode](f)).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SKY); };
-  m.customProgramCacheKey = () => k0 + '|l2c' + mode + (f ? f.ny + f.nz + f.brow : '');
+  m.customProgramCacheKey = () => k0 + '|l2d' + mode + (f ? Object.values(f).join() : '');
   m.onBeforeRender = function (r, scene, ...a) { P2.on.value = scene?.userData?.look2 ? 1 : 0; return or?.call(this, r, scene, ...a); };
   m.needsUpdate = true;
 }
@@ -63,7 +87,7 @@ function shells(out) {
   g.visible = false; out.stick(g, 'Head'); return g;
 }
 export function people2(out, o = {}) {
-  if (!LOOK2 || !out?.parts) return; const B = out.B, ix = out.ix, nose = B[ix.MNose]?.pos, eye = B[ix.LEye]?.pos, f = nose && eye ? { ny: nose.y.toFixed(4), nz: nose.z.toFixed(4), brow: (eye.y + .018).toFixed(4) } : null;
+  if (!LOOK2 || !out?.parts) return; const B = out.B, ix = out.ix, nose = B[ix.MNose]?.pos, eye = B[ix.LEye]?.pos, lip = B[ix.MBottomLip]?.pos || (nose && { y: nose.y - .045, z: nose.z - .018 }), f = nose && eye ? { ny: nose.y.toFixed(4), nz: nose.z.toFixed(4), brow: (eye.y + .018).toFixed(4), ex: Math.abs(eye.x).toFixed(4), ey: eye.y.toFixed(4), ez: eye.z.toFixed(4), ly: lip.y.toFixed(4), lz: lip.z.toFixed(4), hood: /^(hero|girl)$/.test(o.kind || '') ? 1 : 0, hat: /hot$/.test(o.kind || '') ? 1 : 0 } : null;
   const own = new Set(out.parts.filter(Boolean)); if (f) patch(out.parts[1]?.material, 'head', f); patch(out.parts[0]?.material, 'body'); if (out.parts[2]) patch(out.parts[2].material, 'hair');
   let seen = -1; const eyes = f ? shells(out) : null, sweep = () => { let c = 0; out.root.traverse(q => { c++; }); if (c === seen) return; seen = c; out.root.traverse(q => { if (!q.isMesh || own.has(q) || q.material?.isShaderMaterial) return; for (const m of [].concat(q.material || [])) if (!m.transparent && !m.userData.l2) patch(m, /hair/i.test(m.name || '') ? 'hair' : 'rim'); }); };
   sweep(); const hm = out.parts[1]?.material || out.parts[0]?.material; if (hm) { const or = hm.onBeforeRender; let t = 0; hm.onBeforeRender = function (r, scene, cam, ...a) { const on = !!scene?.userData?.look2; if (eyes) { const e = out.root.matrixWorld.elements, c = cam?.position; eyes.visible = on && (!c || (c.x - e[12]) ** 2 + (c.z - e[14]) ** 2 < 100); } if (on && (t++ & 31) === 0) sweep(); return or?.call(this, r, scene, cam, ...a); }; }
