@@ -805,3 +805,66 @@ It was not a pose set too early and nothing left over from an earlier visit.
 - **The toy girl:** her two bunches are very small on the screen.
 - **In the school** a close shot over her shoulder shows the edge of her headphones at the side of the picture.
 - **The five robots of "find the robot that lies"** have no recordings at all (for any hero): `liar.js` is not in the list of files of `voices.py`. Found on the way, not changed.
+
+## Helper report: the new fights of the look pilot (1 January 2027)
+
+**A proposal, built, behind the switch of the pilot. The author has not played it, and nobody has heard it.** It follows the fight part of the graphics audit: leads 1 to 7. Where: the school in Tokyo (all five fights) and the fight of New York 1989 (second visit).
+
+**The switch.** The same one as for the light: `look2.js` (`look2For(place)`, key L, the button at the top, `?look=old`). In a fight L is the leaf, so flip it before the fight. With the switch off, or in any other place, the old code of `fight.js` runs untouched: the new file only steps in when a fight has a `place` and `look2For(place)` says yes.
+
+**Files.** Everything is in one new file, `look-tests/limoges/fight2.js`. Hooks: two lines at the end of `fight.js` (`fight2(Fight)` puts itself in front of `contact`, `camera`, `attack`, `strike`, `swing`, `close` and calls the old ones when the fight is not a new one), and `place: 'school'` in `school.js` and `place: 'newyork'` in `agents-ny.js`, where the two places make their `Fight`. `fighter.js` is not touched.
+
+**To take it to another place:** give its fight `place: 'name'` (`new Fight({ place: 'tower', ... })`) and put the name into `PILOT` in `look2.js`. Nothing else. Then play that fight old and new with `tools/quick/fights2.js` (the tool has to learn how to get to the new fight: it knows only the school and New York). A place with its own camera trick in `F.eye` (New York pushes the old camera aside): add the place to `FEEL.ownEye`, then the new camera only asks the wall map.
+
+**Every number is in the table `FEEL`** at the top of `fight2.js`. What it does:
+
+| Lead | What one gets | Numbers |
+|---|---|---|
+| 1. Hits sound and look like what they are | The sound is chosen by what lands on what (`tool()`: fist, wood, mallet, newspaper, umbrella, steel, light). Sparks only when steel or light is in the blow; cloth and wood give a small puff of pale dust (`puffs()`), never blood | pitch varies 8% each time |
+| 2. Weight in time | The picture holds: 35 ms on a guard, 65 ms on a clean hit, 110 ms on a heavy, third or last hit, 70 ms on a perfect guard. The camera is pushed along the blow and swings back once; the picture comes 2.8% nearer for 150 ms. Slow motion only on a perfect guard and on the last blow | `stop`, `kick`, `push` |
+| 3. His blow can be heard | A sound at the very start of every enemy blow, always the same for the same kind (normal, next blow of a combo, heavy). When he blocks during his own wind-up, his weapon comes across for 0.12 s | `flick` |
+| 4. Four ways to be hit | From the left, from the right, pushed back, folded at the belly, chosen by the blow (`HURT`, `hurtKind()`); the face shows `pain` for half a second | `pain` |
+| 5. The chain | Blows 2 and 3 on somebody who is hurt make him flinch and give ground (no life, at most two for each hurt); the third blow is slower, has its own sound, pushes 35% further. A perfect guard has one sound on every material | `third`, `flinch` |
+| 6. The camera fights too | Only while a fight runs: 29 to 44 degrees beside the two (more when they are near), 26% closer, 1.42 m high, a slow drift. The hero's back never hides the opponent. Hit: the edge of the picture goes dark for a moment (no red), a controller shakes | `cam` |
+| 7. Stance and breath | Knees a little bent, chin down. `tired = 1 - life / all lives`: hands 4 cm lower, deeper knees; a tired enemy needs up to 10% longer to come back (with 30% a player who only strikes beat Ren 8 times of 10; measured, so it is 10%); from half tired one hears the breath; a short breath of effort on every strike | `tired` |
+
+**What changed for the one who plays.** A dodged blow no longer gives slow motion; the one who missed is open 0.30 s longer instead (`missRec`), so there is as much time to answer as before. Nothing else in the rules: same lives, same blows, same times of the enemies, same guard window (0.26 s).
+
+**The sounds, in words** (all made by code in `sounds()`; nobody has heard them; `tools/quick/fights2-sounds.js` renders each one without loudspeakers and measures length, peak and where its weight lies):
+
+| Sound | What makes it | Pitch | Length |
+|---|---|---|---|
+| Fist on a body | a sine that falls, dull noise under it, a short slap of cloth | 190 to 62 Hz, slap at 2.1 kHz | 45 to 65 ms |
+| Wood on a body | the same thud, softer, with a woody knock | knock 330 to 190 Hz | 40 to 65 ms |
+| Rolled newspaper | a papery smack with a crackle, hardly any bass | 1.5 kHz, crackle above 4 kHz | 25 ms |
+| Umbrella | the thud with a rustle of nylon and a small tick of the ribs | rustle 3.2 kHz | 45 to 65 ms |
+| Fists on forearms (a guard) | a short slap | 1.3 kHz and 270 Hz | 25 ms |
+| Two soft things | a small "tock" | 300 Hz | 20 ms |
+| Hammer on a guard | the old knock and a deep thump | 160 to 55 Hz | 75 ms |
+| Perfect guard | a small bright "tick", the same everywhere | 1250 Hz, with 2500 Hz | 50 ms |
+| His blow begins | a rising "fff" of cloth | 520 to 1500 Hz | 125 ms |
+| His next blow in a combo | the same, shorter | 720 to 1700 Hz | 60 ms |
+| His heavy blow begins | a deep long "whooom" | under 500 Hz | 215 ms |
+| His blow went past | air that falls | 950 to 380 Hz | 110 ms |
+| The hero's third blow | a low sweep | 520 to 300 Hz | 120 ms |
+| Effort on a strike | a short breath out | 1.9 to 1.3 kHz | 45 to 65 ms |
+| Tired | a breath in, then out, quiet, every 1.4 to 1.7 s | 1.3 to 1.8 kHz, then 900 to 560 Hz | 480 ms |
+
+The lengths are measured (until 5% of the peak). The first thuds were too deep for a laptop (half of the energy under 100 Hz); they start higher now.
+
+**How to test.** `tools/quick/fights2.js PLACE NTH MODE`, with `LOOK=old` or `LOOK=new`: `duel N` (six kinds of players, N fights each: how many are won, how much of the time the picture holds or is slow, which sounds were asked for), `shots PREFIX` (two staged views and live moments with the fight's own camera; `AFTER=16` takes them a moment later, to see how somebody is hit), `keys SECONDS` (real keys, badly, also L, P and Tab). `TOOL=paper` or `umbrella` for New York, `HERO='{"girl":1,"skin":1,"style":0}'` for the chosen hero. `FEEL='{"cam":{"near":.8}}'` tries other numbers of the table for one run. Its first lines say the rest.
+
+**Measured** (rented machine, software drawing; 10 to 12 duels for each kind of player): old and new are won equally often, within noise. Tomoe, Goro and New York: every kind of player wins. The Twins and Ren: whoever only strikes loses most fights, old and new; whoever guards wins. The picture holds 8 to 11% of the time (old 6 to 9%), slow motion went from about 20% of the time to 0 to 10%.
+
+**Tested** (rented machine, software drawing): robot duels old and new for all five school fights and New York with fists, newspaper and umbrella; real keys played badly (random keys, also L, P, Tab) old and new in both places: no page error, every fight ends, nobody is stuck; with the switch off only the old sounds are asked for and the old camera numbers come back; six other places opened with the switch on (museum, china, tower, reunion, glacius, street): no error, their fights have no `place` and are the old ones; the chosen girl against Goro: pictures looked at.
+
+**Not tested:** by hand; by ear (no sound was ever heard, only measured); with a controller (the shake is written, never felt); on a phone; on a real graphics card.
+
+**Open, weak.**
+- The camera is close: at striking distance the hero's back fills a quarter of the picture. The opponent is always fully seen, but whether it is too close is for the author. `FEEL.cam.near` (.74 = 26% closer) and `FEEL.cam.y` are the two numbers.
+- The picture holds a little more than the old one (8 to 11% of the time for somebody who strikes all the time). If it feels sticky: `FEEL.stop.clean` first.
+- Pain on a face was only seen in small pictures (a mouth that opens). The two men in New York wear helmets: no face there.
+- "Pushed back" is the rarest of the four ways: it needs a thrust or a heavy blow that is not from above.
+- The audit also asked for a foot that steps back and plants, a knee on the ground after a heavy hit, small steps in and out while waiting, and people who watch and gasp. None of these is built.
+- Lead 7 changes one rule a little: a tired enemy is up to 10% slower to come back.
+- The fights of the other places (China, the tower, the printing house, La Réunion, the cold planet, Voss) are the old ones. Swords of light (`light`) are foreseen in `tool()` but were never played.
