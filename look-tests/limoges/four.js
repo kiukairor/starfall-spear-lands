@@ -1,6 +1,6 @@
 // Four seconds. The seat of the Lumen, where the headphones came off: the whole darkness took four seconds, and here they talk about it. The cabin is the one of orbit.js
 import * as T from './lib/three.module.min.js'; import orbit from './orbit.js'; import { V } from './kit.js'; import { phones, fourLines } from './darkkit.js';
-const SEAT = V(-.52, 0, 1.12), AIR = [.30, .18, .32];
+export const SEAT = V(-.52, 0, 1.12), AIR = [.30, .18, .32];
 export default { ...orbit, name: 'Four Seconds', line: 'The Lumen, high above a blue world. The headphones are in your hand.', expo: 1.32,
   async make(renderer, scene, Q) { const W = await orbit.make(renderer, scene, Q); if (W.spoon) W.spoon.visible = false; for (const o of W.ol || []) o.visible = false; return W; },
   people(W) { W.voices = { ARIA: {} }; },

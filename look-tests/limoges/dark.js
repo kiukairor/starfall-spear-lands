@@ -3,8 +3,12 @@ import * as T from './lib/three.module.min.js';
 import { makeSite } from './site.js'; import { V, clamp, mix, smooth, noise, canvas, pic } from './kit.js'; import { floor } from './floor.js'; import { brick, paint, rubbish } from './wear.js'; import { drivers } from './drivers.js'; import { umbrella, baton, lay } from './fighter.js';
 import { Jiu, grumble, grumblers, kubo, dojo, invite, WORDS } from './jiu.js';
 import { Dark, colour, stony, still, whole, phones, film, keyLight, hum, holdLow, drop, blow, bout } from './darkkit.js';
+// what ARIA says while the headphones are still on. It is said in off.js; it stays in this file because the recordings are kept under its name
+export const offLine = [['ARIA', '... and that’s why I think that we should talk about it. I’ve made a list. It has forty points. Point one ...']];
 const Z0 = -17, Z1 = 14, HX = 2.75, UMB = V(-2.32, 0, 7.4), RED = V(2.05, 0, -15.2), SUN = V(.35, .55, -.75).normalize();
 export default { under: ['wet', .16], name: 'The Dark', line: 'You’ve taken off the headphones. It’s very quiet. This is a street that you know, but not like this.', goal: '', floor: 'stone', echo: .42, area: [-4, 4, -20, 16], expo: 1.55, near: 0, bell: false, quiet: 1, air: { cool: [.055, .065, .11], warm: [.16, .10, .10], dens: .013, rays: [.02, .02, .03] },
+  // from the seat of the Lumen (off.js): the same place to stand, and a mark that the headphones are off already
+  from: { off: { x: .3, z: 11.6, yaw: Math.PI, unplugged: 1 } },
   start: { x: .3, z: 11.6, yaw: Math.PI }, pitch: .02, goalAt: () => null, goalR: 1, title(t) { return { p: V(1.5 + Math.sin(t * .05) * .3, 1.35, 9.4), q: V(-.7, 2.0, -8), f: 50, ap: .012, focus: 7 }; },
   cast: async (Person, load) => ({ ...await drivers(Person, load), ...await grumblers(Person, load, ['late']), ...await kubo(Person, load) }), free(p) { p.x = clamp(p.x, -HX + .45, HX - .45); p.z = clamp(p.z, Z0 + .6, Z1 - 1.2); }, eye(w) { w.x = clamp(w.x, -HX + .3, HX - .3); w.z = clamp(w.z, Z0, Z1 + .4); },
   async make(renderer, scene, Q) {
@@ -47,7 +51,8 @@ export default { under: ['wet', .16], name: 'The Dark', line: 'You’ve taken of
   async begin(W, tools) { const { say, goal, tip, me, cast: c, snd, post, look, live, wait, fade, next, choose, touch } = tools, F = film(W, tools), { talk, front, over, look2, free, stop, until, move, press, button } = F, { d1, d2 } = c;
     Dark.reset(); Jiu.reset(); snd.chapter('darkkit'); { const g = setInterval(() => { if (!live()) { clearInterval(g); phones(me, true); drop(me, W.umb); } }, 200); }
     // ==== off
-    W.hold = 1; post.set.fade = 1; await wait(.8); say([['ARIA', '... and that’s why I think that we should talk about it. I’ve made a list. It has forty points. Point one ...']]); await wait(2.6); if (!live()) return; await button('Take off the headphones'); tools.say([]); snd.stopVoice?.(); phones(me, false); snd.tone(900, 60, .07, .5); snd.hush(); await wait(1.6);
+    // this moment is played in the seat of the Lumen now, where one can see it (off.js: ARIA's line, the button, the headphones come off). Whoever comes in another way (the menu, the address) is sent there first
+    W.hold = 1; post.set.fade = 1; if (!me.unplugged) { next('off'); return; } me.unplugged = 0; phones(me, false); snd.hush(); await wait(.7);
     const rain = hum(snd, live, { rain: 1, type: 'highpass', cut: 2400, g: .020 }), low = hum(snd, live, { notes: [[55, .5], [82.6, .28], [110.4, .12]], cut: 220, g: .05 }); void rain;
     W.shot = { p: V(-1.3, .42, 8.4), q: V(.35, 1.35, 11.6), f: 40, ap: .014, focus: 3.7, lit: 1.4 }; me.yaw = Math.PI; await fade(0, 2.2); await talk([['You', 'Good. Quiet.'], ['You', '... This is Tokyo.', () => { W.shot = { p: V(1.0, 1.75, 13.0), q: V(-.4, 1.7, 0), f: 50, ap: .010, focus: 6 }; }], ['You', 'ARIA, why are we in ...', () => { W.shot = front(me, 1.3, .4, 32); }]]); await wait(1.1); await talk([['You', 'Right.']]); free(Math.PI); goal('Take the umbrella'); await press(V(UMB.x + .3, 0, UMB.z), 1.7, 'Take it');
     goal(''); stop(); Object.assign(me, { x: UMB.x + .72, z: UMB.z + .1 }); look2(me, UMB); snd.swing(.4); holdLow(me, W.umb); me.yaw = Math.PI - .5; W.shot = { ...front(me, 2.1, .7, 42), q: V(me.x, 1.12, me.z) }; await talk([['You', 'My umbrella. From the tower.'], ['You', 'It’s lighter than I remember.']]); free(Math.PI); goal('Walk on'); d1.root.visible = d2.root.visible = true; grumble(W, tools, F, [{ p: c.late, id: 'late', to: 0, mid: [.2, 5.4], ...WORDS.late }], { tool: W.umb, low }); await until(() => me.z < .4);
