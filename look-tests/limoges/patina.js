@@ -13,6 +13,7 @@ const PLACE = {
   school: { a: [.28, .60, .95, 1.3], b: [0, 1, 1.4, .3], scene: 1 },
   roof: { a: [.24, .60, .90, 1.3], b: [0, 1, .5, .35], keys: ['room', 'paint', 'iron'], chip: { paint: .55 } },
   newyork: { a: [.17, .55, .85, 1.3], b: [.14, 1, .3, .6], keys: ['stone', 'rubble', 'brick', 'plaster', 'wood', 'paint', 'slate'] },
+  reunion: { a: [.22, .50, .70, 1.2], b: [2.3, 1, .6, .5], keys: ['paint', 'wood', 'stone', 'rubble'], chip: { paint: .5 } },
 };
 const PARS = `
 uniform vec4 uH2, uH2b; uniform float uH2c; varying vec3 vH2, vH2n;

@@ -163,6 +163,9 @@ const PLACES = {
     K.scatter(14, R => { const c = R() * 4 | 0, x = (c & 1 ? 1 : -1) * (12.2 - R() * 1.2), z = (c & 2 ? 1 : -1) * (12.2 - R() * 1.2); if (x < -7 && z < -8) return; K.flat(R() < .6 ? 'paper' : 'leaves', x, z, .22 + R() * .2, { ry: R() * 6, c: [.62, .60, .56] }); });
     // cables through the air: from the mast to the corners, and one long one to the machines
     const top = V(-11.2, 8.4, -11.5); K.wire(top, V(-12.9, 1.02, -7.4), .06, .006).wire(top, V(-6.2, 1.02, -12.9), .06, .006).wire(V(-8.1, 3.2, -12.2), V(8.2, 1.95, -10.6), .55, .011).wire(V(-8.0, 3.2, -9.3), V(-8.0, 4.05, -9.0), .02, .01); },
+  // La Réunion: little. A bucket and a basket at the fire place, pots at the porch, a crate at the gate; each stands against something one cannot walk through anyway
+  reunion(K, { o, H }) { const X = o.HOUSE.x, Z = o.HOUSE.z, at = (n, x, z, ry, q = {}) => K.thing(n, x, z, ry, { y: H(x, z), ...q });
+    at('bucket', X - 5.95, Z + 3.1, .4); at('basket', X - 4.5, Z + 2.9, 1.2, { s: .8 }); at('crate', o.GATE.x + .55, o.GATE.z - 1.75, .2); at('crate', o.GATE.x + .6, o.GATE.z - 1.72, .5, { y: H(o.GATE.x + .55, o.GATE.z - 1.75) + .305, s: .9 }); },
 };
 // ---- second pass: groups of bigger things, within a few metres of the way one really walks. The middle of every way stays free
 const MORE = {

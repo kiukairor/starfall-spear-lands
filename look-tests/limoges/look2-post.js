@@ -22,6 +22,9 @@ export const LOOKS = {
   // film of 1989: a little faded, a strong blue sky
   newyork: { key: .165, amt: .5, lo: .80, hi: 1.35, cs: .9, len: .30, blur: .55, glow: [.16, .14, .11], th: [1.5, 5], roll: .10, deep: .85, deepC: [.13, .14, .19], split: 1, sunC: [1.09, 1.0, .86], shadeC: [.86, .91, 1.01], air: 2.2, halo: .5, rays: 1.5,
     grade: { lift: [.006, .006, .010], gain: [1.02, 1.0, .96], gamma: [1, 1.015, .97], sat: .93, con: 1.07, toe: .10, fade: .035, lo: [.95, 1.01, 1.06], hi: [1.05, 1.0, .90], hue: [215, 45, 1.45], skin: .6 } },
+  // the tropics at noon: a hard warm sun, blue shade, a strong sea, and the glow of the lava kept warm
+  reunion: { key: .155, amt: .5, lo: .80, hi: 1.35, cs: .9, len: .30, blur: .5, glow: [.18, .14, .10], th: [1.5, 5], roll: .10, deep: .85, deepC: [.10, .14, .20], split: 1, sunC: [1.10, 1.0, .86], shadeC: [.84, .92, 1.05], air: 1.9, halo: .5, rays: 1.2,
+    grade: { lift: [.000, .002, .006], gain: [1.03, 1.0, .96], gamma: [1, 1, 1], sat: 1.14, con: 1.10, toe: .18, fade: 0, lo: [.90, .98, 1.10], hi: [1.05, 1.01, .93], skin: .6 } },
 };
 // a colour table as a picture: 32 small squares side by side, red to the right, green up, blue from square to square. Made once for each place from a few numbers;
 // a table from a grading program (32 x 32 x 32) can be loaded into the same picture instead.
