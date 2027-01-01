@@ -24,6 +24,8 @@ export const SKIES = {
   last: { file: 'data/sky2-beau.jpg', sunU: .5968, sunEl: 10.0, k: 1.05, knee: .6, see: .66, halo: .7, tint: [.97, 1, 1.05], low: [.56, .57, .60], env: 'bake', box: 14, amb: .80 },
   after: { file: 'data/sky2-beau.jpg', sunU: .5968, sunEl: 10.0, k: 1.05, knee: .6, see: .66, halo: .7, tint: [.97, 1, 1.05], low: [.56, .57, .60], env: 'bake', box: 14, amb: .80 },
   beaubreuil: { file: 'data/sky2-beau.jpg', sunU: .5968, sunEl: 10.0, k: 1.05, knee: .6, see: .66, halo: .7, tint: [.97, 1, 1.05], low: [.56, .57, .60], env: 'bake', box: 14, amb: .80 },
+  // wave 2, the home in London (london2.js): a lid of rain cloud. The light of the rooms is made by london2.js, so the sky is only what one sees through the windows
+  london: { file: 'data/sky2-london.jpg', sunU: .4669, sunEl: 34.7, k: 1.15, knee: .5, see: 1.0, halo: 0, tint: [.97, .99, 1.03], low: [.20, .22, .24], env: 'bake', box: 6, amb: .8 },
 };
 const load = url => new Promise((ok, no) => new T.TextureLoader().load(url, ok, undefined, no));
 // ---- the exact shadow near the camera is a second picture of the sun's shadows. The light of three.js reads it where it exists, and the old wide one elsewhere.
