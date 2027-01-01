@@ -593,6 +593,15 @@ Through the radio, very far away, a last voice: "Say hello to the stars. We name
 - *Rules kept:* nobody dies, no blood; no blow is ever seen to land (the picture cuts away), people turn grey from the feet up and stop. ARIA is not the cause.
 - *Careful with the later chapters:* here she only says that she called him. That she started time again, eleven times, stays for Limoges.
 
+### Jiu-jitsu in the darkness (31 December 2026; a proposal, built, the author has not seen it)
+
+- **People who complain.** A man in a coat in Tokyo ("I've missed my train because of people like you!"), two men in New York, a neighbour at home who wants to sleep. One key throws them: a clean, real throw. They land on the back or sitting, unhurt and astonished, and tap the ground twice. "... I only missed my train." Then they turn grey like everybody else.
+- **It is easy, it works, and it is wrong.** No points, no music. ARIA is switched off and says it anyway, out of his pocket, and each time there is less of a joke in it: "I taught you how to fall, so that you don't get hurt. I never taught you this." "I had a dry remark for this. I don't want to say it any more." "I'm not angry. I'm only sad." After that she says nothing, and he says: "Say something."
+- **The better way is to do nothing.** Whoever walks on hears: "... Sorry. It was a long day." The way into the darkness is his anger with ARIA; here he has the same choice again, small, four times. Whoever threw nobody hears it at the end from ARIA: "Somebody shouted at you in there. And you walked on. I liked it very much."
+- **Mr. Kubo**, old, in a white jacket, stands in front of an open door in Tokyo, before the red light. One may walk on. On his mat nobody gets hurt, and there is one rule: two taps mean stop, at once. First the hero loses and learns to tap: "You tapped, and I let go. That isn't losing. That's talking." Then guard, side, on top, behind, and the hold. The last test is to let go. Whoever holds on: "I tapped." ARIA: "Two taps. It's the shortest sentence there is. Please listen to it."
+- "And don't do it out here. The street isn't a mat."
+- **To decide by the author:** the names (Mr. Kubo, the men have none); whether ARIA may be heard at all while she is switched off; whether the men should also stand in the lane in the morning; whether the mat should come before the first man who complains.
+
 **Who ARIA is:** not evil. She made mistakes out of love, hid them, and tries to repair them.
 
 ## The ending: London
