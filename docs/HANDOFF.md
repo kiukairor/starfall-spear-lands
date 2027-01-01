@@ -1422,3 +1422,40 @@ So the new set costs almost no draw calls (it is merged into the builders of the
 - From high up and very flat one still looks through the open sides of some loggias (it was so before).
 - The rooms are drawn, not built: from very close one sees that the curtain is a flat picture 10 cm behind the glass.
 
+## Wave 2 of the new look: faces and hair, for everybody (1 January 2027)
+
+**A proposal, built. The author has not seen it.** Only with the new look, in every place of `PILOT`. With the old look nothing of it runs (`people2()` returns at once). Voices, bodies and moves are not touched.
+
+**What was wrong, found with pictures first** (six places, 3 m, 1.5 m, 0.6 m): (1) skin was a dark flat patch in the shade and one burnt orange tone in the sun; (2) the white of an eye was lit like a lamp; (3) hair was a smooth black cap with a hard edge; (4) hats and shoulders glowed at night.
+
+**What stands behind the switch now.**
+
+| What | Where | Tune |
+|---|---|---|
+| A face has a form: a soft light from beside the camera, less light from below, shade in the eye sockets, under the nose, the lip and the chin, light back from a sunlit ground | `people2.js`, `SKY` and `MASK.head` | `F.fill`, `form`, `ao`, `top`, `bounce` |
+| Skin does not burn in the sun or by a fire; a lamp gives skin less of its own colour; forehead and nose shine a little | `people2.js` | `F.knee`, `room`, `grey`, `oil` |
+| Eyes: darker white, shade of the lid, a dark ring round the iris. The point of light is smaller in a dark place | `people2.js` | `F.white`, `lid`, `ring`, `iris`, `eyeRoom` |
+| The bright edge at night is limited | `people2.js` | `F.rimMax` |
+| Hair: `hair2.js` reads the picture of a head once for each kind of body and finds the painted hair. That hair is dull, not a plastic cap, has a broken band of light also in the shade, and is not a black hole. The hairline fades into the skin in strokes | `hair2.js` (`scan`), `people2.js` | `F.dull`, `lift`, `band`, `break`, `edge`, `under` |
+| Wisps: about 250 small cards with single hairs for one head, one draw call, no shadow. On the hairline and on the outline. Only nearer than 9 m | `hair2.js` | `H2` |
+| The rim of a cut-out hair card is smoothed (four more looks at its picture) | `people2.js`, `SOFT` | `F.soft` |
+
+**Two faults found on the way.**
+- **The pale band in the girl's fringe** (old town) was no colour fault. Some bodies have every hair card twice, back to back, and a card was lit as if the sun stood behind the head. With the new look a card takes its light on the side that is seen. **The old look still has the band**: one change in `folk.js` would repair it there (`side: T.FrontSide` for the hair cards), not done, because the old look must stay as it is.
+- **The point of light in the eyes was only drawn within 10 m of the middle of a place**: the distance was measured from the root of a body, and that stays at zero. Now it is measured from the head, so everybody has it.
+
+**Rules the wisps follow by themselves:** none for the hero (hood or hat); none where a cut-out card lies over the head; none when a chapter gave the head or the cards another material (white hair by `aged()`); under a hat only the low ones (temples, neck), under a helmet, a scarf or a head band none (`cover()` in `people2.js` measures what is stuck on the bone `Head`). A body without cut-out cards counts as short hair and gets wisps of half the length.
+
+**Cost** (software drawing, street, eight people near): 16 draw calls and about 9,300 triangles more than before the pass, of these 2 calls (the eyes) and 1 call with up to 1,000 triangles (the wisps) for each person nearer than 10 m. No new picture is loaded. Shader work for a head: one more number for each point, about 25 more lines; for a hair card four more looks at its picture.
+
+**How to test.** `tools/quick/look2-view.js PORT PLACE PREFIX look=new '[["@girl",3,0.35,40],["@girl",1.5,0.35,40]]' b30`, and the same with `look=old`.
+
+**Tested** (rented machine, software drawing): every place of `PILOT` opened with the new look, no error; pictures at 3 m, 1.5 m and 0.6 m in the old town, the school, New York, La Réunion, China and the dark home, looked at from close. **Not tested:** by hand, on a phone, on a real graphics card (the wisps use the samples of the picture and look coarser in software); a robot walk; the shops' hats; the old look compared point by point (it is untouched by construction).
+
+**Open.**
+- Pores and wet lips (they only show under 1 m): not built.
+- Motion was checked with one short film at 1.2 m (a test without sound): the blink, the eyes that turn to somebody and the open mouth can all be seen. Nothing was made bigger. Not checked with a real voice.
+- The quiff of the boy in the old town and the big cards of long hair are still flat plates from close. Oda's hair in the city that waits has tan stripes in both looks (her own recolouring).
+- Shadows of leaves on a neck are square from close (the shadow picture of the place, not the skin).
+- The old man's eyes look yellow in full sun.
+
