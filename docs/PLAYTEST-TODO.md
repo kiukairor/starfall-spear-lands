@@ -50,6 +50,8 @@
 
 ## More remarks (stored too)
 20. **When he drops the Pocket Hoshi,** he still says "No, no, no". It should be a "Craaap!". (A new recording with the hero's own voice, number 8; the voice itself does not change.)
-21. **La Réunion and Mafate: his clothes are too warm.** He still wears the thick clothes that he bought in New York, but it is very warm there, above all when he walks to Mafate. He needs the light version (or a change of clothes on the way).
-    - *Where to look:* every piece in `pieces.js` already has a summer version, used in places with `warm: 1`. `reunion.js` says it, `mafate.js` does not. Check both with clothes from New York on.
+21. **Mafate: his clothes are too warm.** He still wears the thick clothes that he bought in New York, but it is very warm there. (On the beach with the lava it is right, the author says.) He needs the light version (or a change of clothes on the way).
+    - *Where to look:* every piece in `pieces.js` already has a summer version, used in places with `warm: 1`. `reunion.js` says it, `mafate.js` does not. Check it with clothes from New York on.
 22. **The shop in New York: the talk does not fit his clothes.** Manny asks who dressed him, and he answers "My grandfather", but at that moment he was dressed in the style from Japan. The talk must look at what he really wears: clothes from Tokyo get a line about Japan, the grandfather line stays for his own first clothes. (`shop.js`; new lines need a recording, the voices do not change.)
+23. **The caps from the shops fit badly on his head,** in Japan and in New York. (Repair. `pieces.js`: the flat cap in New York, the small cap in Tokyo; they share one shape, `peak`, so look at the printed cap from Dakar too.)
+24. **Mafate, the three leaves of faham.** When he picks them and says "One, two, three", Shiyo answers: "Viva l'Algérie!" (`mafate.js`; today ARIA speaks next, her line can come after it. One new recording for Shiyo.)
