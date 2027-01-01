@@ -770,6 +770,16 @@ It was not a pose set too early and nothing left over from an earlier visit.
 - **The race in Tokyo** is a page of its own and plays the boy's recordings. For a girl it is opened without recordings: she reads the lines of that race (ARIA and Kaz are silent there, too). With one changed line in `tokyo/main.js` it could take her pack; that folder was not to be touched.
 - **A new line about the hero** that needs "boy", "he" or "man" gets a row in `hero-words.js`. A line that works without them needs nothing.
 
+**The voices (step 3)**
+
+- **Three new speakers** in `CAST` of `tools/make/voices.py`, on a line of their own: `You (girl)` (voice 1 of the model, a little faster and 2.6 semitones higher), `Tata`, and `The woman` (both a mix of voices 3 and 2, slower and lower; `The woman` with the sound of the old record, as `The man` has it). Not 8, not 4, and nobody with a name has these voices. **Chosen by the helper from measurements, never heard: to be confirmed by the author by ear.** Another voice is one change in that line and one run of `voices.py`.
+- **`voices.py` reads `hero-words.js`** (`HERS`, `her()`). For every chapter it makes a second pack, `data/voice-<chapter>-her.json`: every line of the hero in the girl's voice, every line of Tonton in Tata's, and the second versions of other speakers **in their own voices** (Papi says "my girl" with Papi's voice, Elie and Lina in Creole).
+- **Numbers:** 1221 new recordings (the girl 1120, Tata 40, The woman 7, other speakers 54), 1882 seconds, 53 packs, **20.8 MB**. All voice files together are now 105.7 MB. A `-her` pack is loaded only when the hero is a girl (`snd.chapter` in `main.js`); for a boy nothing more is loaded, only `voice-index.json` is bigger for everybody (173 KB before, 234 KB now).
+- **No old recording was replaced:** the 55 old packs are the same files (git shows no change in them), and every old entry of the index is the same.
+- **In the game** `Hero.voice(who)` gives the speaker for the recording (`You (girl)`, `Tata`, `The woman`) and `Hero.words(text)` the text; the story itself keeps "You" and "Tonton", so lips and cameras work as before. Where a recording is missing, the line is shown without sound; the boy's voice is never played for a girl.
+- **After a new or changed line of the hero** run `voices.py` as always: it records the boy's line and the girl's line.
+- **A recogniser listened** (`hear.py`, Whisper small) to all 1221 new lines. The girl: 93% of the words understood on average, Tata 94%, the second versions of the others 94 to 100%. Elie and Lina speak Creole, which it cannot judge. 56 lines came out below 60%; nearly all are names (ARIA, Shiyo, Voss, Modou, Émile), numbers that it writes as digits, and shouts. Worth hearing by a person: "Footprints.", "A tin.", "A newspaper.", "I’ve carried a goat up a mountain." (the girl), "Ha. No. I know." (The woman).
+
 **Tested** (rented machine, software drawing)
 
 - Pictures from close, front and side: the boy and the girl in all five tones in the museum; the lightest and the darkest on the roof in Tokyo and on the beach of Ngor; Tonton in three tones and Tata in three. No broken bone in any of them. The hero who was never chosen beside the darkest boy in the museum, in numbers and by eye.
@@ -785,6 +795,7 @@ It was not a pose set too early and nothing left over from an earlier visit.
 **Open**
 
 - **The driver in the Tokyo race** is still the boy, and in that race a girl hears nobody.
+- **The new voices were never heard by a person.** A recogniser understands them; it cannot say whether the girl sounds like a girl of 11, or whether Tata sounds like the same person grown old.
 - **Her face from close** is smoother than his: her pictures are a child's face with less grain. It got more relief and a little less shine; it is still the weaker face of the two.
 - **The lighter boys in full sun** (beach): even now. One still sees some grain on the cheeks; Tonton in the lightest tone the same, less.
 - **The drawing of the girl** is a photograph of her face turned into pencil lines by a filter. It reads as the same page, but a hand would draw it better; from close her face is softer than the engraving around it.
