@@ -574,7 +574,14 @@ Seven places got Voss's people on one day, and nobody had played them by hand. T
 
 **Test:** `tools/quick/jiu.js MODE` with real keys: `throw`, `past`, `win`, `late`, `never`, `idle`, `wrong`, `skip`; `PLACE=darkyork` or `PLACE=darkhome` for the other places.
 
-**Open.** Never played by hand, on a phone, with a controller or on a real graphics card; the voices were recorded and never heard. After every third defeat Mr. Kubo waits and one may say "Enough for tonight". A man who complains close to Walt's cart loses the E key to "Make it quiet" when both are in reach. Seen from very close, a few fingers go a little into the cloth, and the bones of a lying coat do not fall like cloth.
+**Open.** Never played by hand, on a phone, with a controller or on a real graphics card; the voices were recorded and never heard. After every third defeat Mr. Kubo waits and one may say "Enough for tonight". Seen from very close, a few fingers go a little into the cloth, and the bones of a lying coat do not fall like cloth.
+
+**Second pass (1 January).**
+- **A real fault, repaired:** after one throw in New York the prompts of the story were gone ("Make it quiet", "Go down to the trains"), and one could not leave the place. `fling()` calls `F.stop()`, which empties `W.acts`; now the throw gives them back. **Whoever calls `F.stop()` in a side scene must put `W.acts` back.**
+- **One prompt at a time:** where the story has something to do (`taken()` in `grumble`), the man who complains is quiet, the throw is not offered, and his time does not run. When one has moved on and is still near him, the throw comes back. In New York nobody complains any more when all four loud ones are quiet.
+- **The hold goes on by itself:** without the key for 5 seconds the sign says "Press SPACE and keep it down"; after 12 seconds "Your arms hold him", he taps twice, and the arms let go. Mr. Kubo says the same as after a win, but `mat` is not counted. Whoever presses the key in between takes over. In testing mode every sign of the mat goes on after 20 seconds.
+- **Test:** `tools/quick/jiu.js` has `VIA='x,z;x,z'` (walk there first), `STRIKE=1`, `WALK=1`, `MASH=1` and the mode `nohold`; its first lines say what they do.
+- **The chosen hero:** the throw in Tokyo and the whole mat were also played with the girl (skin 1, style 1), and the pictures were looked at. Other skins and styles, and the other places, were not.
 
 ## Helper report: the tunnels race (31 December, night)
 
