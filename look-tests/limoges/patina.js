@@ -24,6 +24,10 @@ const PLACE = {
   // Mafate: no key. The path climbs and falls by sixteen metres, and this wear knows only one height of the ground; mafate2.js paints the wear of its ground itself
   mafate: { a: [.22, .50, .70, 1.2], b: [0, 1, .6, .5], keys: [] },
   wish: { a: [.26, .55, .90, 1.3], b: [0, 1, 1.2, .4], keys: ['plaster', 'brick', 'wood', 'paint', 'slate', 'stone'], chip: { paint: .6, wood: .25 } },
+  // wave 2, Beaubreuil by day (beau2.js): concrete with rain streaks and a dark foot, painted bands that have lost a little
+  beaubreuil: { a: [.22, .40, .75, 1.3], b: [0, 1, .7, .5], keys: ['stone', 'plaster', 'brick', 'paint', 'slate', 'wood'], chip: { paint: .14 } },
+  last: { a: [.22, .40, .75, 1.3], b: [0, 1, .7, .5], keys: ['stone', 'plaster', 'brick', 'paint', 'slate', 'wood'], chip: { paint: .14 } },
+  after: { a: [.22, .40, .75, 1.3], b: [0, 1, .7, .5], keys: ['stone', 'plaster', 'brick', 'paint', 'slate', 'wood'], chip: { paint: .14 } },
 };
 const PARS = `
 uniform vec4 uH2, uH2b; uniform float uH2c; varying vec3 vH2, vH2n;

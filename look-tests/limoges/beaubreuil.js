@@ -1,6 +1,7 @@
 // Place 5: Beaubreuil, in the north of the town. Long blocks and towers round a green court, a basketball hoop, and the small house of the grandparents.
 import * as T from './lib/three.module.min.js'; import { tufts, stones } from './nature.js';
 import { makeSite, C } from './site.js'; import { V, clamp, mix, noise, pic, canvas, Build } from './kit.js'; import { things } from './things.js'; import { drivable } from './drivable.js';
+import { Night } from './site.js'; import { look2For } from './look2.js';
 const SUN = V(-.62, .40, .68).normalize(), face = (p, q) => Math.atan2(q.x - p.x, q.z - p.z), HZ = 3; // HZ: the house, along the lane
 // the blocks far away: x, z, width, height, depth, colours, turn. A picture of a front on a box, a lift house and an aerial on the roof
 const FAR = [['#a89e90', '#8c7a6c'], ['#b3ada2', '#8f8a82'], ['#aaa295', '#a07f6c'], ['#b0aa9f', '#837d76'], ['#ada598', '#a5765c']];
@@ -10,8 +11,10 @@ export default { under: ['wet', .55], name: 'Beaubreuil', line: 'Line 10 stops h
   title(t) { return { p: V(-4.4 + Math.sin(t * .05) * .8, 1.30, 33.5), q: V(5.2, 5.2, -28), f: 52, ap: .02, focus: 9 }; },
   free(p, W) { p.x = clamp(p.x, -28.6, 33); p.z = clamp(p.z, -40, 38.6); for (const [a, b, r] of W.solid) { const d = Math.hypot(p.x - a, p.z - b), R = r + .26; if (d < R && d > 1e-4) { p.x = a + (p.x - a) / d * R; p.z = b + (p.z - b) / d * R; } } for (const [x0, x1, z0, z1] of W.beds) if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) { const d = [p.x - x0, x1 - p.x, p.z - z0, z1 - p.z], i = d.indexOf(Math.min(...d)); if (i === 0) p.x = x0; else if (i === 1) p.x = x1; else if (i === 2) p.z = z0; else p.z = z1; } },
   eye(w) { w.x = clamp(w.x, -30, 23.85); w.z = clamp(w.z, -42, 44); },
-  async make(renderer, scene, Q) {
+  async make(renderer, scene, Q, as) {
     const K = await makeSite(renderer, scene, Q, { sun: SUN, sunC: [1, .82, .60], sunK: 9.5, skyK: .80, cloud: .42, mid: V(2, 0, -8), size: 62, seed: 77 }), { B, R, W, S } = K, X = things(K), st = B.stone; W.beds = []; K.spot(0, 0, 0, 0);
+    // the new look (look2.js): beau2.js gives the windows rooms, puts things on the loggias and wears the lawns. `as` is the place that is built (last.js and after.js build this quarter, too). Never by night (darkhome.js). With the switch off this line does nothing
+    if ((as || !Night.on) && look2For(as || 'beaubreuil')) (await import('./beau2.js')).open2(K, scene, Q, as || 'beaubreuil');
     // ---- the blocks of Beaubreuil, after the author's photographs (31 December): stepped houses of concrete, bands in beige, ochre and grey, dark panels between the windows, white shutters that hang at every height.
     // tile: the towers with belts of small tiles, grey with pink triangles. strip: the renovated ones, ribbed, with brick at the foot and a gable of coloured boards. ochre, grey: the lower ones
     const wallA = [.60, .595, .58], white = [.70, .695, .675], STY = { tile: { wall: [.33, .305, .265], band: [.40, .35, .285], pan: [.185, .150, .125], belt: 1, rail: [.03, .075, .055] }, strip: { wall: [.46, .45, .355], band: [.47, .455, .36], pan: [.20, .165, .150], brick: 1, rib: 1, rail: [.42, .41, .38] }, ochre: { wall: [.36, .345, .31], band: [.44, .27, .155], pan: [.135, .120, .110], rail: [.30, .29, .27] }, grey: { wall: [.43, .42, .39], band: [.50, .49, .455], pan: [.150, .180, .215], rail: [.035, .06, .085] } };

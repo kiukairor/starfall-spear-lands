@@ -50,6 +50,11 @@ export const LOOKS = {
   wish_am: { key: .150, amt: .45, lo: .85, hi: 1.35, cs: .9, len: .30, blur: .5, glow: [.22, .20, .16], th: [1.3, 4.5], roll: .12, deep: .8, deepC: [.10, .12, .17], split: 1, sunC: [1.05, 1.0, .93], shadeC: [.90, .95, 1.03], air: 1.2, halo: .5, rays: 1.5,
     grade: { lift: [.001, .003, .007], gain: [1.01, 1.0, .985], gamma: [1, 1, 1], sat: 1.05, con: 1.08, toe: .16, fade: 0, lo: [.90, .98, 1.08], hi: [1.03, 1.0, .95], skin: .6 } },
 };
+// wave 2, Beaubreuil by day (beau2.js): a late afternoon in summer. Warm low sun on pale concrete, cool blue shade between the blocks, haze toward the far towers
+LOOKS.beaubreuil = { key: .155, amt: .5, lo: .80, hi: 1.35, cs: .9, len: .30, blur: .55, glow: [.18, .15, .11], th: [1.5, 5], roll: .10, deep: .85, deepC: [.12, .14, .20], split: 1, sunC: [1.11, 1.0, .85], shadeC: [.86, .92, 1.04], air: .95, halo: .36, rays: 1.3,
+  grade: { lift: [.000, .002, .008], gain: [1.03, 1.0, .96], gamma: [1, 1, 1], sat: 1.08, con: 1.10, toe: .18, fade: 0, lo: [.90, .98, 1.10], hi: [1.06, 1.01, .92], skin: .6 } };
+// The Last Key and 4:13 are the same quarter a little later: the same table
+LOOKS.last = LOOKS.after = LOOKS.beaubreuil;
 // a colour table as a picture: 32 small squares side by side, red to the right, green up, blue from square to square. Made once for each place from a few numbers;
 // a table from a grading program (32 x 32 x 32) can be loaded into the same picture instead.
 const TABLES = {};
