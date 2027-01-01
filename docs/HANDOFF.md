@@ -514,7 +514,7 @@ All lines of these people stay in `searchers.js`, because `voices.py` reads that
 **Open.**
 - Never played by hand, on a phone or on a real graphics card. The voices are recorded and never heard. The sounds (glass, steps of iron, the pieces) were never heard.
 - The machine has the bare hands of the body under the armour, like the Iron Guest and the guards in China. The pieces on the floor have no hands. Gloves of iron would be better.
-- China, written before this scene, still has "It's ... empty. There's nobody in there!" and "Voss? Like the professor on the little sign in the museum?". See the seam in `NEW-STORY.md`.
+- China, written before this scene, had "It's ... empty. There's nobody in there!" and "Voss? Like the professor on the little sign in the museum?". Repaired: with the scene switched on, two new lines are said there. See "Helper report: the tower, men on the floor", last part.
 - The glass that hangs in the air and the brass plate with the name are our ideas, not the author's.
 - `tools/museum-limoges.js` is old and was left alone; it does not know this scene.
 
@@ -557,6 +557,67 @@ Seven places got Voss's people on one day, and nobody had played them by hand. T
 - Mafate: the way up the slope is cleared of plants but has no earth; the two long looks under the tree fern are twelve seconds, which is long if one only watches.
 - The museum: the heel of the lower hand, see above.
 - The longer coat of Voss is the same cloth as before, only longer. From straight in front he still reads mostly as a dark suit; that is why he stands side-on everywhere now.
+
+## Helper report: the tunnels race (31 December, night)
+
+**A proposal, built. The author has not seen it.** A place of its own in the menu "Places" ("The tunnels race", `#tunnels`). It is not in the order of the story.
+
+**What was seen in real photographs first** (public pages about the underground passages of the old town and about the station; no photograph is in the project):
+- *The passages.* The town stands on granite. The cellars are dug into soft, rotten granite, often on two levels; the first level is often masonry. Most are from the 11th to the 13th century. Seen: a gallery of round barrel vaults, one bay after the other, each a little lower and narrower, so that the arches sit inside each other like a telescope. About 3 to 4 m wide. Small rough stones in mortar, grey-beige with pale lime patches. **One arch of orange-red brick** among the stone ones. Further in, raw rock, brown and ochre, lumpy. A straight stair of big pale granite steps under a round vault; the way in is a trapdoor in the pavement. A floor of beaten earth, and one room with flat granite slabs. A square well, and a round pit in the rock floor that is always full of water. Light: warm lamps on the floor at the foot of the walls that shine up the stone, a few glass boxes in the floor that glow green-blue, deep shadows. About 12 degrees. No pointed vaults, no spiral stairs.
+- *The station.* It stands on a deck over the tracks. Pale limestone. A big copper dome, dark grey-green, with small stone turrets at its corners. The clock tower stands **left of the dome** when one comes from the gardens: a slim pale shaft, four clock faces, a bright green copper cap. A large glazed arch in the front, a long wing with a slate roof. In front: the gardens with a wide basin with a low kerb and jets, pale gravel, lawns.
+
+**What is built.** A race **on foot** (the passages are too narrow for cars), in the walking engine that exists; no new engine. The hero against three kids of Beaubreuil who are already in the game: **Kenza, Momo, Titouan** (`kids()` of `cour.js`). About 230 m, 65 to 75 seconds.
+1. A cellar door, a stone stair down (18 steps), and three vaulted bays that get narrower; the second arch is the brick one.
+2. A long narrow passage in the raw rock (2.2 m wide), lamps at the foot of the walls.
+3. The big room with four pillars and a bulb. **Here the way parts:** left, a small hole in the rock (1.5 m wide, short); straight on, the wide masonry way round (3.4 m wide, about 25 m longer). Momo takes the hole, Kenza the wide way.
+4. Both meet in the room of the well. Then a rock passage with the round flooded pit, a last cellar, and the open stair (40 steps) up into daylight.
+5. One comes up at the south end of the gardens and sees the station at once: the dome, and the clock tower left of it. Left or right round the basin, over the road, and **the finish is the door of the clock tower**.
+- **A liberty:** the real passages lie about one kilometre from the station. Here the stair comes out in the gardens in front of it.
+- The place above ground is the station of the game (`station.make()`), with its people; nothing of `station.js` is changed. A hole for the stair is cut into its ground net at run time.
+
+**For a child.** The place has `drive: 1` and `W.two`, so the button "Assist" of the races is there: with it he runs by himself, ALL keys on the left go left, ALL on the right go right. Without it: W runs, A and D steer (he always sprints in the race). Nobody can fall anywhere; walls hold him. The rivals wait a little for somebody far behind and run harder when they are behind (`gap` in `think`). After the door: who was which place, four different endings, and "Race again" at once, or stay. **"Start again"** (E) comes by itself when he stands still for 5 seconds, when all three others are at the door, or when he is more than 16 m behind the last. In testing mode the others never touch the door first and "Testing: to the last metres" (E) jumps to the end.
+
+**File.** `look-tests/limoges/tunnels.js` holds everything. The tunnel is one list, `SEG`: straight pieces with a width, the height of wall and vault, and the height of the floor at both ends. The same list draws the vaults, keeps runners between the walls (`hold()`), gives the height of the floor (`height()`), and holds the camera inside (`eye`). **A new passage is one more `seg(...)` line** and a point in `HOLE` / `WIDE` (the ways of the rivals). `LAMPS` is the list of lamps; six real lights jump to the lamps nearest to the camera, and under the ground the sun and the sky are switched off (`W.inside`). New lines in shared files: one in `main.js` (`PLACES.tunnels`), one in `index.html` (the button in the menu), and in `tools/make/voices.py` the new line `MORE = ('tunnels.js',)` (the end of the old list of files got `+ MORE`: **this one old line is touched**).
+
+**How to test.** `tools/quick/tunnels.js MODE [testing 0|1] [picture prefix]` plays with real keys, with the assist, as a child does (only keys on the left and on the right): `hole`, `wide` (steers well), `late` (waits nine seconds first, then races twice), `none` (never steers: runs into the first wall), `mash` (any key), `again` (takes "Start again"), `end` (testing mode: the jump to the last metres). `SHOT=5` takes a picture every 5 seconds. It says STUCK when he does not move for 8 seconds while he steers.
+
+**Open.**
+- Never played by hand, on a phone or on a real graphics card; only with keys pressed by a tool, in software drawing. Not tried: touch, a controller, the keys W A D without the assist.
+- No music of its own (the place is `quiet`).
+- The fork in the big room has no sign. Momo says before the start that the small hole is short; a child may still not see it.
+- The rivals do not see each other well in the narrow hole: they push each other a little.
+- The walls underground are not in the wall map of `solid.js` (the place keeps its own list); people of the station never come down, and the camera is held by `eye`.
+- **Whether a child can win is not shown.** The speed of the three (`v` in `RUN`: .92, .89, .86 of his own speed) and how much they wait are first values. The test tool steers well but never steers round a person, so it stays behind whoever is in front of it: it came in second by the hole (68 s) and third by the wide way (71 s), never first. In the narrow parts nobody can pass; one passes in the rooms and in the gardens. Nobody has judged it by hand.
+- In the small hole the picture is very dark for a moment, and the hero is hard to see there.
+- A passer-by of the station can stand in the way in the gardens; then the button "Answer" of the street appears in the middle of the race.
+- Voices: the 16 lines are recorded (Kenza, Momo, Titouan and the hero with their old voices; no new speaker) and were never heard.
+- The fire at the city hall is not shown and not spoken of.
+
+## Helper report: the tower, men on the floor (31 December, late evening)
+
+**What the author saw:** men lie on the floor before any fight, and one floats in the air outside the window.
+
+**The cause, measured, not guessed.** In the tower the hero stays at height zero and the building goes down around them. Everybody else gets the difference in height as `lift` (`W.climb`). For a man on the floor that was wrong in two ways:
+- **Beaten, eyes shut (`asleep`):** his pose (`sprawl`) does not know `lift`. He stayed at the height of the hero, so on the next floor he lay there again, although nobody had fought there (floors 2, 25, 42 and 60).
+- **Beaten, and he had spoken (`asleep = 0`: the driver on floor 24, the leader on 59):** he got `lift`, but his body is turned on its back, so "down" was "along the floor". He slid as many metres sideways as the hero had climbed, up to seven, through desks and walls, or, when he had fallen with his feet to the glass, out of the window.
+
+It was not a pose set too early and nothing left over from an earlier visit.
+
+**What it is now** (all in `tower.js`):
+- `W.climb` lays a beaten man on his own floor and moves him with the building. `W.put` always makes somebody stand up who still lay.
+- Whoever speaks on the floor keeps the pose of his fall (before, he lay as stiff as a board).
+- `spot()` finds the nearest place with free floor on all sides: no wall, no window, no desk, no other man, and not where somebody stands or runs in the next scene (`keep` in each `round`). `falls()` gives him that place when he begins to fall; after the fight it is checked once more while the picture is black.
+- `around()`: a man on the floor pushes the hero away softly: one walks around him, steps over him slowly or jumps. Never a hard wall: the robot was locked in once between a man, a desk and the window. `off()` does the same during a fight.
+- `apart()`: two drivers who are pushed into the same corner no longer stand in each other. Open: for a moment in a fight, the feet of one who stands can still be at the feet of one who lies.
+- Nothing in the rules of the fights was changed: same blows, same lives, same times.
+
+**Found on the way, in every chapter:** the hidden menu still took keys. Tab and then Enter while playing pressed the invisible button "Museum" and threw the player out of the chapter. One new line in `index.html` (`#menu.off`, `visibility:hidden`) repairs it.
+
+**How to test:** `tools/quick/tower.js MODE [prefix]` climbs from the lobby to the roof and looks at every man after every step of time: is he on his own floor, inside the walls and the glass, not in a desk? `win`, `play` (really fights), `lose` (loses every fight once), `bad` (real keys: every key, into everything, back down the stairs), `again` (leaves on floor 24, comes back through "Places"). It prints BAD and takes a picture for each fault. The tower as it was gave 26 of them in one climb.
+
+**Seen, not changed:** the author's wish for longer fights on the stairs and a cleverer leader is still open. Floors 2 and 3 are empty rooms without furniture, although the board in the lobby calls them "Clock museum".
+
+**China, the empty armour.** Since the machine in the museum is switched on, the hero has already seen an empty armour and the name on it. Two lines of the hero in `china.js` are new, only when `SCENE3` is true ("It’s ... empty! Like the one in the museum!", "Voss? That was written on it! And on the little sign!"). ARIA's lines and all old recordings are the same; the voices of the two new lines are recorded (voice 8), and nobody has listened to them yet.
 
 ## Helper report: choose your hero, step 1 (the chooser, the bodies, skin, style, the older hero) (31 December, night)
 
