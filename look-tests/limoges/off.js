@@ -1,7 +1,7 @@
 // The headphones come off. The seat of the Lumen, just before the darkness: ARIA talks and talks, and the hero takes the headphones off. One sees it happen; then the picture cuts to black, and the darkness begins (dark.js).
 // The cabin is the one of orbit.js and the seat is the one of four.js: four seconds later the headphones are still there in the air, where the hands let them go. The words stay in dark.js, because the recordings are kept under its name
 import * as T from './lib/three.module.min.js'; import orbit from './orbit.js'; import { V } from './kit.js'; import { phones, film } from './darkkit.js'; import { SEAT, AIR } from './four.js'; import { offLine } from './dark.js';
-export default { ...orbit, name: 'The Headphones', line: 'The seat of the Lumen. ARIA is talking.', expo: 1.32, quiet: 1,
+export default { ...orbit, name: 'The Dark', line: 'The seat of the Lumen. ARIA is talking.', expo: 1.32, quiet: 1,
   async make(renderer, scene, Q) { const W = await orbit.make(renderer, scene, Q); if (W.spoon) W.spoon.visible = false; for (const o of W.ol || []) o.visible = false; return W; },
   people(W) { W.voices = { ARIA: {} }; },
   async begin(W, tools) {
