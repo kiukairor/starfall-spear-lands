@@ -239,7 +239,7 @@ function smoke(scene, HZ, M) {
 // Morning: the sun a little higher, so that more of the ground is in its light.
 export function night2(N, M) {
   if (M) { N.sun = V(-.76, .30, .58).normalize(); N.sunK = 7.2; return; }
-  N.sun = V(.2785, .3007, -.9118).normalize(); N.sunC = [.50, .58, .76]; N.sunK = 4.4; N.lit = .36;
+  N.sun = V(.2785, .3007, -.9118).normalize(); N.sunC = [.50, .58, .76]; N.sunK = 3.4; N.lit = .36;
 }
 
 // ---- everything together. o: { M: the morning, HZ: where the house stands along the lane }
