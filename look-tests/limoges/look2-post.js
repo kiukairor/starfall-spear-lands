@@ -14,7 +14,7 @@ export const LOOKS = {
   street: { key: .155, amt: .5, lo: .80, hi: 1.35, cs: .9, len: .30, blur: .55, glow: [.17, .15, .12], th: [1.5, 5], roll: .10, deep: .85, deepC: [.13, .15, .21], split: 1, sunC: [1.10, 1.0, .87], shadeC: [.84, .91, 1.04], air: 1.9, halo: .55, rays: 1.5,
     grade: { lift: [.000, .002, .008], gain: [1.02, 1.0, .97], gamma: [1, 1, 1], sat: 1.10, con: 1.10, toe: .18, fade: 0, lo: [.90, .98, 1.10], hi: [1.05, 1.01, .93], skin: .6 } },
   // golden hour, deep teal shadows
-  school: { key: .125, amt: .45, lo: .88, hi: 1.35, cs: .9, len: .26, blur: .55, glow: [.26, .19, .11], th: [1.1, 4], roll: .14, deep: .85, deepC: [.07, .13, .16], split: 1, sunC: [1.12, .99, .80], shadeC: [.78, .91, .99], air: 1.4, halo: .7, rays: 1.6,
+  school: { key: .125, amt: .45, lo: .88, hi: 1.35, cs: .9, len: .26, blur: .55, glow: [.26, .19, .11], th: [1.1, 4], roll: .14, deep: .85, deepC: [.07, .13, .16], split: 1, sunC: [1.12, .99, .80], shadeC: [.78, .91, .99], air: 1.15, halo: .45, rays: 1.6,
     grade: { lift: [.000, .004, .008], gain: [1.04, 1.0, .94], gamma: [1.02, 1, .97], sat: 1.12, con: 1.12, toe: .22, fade: 0, lo: [.74, 1.0, 1.10], hi: [1.09, 1.0, .85], skin: .6 } },
   // film of 1989: a little faded, a strong blue sky
   newyork: { key: .165, amt: .5, lo: .80, hi: 1.35, cs: .9, len: .30, blur: .55, glow: [.16, .14, .11], th: [1.5, 5], roll: .10, deep: .85, deepC: [.13, .14, .19], split: 1, sunC: [1.09, 1.0, .86], shadeC: [.86, .91, 1.01], air: 2.2, halo: .5, rays: 1.5,
