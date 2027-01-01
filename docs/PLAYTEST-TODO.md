@@ -47,3 +47,6 @@
 19. **The cellar: Papi's secret recipes from La Réunion.** Papi comes from La Réunion, and the cellar also holds his secret recipes from the island.
     - *New for the story:* until now no page says where Papi comes from. The cellar is opened at the very end (`cellar.js`), so the recipes are found there.
     - *Suggestions, not decided:* this may be one more reason why Papi always says "Not yet"; the soup of the last scene could be made from one of the recipes; and one small sign in the La Réunion chapter could prepare it.
+
+## More remarks (stored too)
+20. **When he drops the Pocket Hoshi,** he still says "No, no, no". It should be a "Craaap!". (A new recording with the hero's own voice, number 8; the voice itself does not change.)
