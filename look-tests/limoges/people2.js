@@ -14,7 +14,7 @@ const K = { wrap: .50, red: .10, sheen: .05, shine: .14, hair: .30, hair2: .12, 
 //   fill: a soft light from beside the camera, as a film has it, in parts of the light that is around. form: how much less light comes from below than from above
 //   ao: shade in the eye sockets, under the nose, under the lip and under the chin. top: how much of a light from above these places lose. soft: skin in full sun does not burn out
 //   bounce: light that comes back from a sunlit ground. white: how bright the white of an eye is. lid: shade of the upper lid on the eye. iris: colour of the iris. ring: its dark edge
-const F = { fill: .60, form: .30, ao: 1, top: 1, soft: .42, bounce: .10, white: .56, lid: .72, iris: 1.40, ring: .50, blush: 1 };
+const F = { fill: .60, form: .30, ao: 1, top: 1, soft: .42, bounce: .10, white: .56, lid: .72, iris: 1.15, ring: .50, blush: 1 };
 const PARS = `
 uniform float uL2; varying vec3 vL2; float l2skin=0., l2hair=0., l2eye=0., l2ao=1., l2top=0.;
 void RE_Direct_L2( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
@@ -56,7 +56,7 @@ if(uL2>.5){ float l2f=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),2.
 const MASK = {
   head: f => `if(uL2>.5){ l2skin=smoothstep(.015,.065,diffuseColor.r-diffuseColor.b)*smoothstep(.02,.06,diffuseColor.r); vec3 q=vL2-vec3(0.,${f.ny},${f.nz});
     float l2r=length(vMapUv-vec2(.267,.067)); l2eye=1.-smoothstep(.074,.084,l2r);
-    if(l2eye>.5){ l2skin=0.; float ir=1.-smoothstep(.016,.021,l2r), rg=smoothstep(.011,.019,l2r)*(1.-smoothstep(.019,.027,l2r)), wh=smoothstep(.020,.028,l2r); vec3 c=diffuseColor.rgb; c=mix(c,max(mix(vec3(dot(c,vec3(.333))),c,${F.iris.toFixed(2)}),0.)*1.15,ir); c*=(1.-${F.ring.toFixed(2)}*rg)*mix(1.,${F.white.toFixed(2)},wh); diffuseColor.rgb=c; }
+    if(l2eye>.5){ l2skin=0.; float ir=1.-smoothstep(.016,.021,l2r), rg=smoothstep(.011,.019,l2r)*(1.-smoothstep(.019,.027,l2r)), wh=smoothstep(.020,.028,l2r); vec3 c=diffuseColor.rgb; c=mix(c,max(mix(vec3(dot(c,vec3(.333))),c,${F.iris.toFixed(2)}),0.),ir); c*=(1.-${F.ring.toFixed(2)}*rg)*mix(1.,${F.white.toFixed(2)},wh); diffuseColor.rgb=c; }
     else if(l2skin>.01){ vec3 e=vec3(abs(vL2.x)-${f.ex},vL2.y-${f.ey},vL2.z-${f.ez}); float dl=vL2.y-${f.ly};
       float so=exp(-(e.x*e.x/.00046+e.y*e.y/.00017))*smoothstep(-.032,-.010,e.z), no=exp(-(q.x*q.x/.00017+(q.y+.013)*(q.y+.013)/.00005))*smoothstep(-.040,-.014,q.z), ch=smoothstep(-.030,-.052,dl)*smoothstep(-.004,-.040,vL2.z-${f.lz})*smoothstep(-.150,-.100,vL2.z-${f.lz})*mix(1.,.45,smoothstep(-.06,-.17,dl)), li=exp(-(q.x*q.x/.0004+(dl+.013)*(dl+.013)/.00004))*smoothstep(-.030,-.012,vL2.z-${f.lz});
       l2ao=1.-${F.ao.toFixed(2)}*(.30*so+.40*no+.48*ch+.20*li); l2top=${F.top.toFixed(2)}*clamp(.40*so+.75*no+.80*ch+.30*li,0.,1.); ${f.hood ? `l2ao*=1.-.26*smoothstep(.046,.082,abs(vL2.x))-.24*smoothstep(${f.brow}+.012,${f.brow}+.045,vL2.y);` : ''}${f.hat ? `l2ao*=1.-.34*smoothstep(${f.ny},${f.brow}+.02,vL2.y);` : ''}
