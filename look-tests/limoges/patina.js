@@ -14,6 +14,8 @@ const PLACE = {
   roof: { a: [.24, .60, .90, 1.3], b: [0, 1, .5, .35], keys: ['room', 'paint', 'iron'], chip: { paint: .55 } },
   newyork: { a: [.17, .55, .85, 1.3], b: [.14, 1, .3, .6], keys: ['stone', 'rubble', 'brick', 'plaster', 'wood', 'paint', 'slate'] },
   reunion: { a: [.22, .50, .70, 1.2], b: [2.3, 1, .6, .5], keys: ['paint', 'wood', 'stone', 'rubble'], chip: { paint: .5 } },
+  // the take-off: no key. This wear is drawn in the space of the world, and the land of the take-off turns and sinks under the ship: it would swim. liftoff2.js paints its own wear in the space of the land
+  liftoff: { a: [.22, .50, .80, 1.3], b: [-1.62, 1, 1.2, .6], keys: [] },
 };
 const PARS = `
 uniform vec4 uH2, uH2b; uniform float uH2c; varying vec3 vH2, vH2n;

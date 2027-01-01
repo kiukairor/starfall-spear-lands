@@ -12,6 +12,7 @@ export const SKIES = {
   roof: { file: 'data/sky2-roof.jpg', sunU: .5885, sunEl: 33.46, k: .125, knee: .25, see: 1, halo: 0, tint: [.96, 1.05, .90], low: [.105, .072, .056], env: 'bake', box: 13, amb: .6 },
   newyork: { file: 'data/sky2-newyork.jpg', sunU: .6, sunEl: 11.4, k: .85, knee: .6, see: .75, halo: .8, tint: [.90, .98, 1.12], low: [.62, .60, .58], env: 'bake', box: 14, amb: .50 },
   reunion: { file: 'data/sky2-reunion.jpg', sunU: .6005, sunEl: 43.0, k: .85, knee: .6, see: .70, halo: .8, tint: [.96, 1, 1.06], low: [.50, .58, .66], env: 'bake', box: 14, amb: .50 },
+  liftoff: { file: 'data/sky2-liftoff.jpg', sunU: .6005, sunEl: 43.0, k: .85, knee: .6, see: .72, halo: .8, tint: [.96, 1, 1.05], low: [.66, .74, .86], env: 'bake', box: 16, amb: .50 },
 };
 const load = url => new Promise((ok, no) => new T.TextureLoader().load(url, ok, undefined, no));
 // ---- the exact shadow near the camera is a second picture of the sun's shadows. The light of three.js reads it where it exists, and the old wide one elsewhere.
