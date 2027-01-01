@@ -129,7 +129,7 @@ The road begins with porcelain and comes back to it.
 > **You:** ... What did you just tell me?
 > **ARIA:** Wonderful. It's working. Door. White. Go.
 
-The last three lines are the old ones. **A seam for the author:** in China the hero still says "It's ... empty. There's nobody in there!" and asks who Voss is, as if he had not seen the pieces in the museum. Either he has forgotten (ARIA: "Wonderful. It's working."), or two lines in China should change.
+The last three lines are the old ones. **The seam in China is closed** *(proposal, built, the author has not seen it)*: in front of the empty armour of the captain the hero now says "It's ... empty! Like the one in the museum!" and "Voss? That was written on it! And on the little sign!" ARIA's two answers are the old ones. With the museum scene switched off, the old lines come back by themselves.
 
 **Scene 4. The quiz.** A locked door with five questions. A wrong answer gives a hint. You cannot lose.
 
@@ -853,6 +853,8 @@ What this means for everything built from now on:
 ## The tunnels race (31 December 2026; a proposal, built, the author has not seen it)
 
 A race on foot through the old cellars under Limoges, up into the gardens, to the door of the clock tower of the station. **It is not in the order of the story**: a place of its own in the menu.
+
+**Decided by the author (31 December 2026): "You can add this new race to the grand tour."** So it is part of the Grand Tour: it stands on the shelf after the last tin, and one reaches it from every other race. It is the only race of the Tour that is run on foot and in a real place; it is not a tin, it has no lid, and it does not take part in the mystery of the tins (the hero says nothing about it on the shelf). The rest of this section is still a proposal.
 
 - **Who races whom:** the hero against **Kenza, Momo and Titouan**, the kids of Beaubreuil from the football match for the ship. Under one cellar door the tunnels "go on and on, under the whole old town", and the kids race in them. "Is that allowed?" "It's not forbidden if nobody knows." The first hand on the door of the clock tower wins.
 - **Where it could sit:** after the football match in the yard of the school (they are friends then, and they look after the ship), before the goodbye at the blue door. Or only as a thing to come back for after the end, like the Grand Tour. Nothing in the story needs it.

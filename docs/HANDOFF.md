@@ -514,7 +514,7 @@ All lines of these people stay in `searchers.js`, because `voices.py` reads that
 **Open.**
 - Never played by hand, on a phone or on a real graphics card. The voices are recorded and never heard. The sounds (glass, steps of iron, the pieces) were never heard.
 - The machine has the bare hands of the body under the armour, like the Iron Guest and the guards in China. The pieces on the floor have no hands. Gloves of iron would be better.
-- China, written before this scene, still has "It's ... empty. There's nobody in there!" and "Voss? Like the professor on the little sign in the museum?". See the seam in `NEW-STORY.md`.
+- China, written before this scene, had "It's ... empty. There's nobody in there!" and "Voss? Like the professor on the little sign in the museum?". Repaired: with the scene switched on, two new lines are said there. See "Helper report: the tower, men on the floor", last part.
 - The glass that hangs in the air and the brass plate with the name are our ideas, not the author's.
 - `tools/museum-limoges.js` is old and was left alone; it does not know this scene.
 
@@ -600,11 +600,73 @@ Seven places got Voss's people on one day, and nobody had played them by hand. T
 **Open.**
 - Never played by hand, on a phone or on a real graphics card; only with keys pressed by a tool, in software drawing. Not tried: touch, a controller, the keys W A D without the assist.
 - No music of its own (the place is `quiet`).
-- The fork in the big room has no sign. Momo says before the start that the small hole is short; a child may still not see it.
 - The rivals do not see each other well in the narrow hole: they push each other a little.
 - The walls underground are not in the wall map of `solid.js` (the place keeps its own list); people of the station never come down, and the camera is held by `eye`.
-- **Whether a child can win is not shown.** The speed of the three (`v` in `RUN`: .92, .89, .86 of his own speed) and how much they wait are first values. The test tool steers well but never steers round a person, so it stays behind whoever is in front of it: it came in second by the hole (68 s) and third by the wide way (71 s), never first. In the narrow parts nobody can pass; one passes in the rooms and in the gardens. Nobody has judged it by hand.
-- In the small hole the picture is very dark for a moment, and the hero is hard to see there.
-- A passer-by of the station can stand in the way in the gardens; then the button "Answer" of the street appears in the middle of the race.
-- Voices: the 16 lines are recorded (Kenza, Momo, Titouan and the hero with their old voices; no new speaker) and were never heard.
+- Whether a child can win, the dark hole, the fork without a sign and the passers-by: repaired, see "The tunnels race: second pass" below.
+- Voices: the 17 lines are recorded (Kenza, Momo, Titouan and the hero with their old voices; no new speaker) and were never heard.
 - The fire at the city hall is not shown and not spoken of.
+
+## Helper report: the tower, men on the floor (31 December, late evening)
+
+**What the author saw:** men lie on the floor before any fight, and one floats in the air outside the window.
+
+**The cause, measured, not guessed.** In the tower the hero stays at height zero and the building goes down around them. Everybody else gets the difference in height as `lift` (`W.climb`). For a man on the floor that was wrong in two ways:
+- **Beaten, eyes shut (`asleep`):** his pose (`sprawl`) does not know `lift`. He stayed at the height of the hero, so on the next floor he lay there again, although nobody had fought there (floors 2, 25, 42 and 60).
+- **Beaten, and he had spoken (`asleep = 0`: the driver on floor 24, the leader on 59):** he got `lift`, but his body is turned on its back, so "down" was "along the floor". He slid as many metres sideways as the hero had climbed, up to seven, through desks and walls, or, when he had fallen with his feet to the glass, out of the window.
+
+It was not a pose set too early and nothing left over from an earlier visit.
+
+**What it is now** (all in `tower.js`):
+- `W.climb` lays a beaten man on his own floor and moves him with the building. `W.put` always makes somebody stand up who still lay.
+- Whoever speaks on the floor keeps the pose of his fall (before, he lay as stiff as a board).
+- `spot()` finds the nearest place with free floor on all sides: no wall, no window, no desk, no other man, and not where somebody stands or runs in the next scene (`keep` in each `round`). `falls()` gives him that place when he begins to fall; after the fight it is checked once more while the picture is black.
+- `around()`: a man on the floor pushes the hero away softly: one walks around him, steps over him slowly or jumps. Never a hard wall: the robot was locked in once between a man, a desk and the window. `off()` does the same during a fight.
+- `apart()`: two drivers who are pushed into the same corner no longer stand in each other. Open: for a moment in a fight, the feet of one who stands can still be at the feet of one who lies.
+- Nothing in the rules of the fights was changed: same blows, same lives, same times.
+
+**Found on the way, in every chapter:** the hidden menu still took keys. Tab and then Enter while playing pressed the invisible button "Museum" and threw the player out of the chapter. One new line in `index.html` (`#menu.off`, `visibility:hidden`) repairs it.
+
+**How to test:** `tools/quick/tower.js MODE [prefix]` climbs from the lobby to the roof and looks at every man after every step of time: is he on his own floor, inside the walls and the glass, not in a desk? `win`, `play` (really fights), `lose` (loses every fight once), `bad` (real keys: every key, into everything, back down the stairs), `again` (leaves on floor 24, comes back through "Places"). It prints BAD and takes a picture for each fault. The tower as it was gave 26 of them in one climb.
+
+**Seen, not changed:** the author's wish for longer fights on the stairs and a cleverer leader is still open. Floors 2 and 3 are empty rooms without furniture, although the board in the lobby calls them "Clock museum".
+
+**China, the empty armour.** Since the machine in the museum is switched on, the hero has already seen an empty armour and the name on it. Two lines of the hero in `china.js` are new, only when `SCENE3` is true ("It’s ... empty! Like the one in the museum!", "Voss? That was written on it! And on the little sign!"). ARIA's lines and all old recordings are the same; the voices of the two new lines are recorded (voice 8), and nobody has listened to them yet.
+
+## The tunnels race: second pass, and the Grand Tour (31 December, night)
+
+**Decided by the author (31 December): "You can add this new race to the grand tour."** The rest of this section repairs the faults that the first report had named. No new scenes.
+
+**Part of the Grand Tour.**
+- **On the shelf** (`tour.js`): after the last tin stands an arch of toy blocks with one red brick, a small stair and a warm lamp, with its own label, "The Tunnels, on foot". It is not a tin and has no lid: it is always open on the shelf (the shelf itself is the bonus). Left and right choose it like a tin, Space starts it. `FOOT` in `tour.js` is its name and its place; in `W.tins` it is one more entry with `foot: 1`. The six races, `GRAND`, `TOURS` and how the cars drive are not touched.
+- **From every other race:** `ways()` has one more line, "The Tunnels, on foot", under the same rule as the shelf with the tins (only when the bonus is open, or in testing mode).
+- **Back:** who came from the shelf or from `ways()` (`globalThis.__foot = 'tour'`) gets other answers at the end: "Race again", "Back to the shelf with the tins", "Other races". Back on the shelf he stands in front of the arch again. Who came from the menu "Places" keeps "Stay at the station", and gets "Other races" only when the bonus is open.
+- **Buttons** as in the other races of the Tour: 15, 10, 6 for the first three places, a better place later pays the difference (`Tour.done('tunnels', place)`; it is kept in `starfall-tour` like the tins). It opens no lid.
+- **Old lines touched in `tour.js`** (they are long; everything else is new lines): the clamp of the choice (`N - 1` became `N`), the label (`TOURS[GRAND[sel]] || FOOT`), the end of `go()` (one `if` before the cup is set), the line that puts him in front of a tin when he comes back (one `if`), and two small insertions in `ways()`.
+- **Our choices, not the author's:** that the arch has no lid; the label; that the hero says nothing about it on the shelf.
+
+**A child can win now.** What was wrong: under the ground the three ran in the middle of the passage, and somebody who ran into a back pushed that rival forward. Now:
+- Under the ground all three **keep to the same side** of a passage (`keep` in `RUN`), so the other side is always free. Even in the small hole (1.5 m) there is room to pass.
+- They **give way**: 10% slower while he is right behind them (up to 3 m). They **wait** 3% for each metre that he is behind, 25% at most, and they never run harder than their own speed (.92, .89, .86 of his).
+- Nobody pushes a rival forward any more.
+- Measured with `tools/quick/tunnels.js`, real keys, assist on (places of single races, 1 = first of four):
+
+| Player | What it does | Places |
+|---|---|---|
+| `hole` | steers sensibly, round people, takes the small hole | 10 races: first in all (66 to 69 s) |
+| `wide` | the same by the wide way | 6 races: first in all (70 to 71 s) |
+| `late` | stands still for 9 seconds at the start, so it has to pass all three | 5 races: first in all (70 to 72 s) |
+| `plain`, `plainw` | only follows the middle of the way (hole, wide), never steers round anybody | 9 races: first in all |
+| `clumsy` | as `plain`, decides twice a second, one key in eight is wrong | 8 races: first 4 times, second 3 times, third once |
+| `bad` | decides every three quarters of a second, three keys in ten are wrong | 3 races: fourth, third, fourth (82 to 111 s) |
+
+  So one can still lose (`bad`), and the one who holds on is not stuck behind anybody. **It may be too easy now** for somebody who plays well: that is for the author to judge, the values are `v` and `keep` in `RUN` and the line with `gap` in `think`.
+
+**The small hole** has a warm lamp at the foot of the wall at each of its bends and a bulb just inside its mouth: the runner always stands against lit rock.
+
+**The fork** has three signs: chalk on the floor of the big room (a short arrow with a flash into the hole, a long arrow with a snail straight on), the bulb that glows in the mouth of the hole, and one line of the hero the first time he comes there: "Left! The small hole is the short way!"
+
+**The people of the station** (`people()` in `tunnels.js`) keep off both ways of the race: the two walkers only go up and down the kerbs of the basin, the third only the east half of the square, the two with the ball stand further east. All of them are `calm`: they say nothing when somebody runs past, so the button "Answer" of the street cannot come; the race also takes it away if it ever does.
+
+**Test:** `tools/quick/tunnels.js` has new players (`plain`, `plainw`, `clumsy`, `bad`), `RACES=3` for several races in a row, and `tour`: it starts on the shelf, walks to the arch with the arrow keys, starts the race with Space, runs it, takes "Back to the shelf", and starts another race there.
+
+**Open:** never played by hand, on a phone, with touch or a controller. Voices never heard. At the place where the second piece of the small hole meets the third, a dark corner of rock hangs from the roof (a piece of wall that was not cut away); it was there before. The arch on the shelf is smaller than the tins. The chalk snail is small.
