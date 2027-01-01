@@ -1361,3 +1361,29 @@ So the new set costs almost no draw calls (it is merged into the builders of the
 - The houses of the îlets are boxes with roofs, fine at 400 metres, no more.
 - `PLACES.mafate` in `clutter.js` lays nothing yet, and `PLACE.mafate` in `patina.js` has no keys: the path climbs and falls by sixteen metres and that wear knows one height only. The ground paints its own wear.
 - The sky is shared with La Réunion. If Mafate should have its own, it needs a photographed sky with the sun near 48 degrees.
+
+## Wave 2 of the new look: the city that waits (`wish`) (1 January 2027)
+
+**A proposal, built. The author has not seen it.** Only with the new look. With the old look the place is as it was: same draw calls and triangles as on the main branch (176 / 1,477,023 and 173 / 1,479,553 in two views), the same picture.
+
+**The idea.** The robots hide porcelain, so their town is made of it: towers in the shape of vases, bottles and plate stands, of mirror glass with collars and feet of white porcelain and hoops of blue. No fights, calm, a little sad and funny.
+
+**Files.** `wish2.js` is new and holds the whole new set. `wish.js` has three hooks: the import of `look2For`, the old towers are not built with the new look (their list goes to `W.L2`), and the last line of `make()` calls `city2()`. `data/sky2-wish.jpg` is the sky (Poly Haven, CC0, in `CREDITS.md`). Rows on lines of their own: `PILOT`, `SKIES`, `LOOKS` (`wish` before the morning, `wish_am` the morning), `PLACES`, `PLACE`.
+
+**What stands behind the switch**
+- **Towers** (`towers2`, `glassM`): 74 near, on the places of the old ones, and about 110 far away, all in one shape: one draw call in the picture and one in the mirror. The glass reads the sky photograph of the look layer directly (`skyAt` in the shader), so it shows the same sky as the sky itself. The picture of the sky runs over many panes; a few single panes sit crooked and flash; a few are lit warm before the morning. Far away the seams, lines and single panes fade out, so nothing flickers.
+- **Floor** (`ground2`, `STONE`): dark polished stone slabs with seams and veins in the shared `floor.js`. It mirrors the sky, the towers, the robots, Noon, the ship, the planet and the hero: sharp near the camera, softer far away.
+- **Robots in groups** (`groups2`): the 21 that stood about far away now make six groups, each ready for a wish nobody has made: a ladder, a table for one, a door with a queue, three umbrellas over a stool, a stand for winners, three who polish the floor. The table for one stands at the water beside the bridge, where everybody passes; it and its four waiters are solid. The other groups stand just outside the walk area. The rows in the square are story and are not touched.
+- **Garden** (`garden2`): grass with height in two greens (`tufts` of `nature.js`), thin at the path and in front of the bench, flowers in seven groups, darker places on the lawn.
+- **Canal** (`canal2`): the shared `water2.js`, calm.
+- **Light** (`dawn2`, `AIR2`): the story's `W.dawn` drives the sky, the glass, the colour of the sun and the row of `LOOKS`. Before the morning: a warm band at the horizon under a blue sky, white stays white. The band is added to the sky material of the look layer for this place only.
+
+**How to reuse.** `glassM(U)` is a mirror glass for any round tower: give each point its place in its own tower (`aO.xyz`) and a number for the tower (`aO.w`). A place whose light changes during play can wrap `W.applyDawn` and `W.bake` as `city2()` does, and switch `scene.userData.look2.id` between two rows of `LOOKS`.
+
+**A trap.** Never put things that the story hides into `W.hide`: the mirror switches everything in that list on again after its pass. Here the five robots and the tree of hearts became visible that way. `city2()` now wraps `W.reflect` and hides for one pass only what is visible.
+
+**Numbers** (Medium, software drawing, six cameras, worst frame): draw calls old 171 to 180, new 190 to 257 (at most 1.45 times the old view). Triangles at most 2.42 million. New files 410 KB.
+
+**Tested.** The robot through the whole chapter and real keys played badly (`keys-voss4.js wish`), new look, after pass 1 and again at the end of pass 2: see the builder's report. Switch off against the main branch, same camera. The plain address in a phone-sized and a laptop-sized window draws, no page error.
+
+**Open.** Never played by hand, on a real graphics card or a real phone. Quality levels other than Medium were not looked at. After the morning the robots of the groups walk off like all others and their things stay behind; walking robots can pass through the table at the water. The floor may be too much of a mirror. The dark leaf shapes on the lawn are from the old set. The square is still one block of rows. The wear row in `PLACE` was not looked at from close.

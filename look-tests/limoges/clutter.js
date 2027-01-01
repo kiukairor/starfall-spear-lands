@@ -207,7 +207,11 @@ const PLACES = {
   // wave 2, the city that waits (wish2.js): the city is clean, nobody has wished for dust. Only the crooked garden has some: leaves under its tree and along its fence. They are flat, so they cost one draw call and block nobody
   wish(K) { const R = K.R, G = [[.50, .56, .20], [.62, .55, .18], [.42, .50, .18], [.66, .44, .16]];
     K.scatter(150, R => { const a = R() * 6.28, d = .4 + Math.pow(R(), .7) * 4.6, x = -8.0 + Math.cos(a) * d, z = -18.2 + Math.sin(a) * d; if (Math.hypot(x, z + 16.2) > 11) return; K.flat(R() < .5 ? 'leafA' : 'leafB', x, z, .07 + R() * .05, { y: .034, ry: R() * 6.28, c: G[R() * 4 | 0] }); });
-    K.scatter(46, R => K.flat(R() < .5 ? 'leafA' : 'leafB', -9.5 + R() * 15, -5.75 + Math.pow(R(), 2) * 1.0, .06 + R() * .05, { ry: R() * 6.28, c: G[R() * 4 | 0] })); },
+    K.scatter(46, R => K.flat(R() < .5 ? 'leafA' : 'leafB', -9.5 + R() * 15, -5.75 + Math.pow(R(), 2) * 1.0, .06 + R() * .05, { ry: R() * 6.28, c: G[R() * 4 | 0] }));
+    // the edges of the garden path are worn: dark earth that breaks the straight line, and a worn place in front of the bench
+    K.scatter(30, (R, i) => K.stain('damp', .2 + (i % 2 ? 1 : -1) * (.72 + R() * .22), -15.2 + (i >> 1) * .58 + R() * .2, 1, { ry: 1.57 + (R() - .5) * .5, y: .034, sx: .7 + R() * .7, sz: .35 + R() * .3, c: [.50, .40, .30], k: .55 })).stain('damp', -3.6, -12.8, 1.5, { y: .024, c: [.55, .45, .33], k: .5 });
+    // and the lawn has darker and mossy places: more than one green
+    K.scatter(34, R => { const a = R() * 6.28, d = Math.sqrt(R()) * 9.6, x = Math.sin(a) * d, z = -16.2 + Math.cos(a) * d; K.stain(R() < .6 ? 'moss' : 'damp', x, z, 2.2 + R() * 3.2, { y: .024, ry: R() * 6.28, c: R() < .5 ? [.50, .62, .42] : [.62, .60, .40], k: .45 }); }); },
 };
 // ---- second pass: groups of bigger things, within a few metres of the way one really walks. The middle of every way stays free
 const MORE = {
