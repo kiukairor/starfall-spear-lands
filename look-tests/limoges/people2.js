@@ -9,7 +9,7 @@ import * as T from './lib/three.module.min.js';
 import { LOOK2 } from './look2.js';
 export const P2 = { on: { value: 0 } };
 // strengths, in one place: tune here
-const K = { wrap: .50, red: .10, sheen: .05, shine: .14, hair: .30, hair2: .12, rim: 2.6, eye: 2.3, thru: 1.1, sky: .75 };
+const K = { wrap: .50, red: .10, sheen: .05, shine: .14, hair: .30, hair2: .12, rim: 2.6, eye: 2.3, thru: .26, sky: .75 };
 const PARS = `
 uniform float uL2; varying vec3 vL2; float l2skin=0., l2hair=0.;
 void RE_Direct_L2( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
@@ -23,7 +23,7 @@ void RE_Direct_L2( const in IncidentLight directLight, const in vec3 geometryPos
     reflectedLight.directSpecular+=lc*l2hair*lit*(pow(s,140.)*${K.hair.toFixed(2)}*(material.diffuseColor*5.+.04)+pow(s,14.)*${K.hair2.toFixed(2)}*(material.diffuseColor*5.+.015)); } }
   { float back=smoothstep(.25,-.60,dot(geometryViewDir,directLight.direction)), rim=pow(1.-nv,2.4)*back*smoothstep(-.45,.25,nl);
     reflectedLight.directSpecular+=lc*rim*${K.rim.toFixed(2)}*(vec3(.07)+material.diffuseColor*.60);
-    if(l2skin>.01) reflectedLight.directDiffuse+=lc*material.diffuseColor*l2skin*pow(1.-nv,1.6)*back*smoothstep(.35,-.35,nl)*vec3(1.,.26,.12)*${K.thru.toFixed(2)}; }
+    if(l2skin>.01) reflectedLight.directDiffuse+=lc*material.diffuseColor*l2skin*pow(1.-nv,1.6)*back*smoothstep(.35,-.35,nl)*vec3(1.,.46,.30)*${K.thru.toFixed(2)}; }
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_L2
@@ -47,7 +47,7 @@ function patch(m, mode, f) {
   m.onBeforeCompile = (s, r) => { old.call(m, s, r); if (!s.fragmentShader.includes('#include <lights_physical_pars_fragment>') || !s.fragmentShader.includes('#include <roughnessmap_fragment>') || !s.vertexShader.includes('#include <begin_vertex>')) return; s.uniforms.uL2 = P2.on;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL2=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + MASK[mode](f)).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SKY); };
-  m.customProgramCacheKey = () => k0 + '|l2b' + mode + (f ? f.ny + f.nz + f.brow : '');
+  m.customProgramCacheKey = () => k0 + '|l2c' + mode + (f ? f.ny + f.nz + f.brow : '');
   m.onBeforeRender = function (r, scene, ...a) { P2.on.value = scene?.userData?.look2 ? 1 : 0; return or?.call(this, r, scene, ...a); };
   m.needsUpdate = true;
 }
