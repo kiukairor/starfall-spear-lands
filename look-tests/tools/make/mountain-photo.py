@@ -27,6 +27,7 @@ I=Image.fromarray((A.clip(0,1)*255).astype('uint8')); D=ImageDraw.Draw(I,'RGBA')
 for _ in range(46):
     x,y=rng.random()*W,rng.random()*H; L=rng.random()**2*150+6; a=rng.normal(1.4,.5); D.line([x,y,x+np.cos(a)*L,y+np.sin(a)*L],fill=(245,238,220,int(60+rng.random()*110)),width=1)
 cx=W*.29; pts=[(cx+rng.normal(0,2.2)+(j/40)*30,j/40*H) for j in range(41)]; D.line(pts,fill=(246,240,224,170),width=3); D.line([(q[0]+3,q[1]) for q in pts],fill=(70,50,30,70),width=2)
-bx,by=px(d['boy']); g0=[(740,650),(743,637),(749,627),(757,620),(766,616)]; D.line(g0,fill=(110,66,14,170),width=5); D.line(g0,fill=(236,172,62,255),width=3)
+# the line of gold goes with the head: a smaller hero sits lower (b0: where the head of the boy is)
+bx,by=px(d['boy']); b0=px([0.05579598371819299,-0.16058753910371967]); g0=[(x+bx-b0[0],y+by-b0[1]) for x,y in [(740,650),(743,637),(749,627),(757,620),(766,616)]]; D.line(g0,fill=(110,66,14,170),width=5); D.line(g0,fill=(236,172,62,255),width=3)
 B=34; F=Image.new('L',(W,H),255); ImageDraw.Draw(F).rounded_rectangle([B,B,W-B,H-B],6,fill=0); paper=np.array([222,211,186])*(0.92+.10*nz(6,5))[...,None]; I=Image.composite(Image.fromarray(paper.clip(0,255).astype('uint8')),I,F.filter(ImageFilter.GaussianBlur(1)))
-I.save(os.path.join(HERE, '..', '..', 'limoges', 'data', 'mountain-photo.jpg'),quality=82); 
+I.save(os.path.join(HERE, '..', '..', 'limoges', 'data', 'mountain-photo' + ('-' + os.environ['HERO'] if os.environ.get('HERO') else '') + '.jpg'),quality=82); 
