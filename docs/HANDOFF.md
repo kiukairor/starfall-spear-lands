@@ -29,6 +29,17 @@ For any agent that continues this work without the first conversation. Last upda
 - **The grandparents' house** in Beaubreuil is the hero's home in Limoges, to come in and rest.
 - People must move like real people: arms with a natural gap from the body, a real run, and passers-by who notice you. The author showed two videos of a recent open-world game as the level to aim for.
 
+## The walk with Papi (1 January 2027, helper report; the author has not seen it)
+
+- **What:** the new first scene (`NEW-STORY.md`, "Scene 0"). Place `opening`, file `limoges/opening.js`. It reuses the old town of `street.js` and `town.js` and adds nothing of the later visit: nobody is stopped, no shops, no cat, no cup.
+- **How a player meets it:** a plain address opens it ("Start"), then the chooser "Who are you?", then the walk, then the door "Go in" and the museum. The menu "Places" has "The walk with Papi" first; "Museum" still starts in the museum.
+- **Papi** (`old.think` in `people()`): walks beside the hero at the hero's pace (up to a brisk 1.95 m/s), on the side where there is room, never walks back, waits and looks round if the hero stays behind, steps round benches, the passer-by and the hero, and changes sides if he cannot get on. If the hero runs ahead, the door opens when Papi is near it (or after 6 seconds at the door, so nobody can get stuck).
+- **The talk:** 12 lines in two parts (`TALK1` at the start, `TALK2` when the museum can be seen, about 21 m down the street). The player keeps walking while they talk. Small calls of Papi if the hero stands still or walks the wrong way. No line says "boy" except the two old calls of Papi, which have their row in `hero-words.js`.
+- **The museum:** the first question is now an echo, "And the cellar, Papi? Now?". "Not yet, my boy." is unchanged. `home.js` is untouched.
+- **Shared files, new lines only:** `main.js` (the place, the menu button; and ONE changed word: a plain address starts in `opening`, not `museum`), `look2.js` (`opening` in the list), `tools/make/voices.py` (`opening.js` in `MORE`).
+- **Test:** `node tools/quick/opening-keys.js 8124 good` (also `ahead`, `still`, `wrong`, `girl`; `W=390 H=844` for a phone): real keys from an empty store through the chooser into the museum.
+- **Open:** the light is the same as in the later visit (no own early light, the ground is as wet as there); the class stands beside the door and only idles; with no recording a line stays about 4 seconds, so the last lines are said at the door.
+
 ## What exists
 
 | | State |

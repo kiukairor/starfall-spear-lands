@@ -105,6 +105,7 @@ def key(who, s):  # the same small sum as in story.js
     for c in who + '|' + s: h = ((h ^ ord(c)) * 16777619) & 0xffffffff
     return format(h, '08x')
 MORE = ('tunnels.js', 'jiu.js')
+MORE += ('opening.js',)   # the walk with Papi, before the museum
 # The hero as a girl (limoges/hero.js, limoges/hero-words.js). Every line of the hero is recorded once more in her voice, every line of Tonton in Tata's,
 # and what others say about her ("my girl", "she") in the voice of the one who says it. Nothing old is recorded again or replaced.
 # Her recordings are packs of their own, voice-<chapter>-her.json: the game loads them only for a girl. The race in Tokyo is a page of its own and has none.

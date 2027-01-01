@@ -90,8 +90,25 @@ The road begins with porcelain and comes back to it.
 
 **Home in Limoges.** Your grandparents, Papi and Mamie, live in a small house with a blue door in Beaubreuil, between the blocks. That is why you spend the summer here. Your parents are in London. You can come in at any time and rest on the sofa. You wake up in the morning, but the clock on the wall still says 4:12.
 
-**Scene 0. The walk with Papi** *(decided by the author, 1 January 2027; not built yet)*. The very beginning: Papi and the hero walk through the old town of Limoges. Papi says that he wanted to show the hero something. When the hero understands that it is a museum, the hero complains. Then: all right, but I want to see the cellar. Papi: we'll see how things go. They go in, and scene 1 begins.
+**Scene 0. The walk with Papi** *(decided by the author, 1 January 2027; built the same day as place `opening`, the author has not seen it yet)*. The very beginning: Papi and the hero walk through the old town of Limoges. Papi says that he wanted to show the hero something. When the hero understands that it is a museum, the hero complains. Then: all right, but I want to see the cellar. Papi: we'll see how things go. They go in, and scene 1 begins.
 - *For the builder:* the old town exists (`street.js`), so this is a short walk with a talk, not a new place. It is before 4:12: people move and the clocks run. In the museum the hero asks today "Papi, can I finally see the cellar this summer?" and Papi says "Not yet" (`museum.js`; the same question is in `home.js`): that question moves into this walk or becomes a short echo of it, so that it is not asked twice as if new. "Not yet" must stay somewhere, the sign on the cellar door answers it at the end. The lines need a version for a girl and new recordings with the voices that exist.
+- *The lines (proposal, built, the author has not seen it):*
+
+> **Papi:** I wanted to show you something.
+> **You:** A surprise? Is it something to eat?
+> **Papi:** No.
+> **You:** A go-kart track? ... A pool with a slide?
+> **Papi:** Better. It's old, it's quiet, and you mustn't touch anything.
+> **You:** Papi. That's not better. That's the opposite of better.
+> *(the museum comes into sight)*
+> **You:** Wait. That big grey house with the banners ...
+> **You:** It's a MUSEUM. Papi! It's the holidays!
+> **Papi:** A porcelain museum. The finest cups in the world were made in this town.
+> **You:** Cups. ... OK. But I want to see the cellar.
+> **Papi:** We'll see how things go.
+> **You:** You ALWAYS say that.
+
+- In the museum the question is now a short echo: "And the cellar, Papi? Now?", and Papi still answers "Not yet, my boy." (`home.js` keeps the old question.)
 
 **Scene 1. The course.** Rain on a summer afternoon. Your group visits a porcelain museum (invented, no real name). You are bored. You touch a broken cup with a gold line. All the clocks stop at 4:12, and so do the rain and all the people. Only you can move. That is why nobody sees what comes next.
 
