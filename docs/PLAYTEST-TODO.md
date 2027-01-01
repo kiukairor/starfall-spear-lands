@@ -1,0 +1,35 @@
+# To do after the author's play-through (1 January 2027)
+
+**Stored only. Do not build any of this before the author says so** ("don't perform them, just store them"). The author played the main game and gave these points. They are sorted by place here; the meaning is the author's.
+
+## Museum
+1. When Papi loses his arm and ARIA explains what is happening, the screen is grey, as if the camera were stuck in the back of the hero. (Repair.)
+2. The hero must not trust ARIA at once. First he tries to talk to Papi and explain what is happening. But everybody freezes, so he follows ARIA because he has no other choice.
+3. The question about the river (the Vienne) is an easy one: the hero should say so.
+
+## The samurai school
+4. The hero seems to fight the master first. The master must be the last one he fights.
+5. Why does he talk with ARIA at this moment about memories of his old self and of Senegal? (Move it or take it out.)
+
+## Tokyo
+6. Kaz should suspect the hero first: the hero comes out of the closet, and Kaz's grandfather is found dead.
+7. The race should be longer.
+8. When the hero hits cars or things, he says that Kaz won't be happy.
+9. The three other cars have crashes too, and the film scene shows them: on arriving in time, one also sees all the cars crash.
+10. The tower, men with helmets. The hero asks if they are the drivers. "Why?" "Because of the helmet?" "No." "Then why wear a helmet?" "Why not?" Then he steals a helmet and walks past one of them, who takes him for one of their team, until a team mate recognises the shoes. Then they fight.
+11. A greenish thing like a bottle floats on the Lumen on the roof of the tower. (Repair.)
+
+## Georgia
+12. The right ear of the headset, in the corn. (Repair; look at it first, the note is short.)
+13. The uncle looks as old as the lady in the printing room.
+14. The canoe is too slow, and the picture still blinks at the end. (Repair.)
+15. The river ends with a big fall. When the hero stands up, he is in New York.
+
+## New York
+16. He can buy clothes there (optional) with some gold that the lady gave him before he had to flee.
+
+## The ship
+17. The Pocket Hoshi is hidden behind the blue cup on the desk. (Repair.)
+
+## All fights, later
+18. People who fall or lose always jump back and land on their back. They could fall on the side or to the front, depending on the blow and where they stand. ("To be fixed later.")
