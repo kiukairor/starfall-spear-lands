@@ -18,7 +18,7 @@ const CX0 = -4.4, CX1 = 4.4, ZC = 5.95;
 // the hard lamp, and where it looks
 const LAMP = V(-.55, 2.32, 3.85), AIM = V(.15, .55, -.4);
 // numbers to tune, in one place
-export const C2 = { lamp: 20, lampC: [1, .80, .54], angle: .90, moon: 1.1, moonC: [.50, .66, 1], win: 3.6, desk: 1.8, spill: 1.5, key: .42, fill: .30, dust: .3, motes: 1.0 };
+export const C2 = { lamp: 20, lampC: [1, .80, .54], angle: .90, moon: 1.1, moonC: [.50, .66, 1], win: 3.6, desk: 1.8, spill: 1.5, key: .60, fill: .30, dust: .3, motes: 1.0 };
 
 const NOISE = `
 float ch1(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -274,7 +274,7 @@ function make2(W, K, scene, renderer, Q) {
   { const old = W.ground; if (old) { old.parent?.remove(old); const i = W.hide.indexOf(old); if (i >= 0) W.hide.splice(i, 1); old.geometry.dispose(); old.material.dispose(); } const f = floor(S, W, CX0, CX1, Z0 - .02, ZC + .02, FLOOR, { max: 4, mix: .78 }); f.userData.soft = 1; G.add(f); }
   scene.add(G); W.hide.push(blk);
   scene.traverse(o => { const g = o.geometry?.parameters, m = o.material; if (!o.isMesh || !g || g.width !== 1.5 || g.height !== .9 || !m?.map?.image?.getContext) return; const a = m.map.image, c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const x = c.getContext('2d'); for (let i = 0; i < 4; i++) x.drawImage(a, 0, 0);
-    const t = m.map.clone(); t.image = c; t.needsUpdate = true; o.material = m.clone(); o.material.map = t; o.material.color.setScalar(2.2); o.material.emissive.setScalar(.08); o.material.emissiveMap = t; o.userData.look2 = 1; });
+    const t = m.map.clone(); t.image = c; t.needsUpdate = true; o.material = m.clone(); o.material.map = t; o.material.color.setScalar(1.9); o.material.emissive.setScalar(.06); o.material.emissiveMap = t; o.userData.look2 = 1; });
 
   // ==== light
   // the moon: low, so that its patch with the bars of the window lies on the right wall, on the marks that other people scratched there
@@ -291,8 +291,9 @@ function make2(W, K, scene, renderer, Q) {
   { const h = new T.HemisphereLight(new T.Color(.50, .60, .85), new T.Color(.26, .21, .16), C2.fill); G.add(h); M.fill = h; }
   if (W.top) W.top.intensity = 0;
   if (W.lampL) { W.lampL.castShadow = false; W.lampL.intensity = C2.desk; W.lampL.distance = 3.4; W.lampL.position.set(-1.09, 1.02, z - .03); }
-  // the story's own lamp for close pictures stays, but weaker: the bars must stay on the face
-  W.up.push(() => { if (W.key && !W.fight) W.key.intensity *= C2.key; });
+  // the story's own lamp for close pictures stays, but it moves: it stood in front of the face, beside the camera, and made it flat. Now it comes from the side of the corridor lamp and has its colour, so a face has a lit cheek and a dark one
+  if (W.key) W.key.color.setRGB(1, .80, .56);
+  { const a = V(), b = V(); W.up.push(() => { const o = W.shot, l = W.key; if (!l || W.fight || !o?.lit) return; a.copy(LAMP).sub(o.q).normalize(); b.copy(o.p).sub(o.q).normalize(); l.position.copy(o.q).addScaledVector(a, .80).addScaledVector(b, .50); l.position.y = Math.max(l.position.y, o.q.y + .22); l.intensity = o.lit * C2.key; }); }
 
   // ==== dust in the beam
   const U = { tSh: { value: null }, mSh: { value: new T.Matrix4() }, on: { value: 0 }, lp: { value: LAMP.clone() }, ld: { value: dir.clone() }, col: { value: new T.Vector3(...C2.lampC) }, t: { value: 0 }, k: { value: .5 * C2.dust }, tD: { value: null }, res: { value: new T.Vector2(1, 1) }, nf: { value: new T.Vector2(.1, 100) }, fwd: { value: V(0, 0, -1) }, dOn: { value: 0 }, cosO: { value: Math.cos(C2.angle) }, cosI: { value: Math.cos(C2.angle * .72) }, b0: { value: V(X0 - .1, .01, Z0) }, b1: { value: V(X1 + .1, H, LAMP.z + .3) } };
