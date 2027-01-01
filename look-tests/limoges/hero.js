@@ -29,9 +29,9 @@ export const Hero = {
   // a text for this hero: its second version when the hero is a girl, else the text itself. For what is spoken and for what is shown
   words: t => now().girl && typeof t === 'string' ? hers(t) : t,
   // the screen follows by itself: every text that appears on the page is looked up once (names, lines, answers, goals, tips, titles, notes in the case file)
-  // The race in Tokyo is a page of its own that plays the recordings of the boy: for a girl it is opened without recordings, so she reads it (never the boy's voice on her)
+  // The race in Tokyo is a page of its own: for a girl it is opened with her=1, and then it takes her lines out of voice-race-her.json (never the boy's voice on her)
   show() { if (shown || typeof MutationObserver === 'undefined') return; shown = 1;
-    const fix = n => { if (n.nodeType === 3) { const t = n.nodeValue, u = hers(t); if (u !== t) n.nodeValue = u; } else if (n.nodeType === 1) { if (n.id === 'race' && /&voice=/.test(n.src)) n.src = n.src.replace(/&voice=[^&]*/, ''); if (!/^(SCRIPT|STYLE|CANVAS|IFRAME)$/.test(n.tagName)) for (const c of n.childNodes) fix(c); } };
+    const fix = n => { if (n.nodeType === 3) { const t = n.nodeValue, u = hers(t); if (u !== t) n.nodeValue = u; } else if (n.nodeType === 1) { if (n.id === 'race' && /&voice=/.test(n.src) && !/&her=1/.test(n.src)) n.src += '&her=1'; if (!/^(SCRIPT|STYLE|CANVAS|IFRAME)$/.test(n.tagName)) for (const c of n.childNodes) fix(c); } };
     new MutationObserver(L => { if (!now().girl) return; for (const m of L) { if (m.type === 'characterData') fix(m.target); else for (const n of m.addedNodes) fix(n); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); },
   // whose recording a speaker uses: the girl and Tata have their own (voices.py), never the boy's or Tonton's
   voice: who => !now().girl ? who : who === 'You' ? 'You (girl)' : who === 'Tonton' ? 'Tata' : who === 'The man' ? 'The woman' : who,

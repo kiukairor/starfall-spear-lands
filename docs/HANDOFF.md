@@ -767,7 +767,8 @@ It was not a pose set too early and nothing left over from an earlier visit.
 - **What changes for a girl:** "my boy" is "my girl" (Papi), "boy" is "girl" (Elie, Tonton, Oda, Madame Sarr), "son" is "kid" (the officer); he, him, his about the hero become she and her (Ibou, Dacoury and Bonato, Momo, ARIA, Nna Ouardia, Bagel); and everything about the hero grown up: "Tonton" is "Tata" as the name of the speaker and in the lines ("Here they call me Tata. It means auntie."), "the man next to me" is "the woman", "the old man" is "the old lady", "a white beard" is "white hair", "a dead man with your face" is "a dead woman", the man who brought the spoon, who sat on Elie's chair and who told Papi about the summer is a woman. "Limougeaud" is "Limougeaude". The chapter "He Laughs First" is "She Laughs First".
 - **What does not change:** every line about somebody else (Mr. Arata, Kaz, Papi, Voss, Modou, the goat), and all lines that say "kid" or "this one".
 - **Elie and Lina** speak Creole: the lines for a girl have their own entries in `KREOL` in `voices.py` ("ti fi", "in fam"; "li" is he and she). To be checked by somebody from the island, like the others.
-- **The race in Tokyo** is a page of its own and plays the boy's recordings. For a girl it is opened without recordings: she reads the lines of that race (ARIA and Kaz are silent there, too). With one changed line in `tokyo/main.js` it could take her pack; that folder was not to be touched.
+- **The race in Tokyo, one line (the author allowed this one line on 1 January 2027: "Yes change the one line"; `look-tests/tokyo/` stays closed otherwise).** The line of `tokyo/main.js` that loads the recordings now also reads `her=1` from its address: then it loads `voice-race-her.json` beside `voice-race.json` and looks her lines up as `You (girl)`. The story adds `&her=1` for a girl (`Hero.show()` in `hero.js`); without it the race loads and plays exactly what it did before. Her 5 lines of the race are recorded (69 KB); ARIA and Kaz are the old recordings.
+- **Open:** the driver's body in the race is still the boy, whoever is chosen.
 - **A new line about the hero** that needs "boy", "he" or "man" gets a row in `hero-words.js`. A line that works without them needs nothing.
 
 **The voices (step 3)**
@@ -794,7 +795,7 @@ It was not a pose set too early and nothing left over from an earlier visit.
 
 **Open**
 
-- **The driver in the Tokyo race** is still the boy, and in that race a girl hears nobody.
+- **The driver in the Tokyo race** is still the boy (his body; the voices follow since the one line above).
 - **The new voices were never heard by a person.** A recogniser understands them; it cannot say whether the girl sounds like a girl of 11, or whether Tata sounds like the same person grown old.
 - **Her face from close** is smoother than his: her pictures are a child's face with less grain. It got more relief and a little less shine; it is still the weaker face of the two.
 - **The lighter boys in full sun** (beach): even now. One still sees some grain on the cheeks; Tonton in the lightest tone the same, less.
