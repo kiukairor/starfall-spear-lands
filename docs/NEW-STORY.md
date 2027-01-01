@@ -129,7 +129,7 @@ The road begins with porcelain and comes back to it.
 > **You:** ... What did you just tell me?
 > **ARIA:** Wonderful. It's working. Door. White. Go.
 
-The last three lines are the old ones. **A seam for the author:** in China the hero still says "It's ... empty. There's nobody in there!" and asks who Voss is, as if he had not seen the pieces in the museum. Either he has forgotten (ARIA: "Wonderful. It's working."), or two lines in China should change.
+The last three lines are the old ones. **The seam in China is closed** *(proposal, built, the author has not seen it)*: in front of the empty armour of the captain the hero now says "It's ... empty! Like the one in the museum!" and "Voss? That was written on it! And on the little sign!" ARIA's two answers are the old ones. With the museum scene switched off, the old lines come back by themselves.
 
 **Scene 4. The quiz.** A locked door with five questions. A wrong answer gives a hint. You cannot lose.
 
