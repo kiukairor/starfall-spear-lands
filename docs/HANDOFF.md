@@ -1140,3 +1140,39 @@ The lengths are measured (until 5% of the peak). The first thuds were too deep f
 - The old clouds (`W.puffs`) and the old hills are only hidden, not removed.
 - **At the title** (before "Start") the hero stands on top of the ship. The old look does the same; it was not changed.
 - The dust ring is a pale band on the ground with small puffs over it. It is thin on purpose: big puffs near the camera looked like cotton pads.
+
+## Wave 1 of the new look: La Réunion (1 January 2027)
+
+**A proposal, built, the author has not seen it.** The place `reunion` has a second set behind the old/new switch (key L, `?look=old|new`). With the old look the place is as it was: the same draw calls and triangles as on `wouahhh`, the same picture (only waves and leaves differ, they move). Story, words, ways, fights and the old collision are not changed: the near ground is the same mesh with a new surface, so `W.height`, `W.treads` and the wall map are the old ones.
+
+**What stands behind the switch**
+
+- **`reunion.js`** has 11 new lines: one import, `mark2('land')` ... `mark2('plants')` between its sections (they only note which scene objects each section made), and one call `L2.build(...)` before the robot. Nothing else.
+- **`reunion2.js`, the new set.** `wide()` is the shape of the far land: the old mountain with its rivers of fire, and two high shelves left and right of the lava field with walls in two steps, gullies cut into their edges, and capes that close the bay. `hillMat()` is its surface: a photographed dark rock laid on from the side in two sizes, forest only on ledges and gentle ground, six thin waterfalls (`FALLS`: x, z, which way the wall faces), black young lava between the walls. `sandMat()` is the near ground: the old road, yard, path and lava bed word for word, and a new beach: dry dull sand with wind ripples and green grains, a damp band, a wet film at the water that mirrors the sky, a line of sea wrack, two lines of footprints; behind the road patches of colour in the grass and lava rubble. `build()` takes the old mountain, the old sea, the old palms and the old smoke out of the scene, and puts the new things in.
+- **`island2.js`, plants and steam for any island place** (`island-kit.js` is not changed, Mafate looks as before): `palms2` (four trunks with ringed bark from a photograph, 25 feather leaves in four ages, dry ones that hang, nuts; the shadow of a crown is cast by plain strips, because the fine leaflets made a striped net on the road and the stones), `ferns2`, `blocks2` (blocks of old lava), `crowns2` (a skyline of forest), `steam2` (a cloud that boils up, rolls and drifts: one draw call), `leaf2` (a leaf that lets the sun through and moves). Usage in its first lines.
+- **`water2.js`, the shared water** (lead 9). Long swell and short waves, colour by depth (clear over the shallow bed with light patterns on it, deep blue outside), a lace of foam at the land and thin broken lines that roll in, the path of the sun with single sparks, the mirror picture of the place. How another place uses it stands in its first lines: `water2(scene, W, { level, bed: (x, z) => height of the ground, box, at, size, sun, gu: K.S.gu })`. `calm: 1` gives a lake without rolling foam. It returns `{ mesh, U, swash, level, drop() }`; `SWASH` is the same rolling line as GLSL, for a beach that gets wet and dry with it.
+- **A reflector for faces:** the sun stands behind the hero for most of this place, and he wears a hat. A light probe in `build()` gives soft light from the side away from the sun and from a little below. It has no shine of its own. Without it a dark face in the shade was nearly black in the new look.
+- **Rows of the layer:** `PILOT.push('reunion')`, `SKIES.reunion`, `LOOKS.reunion`, `PLACES.reunion` (`clutter.js`: a bucket and a basket at the fire place, two crates at the gate), `PLACE.reunion` (`patina.js`).
+- **Sources** (all Poly Haven, CC0, in `CREDITS.md`): the sky "Kloofendal 48d Partly Cloudy (Pure Sky)", the rock "Dark Rock 02", the bark "Palm Tree Bark". 0.9 MB new data. Leaves, ferns, foam and steam are drawn by code.
+
+**Room was made first:** the rocks at the banks of the lava keep their shape with an eighth of the triangles (`thin()`), far palms throw no shadow and are not in the mirror picture, grass, pebbles, ferns and blocks are not drawn a second time for the mirror.
+
+**Numbers** (960 x 540, software drawing, four fixed cameras: beach, hills, lava, house). Medium: old 266 / 185 / 205 / 166 draw calls and 2.17 to 2.24 M triangles; new 238 / 167 / 234 / 179 and 1.14 to 1.20 M. High (beach, lava): old 370 / 308 and 3.0 M; new 465 / 348 and 1.92 / 1.55 M. Most draw calls against the old look: 1.26 times (limit 1.5).
+
+**Traps found**
+- **The mirror plane of a `site` place is y = 0 and has no cutting plane.** Anything that lies under it and is drawn in the mirror picture shows as a dark blot on the water (here: the old rocks on the sea bed, once the new water really mirrored). `build()` puts every old copy-mesh with a piece under y = 0 into `W.hide`.
+- **`W.hide` shows its things again after every mirror picture.** To take an old piece away, remove it from the scene and from `W.hide` (`out()` in `build()`); `visible = false` does not last.
+- A low lamp as a fill light made the black lava glitter. A light probe lights without shine.
+- `TOG=1` of `tools/quick/look2-view.js` (the people look off for one picture) sets `scene.userData.look2` to a number; the light layer now keeps an object there, so after the first picture the new look switches itself off with a message. The tool needs a repair; it is not a fault of a place.
+
+**Tested** (rented machine, software drawing, new look): `film.js reunion` plays the chapter from the landing to "Go to Mafate" (40 pictures looked at, no page error); `keys.js` with real keys, three runs (testing off and on, three lanes): into the sea anywhere, the fight, rock after rock across the lava, "ACROSS" each time; `voss.js reunion talk|sea|fight|stone|nut|bump`: all six through; the plain address without `?test` in a phone-sized window upright and lying and in a laptop-sized window; the old look next to `wouahhh` at four cameras; the levels High and Very low drawn once; faces of the hero, Elie and Lina from close.
+
+**Open**
+- Never seen on a real graphics card, a real phone or by hand. Only Medium was looked at closely.
+- The safe stones: grey against the glowing lava as before, and the striped shadow is gone. The first two stones at the road still lie in the shade of a palm at this hour, as in the old look.
+- The forest on top of the walls is a row of round crowns; from close it reads as bushes. The walls have no plants hanging on them.
+- The mountain itself is still a smooth cone with the old rivers of fire; only its lower slopes got the new rock.
+- The foam lines are thin and broken but still run parallel to the shore, and they do not throw spray at the rocks in the water.
+- The wet film mirrors the sky; people and palms are in it only where the mirror picture has them (far palms are left out to save triangles).
+- The banana plants and the low bushes with flowers are the old ones (the bananas only a deeper green).
+- Elie's face under his big hat is dark on the side away from the light.

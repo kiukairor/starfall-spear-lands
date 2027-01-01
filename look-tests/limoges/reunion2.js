@@ -57,7 +57,7 @@ function sandMat(W, gu, GT, sea, { F0, F1 }) { const m = new T.MeshStandardMater
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float uT,uWl,useRef; uniform sampler2D tRef; uniform mat4 tm; ${N2} ${RIVERS} ${SWASH} float fR; float fFilm; vec3 emG; ${GROUND.head}`).replace('#include <map_fragment>', `vec2 w=vW.xz; float a=f2(w*.6),b=f2(w*3.),c=n2(w*30.)*.35+n2(w*73.)*.35+n2(w*171.)*.3;
       float isS=smoothstep(5.4,8.2,w.y+a*2.); float qH=vW.y-uWl, qNow=qH-w2sw(w.x,uT);
       float qFilm=smoothstep(.30+.08*a,.05,qH)*isS, qDamp=smoothstep(.72+.35*a,.22,qH)*isS, qJust=smoothstep(.10,0.,qNow)*isS;
-      vec3 sand=mix(vec3(.034,.033,.038),vec3(.105,.098,.098),c)*(.70+.65*b); float peb=smoothstep(.70,.80,n2(w*15.))*smoothstep(.45,.65,f2(w*.9+4.)); sand=mix(sand,vec3(.135,.128,.125)*(.6+.6*c),peb*.6);
+      vec3 sand=mix(vec3(.024,.025,.031),vec3(.070,.070,.079),c)*(.70+.65*b); float peb=smoothstep(.70,.80,n2(w*15.))*smoothstep(.45,.65,f2(w*.9+4.)); sand=mix(sand,vec3(.100,.099,.104)*(.6+.6*c),peb*.6);
       float qOl=smoothstep(.88,.96,n2(w*230.))*smoothstep(.35,.60,n2(w*9.+3.)); sand=mix(sand,vec3(.20,.22,.07),qOl*.55);
       float qRp=sin((w.y+w.x*.22+f2(w*.3)*4.)*8.5)*(1.-qDamp)*smoothstep(.30,.60,f2(w*.25+2.)); sand*=1.+.14*qRp;
       float qWr=smoothstep(.13,0.,abs(qH-.76-.16*a))*smoothstep(.45,.70,n2(w*vec2(7.,24.)))*isS; sand=mix(sand,vec3(.105,.080,.050)*(.6+.8*c),qWr*.85);
@@ -85,7 +85,7 @@ export async function build(K, scene, W, Q, o, M) {
   const hf = wide(o), hm = hillMat(W); { const old = M.mountain.find(e => e.isMesh && e.geometry?.type === 'PlaneGeometry'); if (old) out(old);
     const zs = steps(-50, 64, () => 2.2); for (const g of [grid(steps(-250, 270, x => 1.25 + 7.3 * smooth(70, 190, Math.abs(x - 28))), steps(-290, -46, z => 1.15 + 7.2 * smooth(-95, -230, z)), hf), grid(steps(-250, -88, x => 2.2 + 5 * smooth(-110, -220, x)), zs, hf), grid(steps(128, 270, x => 2.2 + 5 * smooth(150, 250, x)), zs, hf)]) { const e = new T.Mesh(g, hm); e.receiveShadow = true; e.userData.look2 = 1; scene.add(e); W.soft.push(e); } }
   // ---- forest on the two shelves: crowns along their rims and on the ledges make the skyline. Far from every way
-  { const L = []; for (let i = 0; i < 26000 && L.length < 1000; i++) { const x = -175 + R() * 400, z = -220 + R() * 280, a = hf(x, z); if (a[1] < .985 || a[0] < 14) continue; const edge = Math.min(hf(x + 7, z)[1], hf(x, z + 7)[1], hf(x - 7, z)[1], hf(x, z - 7)[1]) < .8; if (!edge && R() < .62) continue; L.push([x, a[0], z, 1.2 + R() * R() * 2.6]); } crowns2(scene, W, L); tell.crowns = L.length; }
+  { const L = []; for (let i = 0; i < 26000 && L.length < 800; i++) { const x = -175 + R() * 400, z = -220 + R() * 280, a = hf(x, z); if (a[1] < .985 || a[0] < 14) continue; const edge = Math.min(hf(x + 7, z)[1], hf(x, z + 7)[1], hf(x - 7, z)[1], hf(x, z - 7)[1]) < .8; if (!edge && R() < .62) continue; L.push([x, a[0], z, 1.2 + R() * R() * 2.6]); } crowns2(scene, W, L); tell.crowns = L.length; }
   // ---- the sea
   for (const e of M.sea) out(e);
   const sea = W.sea2 = water2(scene, W, { gu, level: LEVEL, bed: (x, z) => hf(x, z)[0] - Math.max(0, z - (shore(x) + 3)) * .12, box: [-270, 290, -2, 78], res: 384, dmax: 7, at: [8, 14.6], size: [760, 300], span: [0, 300], to: [0, -1], sun: SUN, sunC: [1, .90, .72], deep: [.006, .060, .210], shallow: [.030, .400, .370], bedC: [.050, .060, .058], skyH: [.62, .78, .95], skyZ: [.10, .30, .72], clear: 2.2, k: 1 });
@@ -93,7 +93,7 @@ export async function build(K, scene, W, Q, o, M) {
   { const e = M.land.find(q => q.isMesh); if (e) { const GT = await GROUND.load(); e.material = sandMat(W, gu, GT, sea, o); } }
   // ---- room. The rocks at the banks of the lava: the same rocks with an eighth of the triangles. Grass, pebbles, low bushes and the rocks in the lava are not drawn a second time for the mirror picture
   for (const e of M.lava) if (e.isInstancedMesh) { const g = thin(e.geometry, [[0, 68, 16, 4, 2, true]], 69 * 17); if (g) e.geometry = g; W.hide.push(e); } else if (e.isMesh && e.castShadow) W.hide.push(e);
-  for (const e of M.grass) if (e.isMesh) W.hide.push(e);
+  for (const e of M.grass) if (e.isMesh) { W.hide.push(e); if (e.isInstancedMesh && e.count > 3000) e.count = 3000; }
   // ---- the palms: the old ones go, new ones stand on the same spots (so the circles that stop the walker still fit). Far ones throw no shadow and are not in the mirror picture
   { const m4 = new T.Matrix4(), p = V(), q4 = new T.Quaternion(), sc = V(), eu = new T.Euler(), P = [];
     for (const e of M.plants) { if (!e.isInstancedMesh) continue; e.geometry.computeBoundingBox(); const bb = e.geometry.boundingBox; if (bb.max.y < 5.5) { if (bb.max.y < 2.2) W.hide.push(e); else if (e.material?.vertexColors && e.material.alphaTest) { const m0 = e.material, m1 = m0.clone(); m1.onBeforeCompile = m0.onBeforeCompile; m1.customProgramCacheKey = m0.customProgramCacheKey; m1.color.setRGB(.34, .50, .27); e.material = m1; } continue; }
@@ -101,10 +101,10 @@ export async function build(K, scene, W, Q, o, M) {
     P.sort((a, b) => a[0] - b[0] || a[2] - b[2]); palms2(scene, W, P, { far: q => !(q[0] > -34 && q[0] < 60 && q[2] > -26) }); tell.palms = P.length; }
   // ---- what grows behind the road and on the slope: ferns in groups, tall grass, black blocks of old lava (all blocks out of reach: behind z -13)
   { const F = []; for (let i = 0; i < 5000 && F.length < 230; i++) { const x = -34 + R() * 94, z = -47 + R() * 43; if (road(x, z) || lava(x) || yard(x, z) || camp(x, z) || noise(x * .13 + 4, z * .13) < .47) continue; F.push([x, H(x, z), z, .8 + R() * .9, R() * 6.28]); }
-    for (let i = 0; i < 400 && F.length < 262; i++) { const x = -26 + R() * 76, z = 5.6 + R() * 2.2; if (lava(x, 4) || camp(x, z) || Math.abs(x + 4) < 5) continue; F.push([x, H(x, z), z, .6 + R() * .5, R() * 6.28]); } ferns2(scene, W, F); tell.ferns = F.length;
+    for (let i = 0; i < 400 && F.length < 262; i++) { const x = -26 + R() * 76, z = 5.6 + R() * 2.2; if (lava(x, 4) || camp(x, z) || Math.abs(x + 4) < 5) continue; F.push([x, H(x, z), z, .6 + R() * .5, R() * 6.28]); } ferns2(scene, W, F, { cast: 0 }); tell.ferns = F.length;
     const B = []; for (let i = 0; i < 3000 && B.length < 80; i++) { const s = .3 + R() * R() * 1.5, x = -45 + R() * 125, z = -48 + R() * (35 - s * 1.4); if (lava(x, 1) || (x > 33 && x < 53 && z > -17) || noise(x * .09, z * .09 + 7) < .42) continue; B.push([x, H(x, z), z, s]); }
     for (let i = 0; i < 46; i++) { const s = .4 + R() * .9, sd = i % 2 ? 1 : -1, z = -46 + R() * (33 - s * 1.4), x = (sd < 0 ? F0 - .6 : F1 + .6) + sd * R() * 2.4; B.push([x, H(x, z), z, s]); } blocks2(scene, W, B); tell.blocks = B.length;
-    const tg = since(() => tufts(scene, W, { n: Math.round(Q.grass * 1.7), seed: 88, H, size: [.42, 1.0], tint: [.125, .175, .045], wind: .30, at: r => { const x = -34 + r() * 94, z = -40 + r() * 35.2; return road(x, z) || lava(x) || yard(x, z) || camp(x, z) || noise(x * .10 + 9, z * .10) < .50 ? null : [x, z, 1]; } })); for (const e of tg) { e.userData.look2 = 1; W.hide.push(e); } }
+    const tg = since(() => tufts(scene, W, { n: Math.min(900, Math.round(Q.grass * 1.7)), seed: 88, H, size: [.42, 1.0], tint: [.125, .175, .045], wind: .30, at: r => { const x = -34 + r() * 94, z = -40 + r() * 35.2; return road(x, z) || lava(x) || yard(x, z) || camp(x, z) || noise(x * .10 + 9, z * .10) < .50 ? null : [x, z, 1]; } })); for (const e of tg) { e.userData.look2 = 1; W.hide.push(e); } }
   // ---- steam where the lava meets the sea, and the cloud of the mountain: the old soft columns go
   { const sp = M.mountain.filter(e => e.isSprite); for (const e of sp) out(e);
     steam2(scene, W, V(21, -.2, 20.6), { n: 120, wide: 2.6, high: 19, wind: [.75, 0, -.40], sun: SUN, op: .34 }); steam2(scene, W, V(25.2, -.2, 19.6), { n: 50, wide: 1.6, high: 10, wind: [.75, 0, -.40], sun: SUN, op: .30, seed: 9 });
