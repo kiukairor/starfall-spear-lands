@@ -179,7 +179,8 @@ const MORE = {
   newyork(K) { const R = K.R, KY = .14;
     K.thing('barrier', 9.6, -2.15, .05, { y: KY, s: .8 }).thing('barrier', 9.6, -4.05, -.08, { y: KY, s: .8 }).thing('barrier', 8.78, -3.1, 1.57, { y: KY, s: .8 });
     K.thing('cone', 8.6, -1.9, .4, { y: KY }).thing('cone', 8.55, -4.3, 2, { y: KY });
-    for (const [x, z, s, y] of [[7.0, 5.7, 1, 0], [7.4, 5.05, .9, 0], [6.95, 4.5, 1.1, 0], [7.15, 5.2, .8, .42], [7.5, 5.9, .75, 0]]) K.thing('bag', x, z, R() * 6, { y: KY + y, s });
+    // the heap of bin bags is out: they read as grey balls. Draw real folds and a knot before they come back. (The five numbers keep everything after them at its spot)
+    for (let i = 0; i < 5; i++) R();
     K.thing('can', 7.45, 6.55, .4, { y: KY + .25, rz: 1.5708 }).thing('lid', 8.05, 7.0, 0, { y: KY, rx: .12 });
     K.scatter(9, R => K.flat('paper', 7.5 + R() * 1.1, 6.2 + R() * 1.2, .16 + R() * .10, { y: KY + .01, ry: R() * 6, c: [.80, .79, .74] }));
     for (let i = 0; i < 6; i++) K.flat('paper', 9.46 - R() * .08, .7 + i * .5 + R() * .2, .30 + R() * .08, { y: KY + .13, ry: (R() - .5) * .5, rz: 1.15 + R() * .2, c: [.82, .81, .76] });
