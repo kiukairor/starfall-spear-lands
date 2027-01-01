@@ -138,26 +138,30 @@ export function groups2(scene, W) {
   const C = W.crowd, F = C.P.filter(o => !o.home && !o.viol && o !== W.tom), b = new Build(); let n = 0;
   const put = (x, z, yaw, o = {}) => { const p = F[n++]; if (!p) return null; Object.assign(p, { x, z, yaw, ...o }); if (o.wL !== undefined) p.aL = o.wL; if (o.wR !== undefined) p.aR = o.wR; if (p.sol) { p.sol[0] = x; p.sol[1] = z; } return p; };
   const to = (x, z, tx, tz) => Math.atan2(tx - x, tz - z), ALU = [.60, .62, .65], WOOD = [.30, .20, .12], WHITE = [.80, .81, .80];
+  // repairs: in the morning the groups walked off and left a ladder standing alone, and walking robots went straight through the table.
+  // stay: the two who hold the ladder, the first at the table and the first at the door keep their place (the morning sends everybody for a walk: they are called back at once).
+  // things: what stands on the ground here, as circles [x, z, radius]. A walking robot that comes into one is pushed out and slides around it
+  const stay = [], things = [], keep = p => { if (p) { stay.push([p, p.x, p.z, p.yaw, p.wL, p.wR]); things.push([p.x, p.z, .26]); } return p; };
   // the ladder: two hold it, one looks up to where it ends
   { const x = -14.4, z = 9.6, H = 2.9; b.color(...ALU); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.tube([V(x + sx * .26, 0, z + sz * .62), V(x + sx * .22, H, z + sz * .05)], .022, 6);
     for (let y = .3; y < H - .1; y += .29) { const q = mix(.62, .05, y / H), w = mix(.26, .22, y / H); b.tube([V(x - w, y, z + q), V(x + w, y, z + q)], .016, 5); } b.box(.52, .05, .16, x, H, z, 1); b.color(.75, .18, .10).box(.50, .012, .20, x, H + .03, z, 1);
-    put(x, z + 1.12, Math.PI, { wL: 1.05, wR: 1.05, watch: 0 }); put(x, z - 1.12, 0, { wL: 1.05, wR: 1.05, watch: 0 }); put(x + .85, z - 1.5, to(x + .85, z - 1.5, x, z), { nod: -.42, watch: 0 }); }
+    keep(put(x, z + 1.12, Math.PI, { wL: 1.05, wR: 1.05, watch: 0 })); keep(put(x, z - 1.12, 0, { wL: 1.05, wR: 1.05, watch: 0 })); things.push([x, z, .60]); put(x + .85, z - 1.5, to(x + .85, z - 1.5, x, z), { nod: -.42, watch: 0 }); }
   // the table for one, with a view over the water: laid, a chair pulled out, and four who wait to serve. It stands at the water beside the bridge, where everybody passes: the only group one can walk up to.
   // So the table, the chair and the four are solid (circles in W.solid; those of the four go with them when they walk off in the morning). North of the table the way along the rows stays free
   const wait = []; { const x = -4.7, z = 2.28; b.at(x, 0, z).color(...WHITE).turn([[.001, .765], [.50, .765], [.525, .75], [.55, .46], [.58, .40]], 28, 1, 1).color(...DARK).turn([[.26, 0], [.05, .04], [.04, .74]], 12, 1, 1);
     b.color(.86, .87, .86).turn([[.001, .772], [.13, .772], [.15, .782]], 20, 1, 1).at(x + .2, 0, z - .12).turn([[.03, .772], [.038, .80], [.042, .85], [.001, .852]], 12, 1, 1).at(x - .03, .0, z + .24).color(...COBALT).turn([[.022, .77], [.03, .775], [.012, .80], [.010, .96], [.001, .97]], 10, 1, 1);
     b.at(x + .98, 0, z + .05, -Math.PI / 2 - .3).color(...WOOD).box(.42, .035, .42, 0, .45, 0, 1).box(.42, .46, .035, 0, .72, -.20, 1); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(.035, .45, .035, sx * .19, .225, sz * .19, 1); b.at();
-    W.solid.push([x, z, .56], [x + .98, z + .05, .28]);
-    for (let i = 0; i < 4; i++) { const p = put(x - 1.15 - i * .86, z + .04, Math.PI / 2, { wR: .85 }); if (p) { const c = [p.x, p.z, .30]; W.solid.push(c); wait.push([p, c]); } } }
+    W.solid.push([x, z, .56], [x + .98, z + .05, .28]); things.push([x, z, .56], [x + .98, z + .05, .28]);
+    for (let i = 0; i < 4; i++) { const p = put(x - 1.15 - i * .86, z + .04, Math.PI / 2, { wR: .85 }); if (p) { const c = [p.x, p.z, .30]; W.solid.push(c); wait.push([p, c]); if (!i) keep(p); } } }
   // the door: it stands alone and leads nowhere. Three queue in front of it
   { const x = -14.1, z = 17.0; b.color(...WHITE); for (const s of [-1, 1]) b.box(.09, 2.16, .13, x + s * .52, 1.08, z, 1); b.box(1.13, .09, .13, x, 2.20, z, 1); b.color(.16, .13, .10).box(.85, .02, .5, x, .01, z + .45, 1);
     b.at(x - .47, 0, z, .42).color(.045, .10, .36).box(.93, 2.08, .045, .465, 1.06, 0, 1).color(.02, .05, .20).box(.62, .62, .052, .465, 1.55, 0, 1).box(.62, .80, .052, .465, .68, 0, 1).color(.78, .58, .18).box(.03, .03, .13, .84, 1.05, 0, 1); b.at();
-    for (let i = 0; i < 3; i++) put(x + .08, z + 1.15 + i * 1.05, Math.PI, i ? {} : { wR: .95 }); }
+    for (let i = 0; i < 3; i++) { const p = put(x + .08, z + 1.15 + i * 1.05, Math.PI, i ? {} : { wR: .95 }); if (!i) keep(p); } things.push([x, z, .58]); }
   // three umbrellas over a stool, in case somebody sits there, in case it rains
-  const um = []; { const x = 14.5, z = 10.4; b.at(x, 0, z).color(...WOOD).turn([[.001, .44], [.17, .44], [.18, .42], [.16, .40], [.001, .40]], 18, 1, 1); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .5; b.tube([V(Math.sin(a) * .10, .40, Math.cos(a) * .10), V(Math.sin(a) * .20, 0, Math.cos(a) * .20)], .016, 6); } b.at();
+  const um = []; { const x = 14.5, z = 10.4; b.at(x, 0, z).color(...WOOD).turn([[.001, .44], [.17, .44], [.18, .42], [.16, .40], [.001, .40]], 18, 1, 1); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .5; b.tube([V(Math.sin(a) * .10, .40, Math.cos(a) * .10), V(Math.sin(a) * .20, 0, Math.cos(a) * .20)], .016, 6); } b.at(); things.push([x, z, .22]);
     for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 1.0, px = x + Math.sin(a) * .90, pz = z + Math.cos(a) * .90, p = put(px, pz, to(px, pz, x, z), { wR: 1.0, watch: 0 }); if (p) um.push(p); } }
   // the stand for winners, and five who are ready to clap
-  { const x = -5.5, z = 27.0; b.color(...WHITE); [[0, .62], [-.78, .42], [.78, .26]].forEach(([dx, h], i) => { b.box(.76, h, .70, x + dx, h / 2, z, 1); b.color(...COBALT).box(.77, .035, .71, x + dx, h - .07, z, 1).color(...WHITE); void i; });
+  { const x = -5.5, z = 27.0; b.color(...WHITE); [[0, .62], [-.78, .42], [.78, .26]].forEach(([dx, h], i) => { b.box(.76, h, .70, x + dx, h / 2, z, 1); b.color(...COBALT).box(.77, .035, .71, x + dx, h - .07, z, 1).color(...WHITE); void i; things.push([x + dx, z, .52]); });
     for (let i = 0; i < 5; i++) { const t = (i - 2) * .40, px = x + Math.sin(t) * 2.5, pz = z + Math.cos(t) * 2.5; put(px, pz, to(px, pz, x, z - 3), { wL: 1.05, wR: 1.05 }); } }
   // three who polish the floor, every night
   const po = []; for (let i = 0; i < 3; i++) { const p = put(3.3 + i * 1.15, 25.0 + i * 1.05, -Math.PI / 2, { wR: .55, watch: 0 }); if (p) po.push(p); }
@@ -168,7 +172,10 @@ export function groups2(scene, W) {
   const hm = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: T.DoubleSide }), mu = new T.InstancedMesh(u.geo(), hm, Math.max(1, um.length)), mp = new T.InstancedMesh(q.geo(), hm, Math.max(1, po.length)), M = new T.Matrix4(), col = new T.Color();
   [[.05, .12, .42], [.78, .78, .76], [.50, .09, .07]].forEach((c, i) => { if (i < um.length) mu.setColorAt(i, col.setRGB(...c)); }); for (let i = 0; i < po.length; i++) mp.setColorAt(i, col.setRGB(1, 1, 1));
   for (const m of [mu, mp]) { m.castShadow = m === mu; m.frustumCulled = false; scene.add(m); W.soft.push(m); }
-  W.up.push(() => {
+  W.up.push((t, dt = 1 / 60) => {
+    for (const [p, x, z, yaw, wL, wR] of stay) if (p.to?.then) { p.to = null; p.v = 0; Object.assign(p, { x, z, yaw, wL, wR }); }
+    for (const o of C.P) { const g = o.to; if (!g) continue; for (const c of things) { const r = c[2] + .30; if (Math.abs(o.x - c[0]) > r || Math.abs(o.z - c[1]) > r) continue; const gx = g.x - c[0], gz = g.z - c[1], gd = Math.hypot(gx, gz); if (gd < r + .15) { g.x = c[0] + (gd > .01 ? gx / gd : 1) * (r + .2); g.z = c[1] + (gd > .01 ? gz / gd : 0) * (r + .2); }
+        const dx = o.x - c[0], dz = o.z - c[1], d = Math.hypot(dx, dz); if (d >= r || d < 1e-3) continue; const s = -dz * (g.x - o.x) + dx * (g.z - o.z) >= 0 ? 1 : -1, k = (r - d) / d, sl = Math.min(.04, dt * 1.4); o.x += dx * k - dz / d * s * sl; o.z += dz * k + dx / d * s * sl; } }
     for (const [p, c] of wait) { c[0] = p.x; c[1] = p.z; }
     um.forEach((o, i) => { const a = o.aR, s = Math.sin(o.yaw), c = Math.cos(o.yaw), f = Math.sin(a) * .60 + .20, h = 1.16 - Math.cos(a) * .60, k = o.on ? 1 : 1e-4; M.makeRotationY(o.yaw).scale(V(k, k, k)).setPosition(o.x - c * .22 + s * f, o.y + h * o.k + .05, o.z + s * .22 + c * f); mu.setMatrixAt(i, M); });
     po.forEach((o, i) => { const k = o.on ? 1 : 1e-4; M.makeRotationY(o.yaw).scale(V(k, k, k)).setPosition(o.x, o.y, o.z); mp.setMatrixAt(i, M); });
