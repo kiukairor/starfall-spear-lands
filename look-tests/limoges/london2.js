@@ -21,7 +21,7 @@ export const C2 = {
   lamp: 2.4, lampC: [1, .70, .42], fill: 0,            // the lamp over the table: the cone with a shadow. The old point lamp beside it is off (it mirrored itself in the window as a star)
   back: .8, backC: [1, .95, .86],                   // what the room gives back to the wall with the window and to whoever stands at it: a soft light without a shadow, from the floor of the room upwards
   hemi: 2.3, out: 2.0, env: .75,                     // the soft light from all sides as it is in the rooms (people get it as it is; walls and things take the share that the stored light gives them); how much stronger it is out of doors; the light the place takes from itself
-  vol: 1.0, nook: .3,                                // how strongly the stored light of the room shapes it; how dark the corners go
+  vol: 1.5, nook: .3,                                // how strongly the stored light of the room shapes it; how dark the corners go
   room: 5, desk: 4, deskC: [1, .70, .40],            // upstairs: the window, the desk lamp
   key: 2.5,                                          // the small lamp of the story for close pictures
   rain: 1, mist: .45 };
