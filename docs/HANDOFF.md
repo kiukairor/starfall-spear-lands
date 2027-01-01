@@ -574,6 +574,8 @@ Seven places got Voss's people on one day, and nobody had played them by hand. T
 
 **Test:** `tools/quick/jiu.js MODE` with real keys: `throw`, `past`, `win`, `late`, `never`, `idle`, `wrong`, `skip`; `PLACE=darkyork` or `PLACE=darkhome` for the other places.
 
+**Open.** Never played by hand, on a phone, with a controller or on a real graphics card; the voices were recorded and never heard. After every third defeat Mr. Kubo waits and one may say "Enough for tonight". A man who complains close to Walt's cart loses the E key to "Make it quiet" when both are in reach. Seen from very close, a few fingers go a little into the cloth, and the bones of a lying coat do not fall like cloth.
+
 ## Helper report: the tunnels race (31 December, night)
 
 **A proposal, built. The author has not seen it.** A place of its own in the menu "Places" ("The tunnels race", `#tunnels`). It is not in the order of the story.
