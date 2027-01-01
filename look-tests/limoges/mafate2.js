@@ -223,7 +223,7 @@ export async function build(K, scene, W, Q, o, M) {
   // ---- plants. The leaves of the old trees get a new picture and a new surface; the beards of lichen and the fronds of the tree ferns the new surface
   { const twig = leafMat(W, twigPic(), 'twig', { wind: .04 }), beard = (M.forest || []).find(e => e.material?.map?.image?.width === 64), bm = beard && leafMat(W, beard.material.map, 'beard', { cut: .5, dark: .50, sat: .5, through: .2, wind: .05, y0: 0 }); let fm = null;
     for (const e of M.forest || []) if (e.isInstancedMesh && e.material.alphaTest) { const w = e.material.map?.image?.width; if (w === 256) e.material = twig; else if (w === 64) e.material = bm; }
-    for (const e of M.ferns || []) if (e.isInstancedMesh && e.material.alphaTest && e.material.map) e.material = fm ||= leafMat(W, e.material.map, 'frond', { cut: .4, dark: .62, sat: .66, through: .6, wind: .03, y0: 1.2 }); }
+    for (const e of M.ferns || []) if (e.isInstancedMesh && e.material.alphaTest && e.material.map) e.material = fm ||= leafMat(W, e.material.map, 'frond', { cut: .4, dark: .44, sat: .56, through: .4, wind: .03, y0: 1.2 }); }
   // the small ferns are the ferns of island2.js, at the old places; the big aloes are built again (choca)
   { const F = M.ferns || [], Mx = new T.Matrix4(), P = V(), Qn = new T.Quaternion(), Sc = V(), read = e => { const L = []; for (let i = 0; i < e.count; i++) { e.getMatrixAt(i, Mx); Mx.decompose(P, Qn, Sc); L.push([P.x, P.y, P.z, Sc.x, 2 * Math.atan2(Qn.y, Qn.w)]); } return L; };
     const small = F.find(e => e.isInstancedMesh && e.count > 100), aloe = F.find(e => e.isInstancedMesh && e.count === 7 && !e.material.map);
