@@ -1040,3 +1040,37 @@ The lengths are measured (until 5% of the peak). The first thuds were too deep f
 - The warm spot makes a bright pool on the wet floor in front of the machine when one comes out of the stair house.
 - The screens give light to walls, but the puddles mirror them only where they stand in the mirror picture.
 - The steam is thin; against the dark sky one hardly sees it from far.
+
+## Look pilot, wave 1: the dark home (`darkhome`) (1 January 2027)
+
+**A proposal, built, the author has not seen it.** Behind the old/new switch (key L, `?look=old|new`). With the switch off nothing of it is loaded and the place is as before. The story, the ways, the people, the words and the fights are not changed.
+
+**The place is outdoors** (the quarter by night, and again in the morning). So "what room am I in" became: two real rooms behind the two windows of the home, and a quarter that one can read.
+
+**What stands behind the switch**
+- **Two rooms behind the windows of the home** (living room with the soup on the table, kitchen), with a faked inside light (`inside2.js`). Their light falls into the garden with the cross of the window. All lights of the home follow `W.home`: when the story makes the house dark, the rooms, the light in the garden and the halo at the door go out with it.
+- **The night has a new shape.** The moon stands low in the north, in the gap between the far towers: one sees it from where one starts and all the way up the lane, and trees and lamp posts throw long shadows toward the camera. The sky is made by code (torn clouds that drift, silver where they are thin, stars in the gaps). Moon side blue, lamp side orange.
+- **Street lamps:** a halo, a soft beam, a pool on the ground, moths. **Blocks:** every lit window is another room (warm, cold, a television that flickers, curtains, a blind), lit halls at the doors, red lamps on the far towers, a sheet of haze before them. Thin mist over lawns, court and square, blue in the moon and orange near a lamp.
+- **Things of a family:** a bike, a ball, a hose, a watering can, boots and a doormat, washing on a line, a paper on the bench, smoke from the chimney, bins at the gates, a cat on the wall, pots; on the square seams of tar, iron covers, grates, leaves, a chalk hopscotch, a football at the court.
+- **The morning** (the same place after the cell): a photographed sky, a low warm sun a little higher than before, warm mist, the lamps off, the kitchen still lit.
+
+**Files**
+- `darkhome2.js` (new): the whole set. `night2(N, M)` says where moon and morning sun stand (asked before the quarter is built), `build2(...)` builds the rest. `darkhome.js` has one import and two hook lines, nothing else.
+- `inside2.js` (new, shared): the faked inside light.
+- Rows on lines of their own: `PILOT` (`look2.js`), `SKIES` (`darkhome`, `darkhome_am` in `look2-world.js`), `LOOKS` (the same two in `look2-post.js`), `PLACES.darkhome` (`clutter.js`), `PLACE.darkhome` (`patina.js`).
+- `data/sky2-darkhome.jpg`, `data/sky2-darkhome-am.jpg` (Poly Haven, CC0, in `CREDITS.md`; 0.56 MB together). The night one is only the sky that is shown for a moment before the sky of clouds takes its place.
+
+**How another room uses `inside2.js`** (its head comment says the same, `rooms()` in `darkhome2.js` is the example): `const R = inside2({ box, lamps, windows })`; build the room with `Build` as always; `R.bake(b)` writes the light of the lamps into the colours; `R.mesh(b)` gives a mesh that needs no real light; `R.lamp(scene, i)` is the lamp one sees; `R.level(0..1)` dims everything together (the lamps-off picture is baked, too). No real light, no shadow map, one draw call for a room.
+
+**Two tricks that others may need**
+- A place in the pilot that is built twice with two lights (night, morning): one `SKIES` row each, and the set file puts the right one under the place's id before the place is dressed (`SKIES.darkhome = M ? SKIES.darkhome_am : PM`); after dressing it sets `scene.userData.look2.id` so that `LOOKS` takes the second row as well.
+- A sky of one's own: swap `scene.userData.look2.sky.material` before the place takes its light from itself (`W.bake` is wrapped in `build2`), and keep the `disc` uniform of the old one.
+
+**Open**
+- Never seen by hand, on a real phone or a real graphics card; only in software drawing on a rented machine.
+- The mist is flat sheets: from above (key V) one sees what they are. On the lane near the home the ground is pale with mist and lamp light.
+- The blocks have no new balconies and no stair-house lights; only windows, doors and haze are new.
+- The trees are the old ones. Lamps light them a little more (the four real lamp lights are stronger), there is no new leaf work.
+- The sky of clouds costs one noise shader over the sky; on the lowest quality level it is the same shader.
+- The moon of the new look stands elsewhere than the old moon, so shadows differ from the old look on purpose.
+- The lit windows of the blocks are random at each visit (as before), with the new look there are more of them.
