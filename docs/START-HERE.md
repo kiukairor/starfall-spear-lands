@@ -50,7 +50,7 @@ To run it: `cd look-tests && python3 -m http.server 8124`, then open `http://loc
 
 **The new look is approved (the author, 1 January 2027: "i have tested all the new look and they should go in the main game").** It is part of the game and on from the start; the key L and the button "Look" still show the old one. Places that have it: the list `PILOT` in `look-tests/limoges/look2.js`. Sections of `HANDOFF.md` that still call it a proposal were written before this.
 
-**Order of the next tasks (the author, 1 January 2027):** first the new opening with Papi and the enemy cars in the Tokyo race, together; then more realistic fights; then the small repairs in the new places. The better-looking heroes are parked.
+**Order of the next tasks (the author, 1 January 2027):** first the new opening with Papi and the enemy cars in the Tokyo race, together; then more realistic fights; then the small repairs in the new places. The better-looking heroes are parked. **After that, only when the author says so:** the 18 points of his play-through in `PLAYTEST-TODO.md`.
 
 **Built (1 January 2027, the author has not played it): the small repairs in the new places.** Tab does nothing bad while one plays; the chooser no longer catches touches while it fades; the driver who climbs out in the Tokyo race is a person; the old man's head and short hair shine less; in the city that waits the robots keep their things and walk round the table; the pounder in China is out of the way; the officer's face can be read; London's kitchen is a little less flat. Not done: the dark court in Beaubreuil. See `HANDOFF.md`, "Helper report: the small repairs".
 
