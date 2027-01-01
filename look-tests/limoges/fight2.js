@@ -19,7 +19,7 @@ export const FEEL = {
   flinch: [2.4, 4.4],                                              // blows 2 and 3 on somebody who is already hurt: a step back, no life
   missRec: .30,                                                    // a dodged enemy needs this much longer to come back (instead of slow motion)
   flick: .12,                                                      // he blocks while he prepares his own blow: a guard one can see
-  cam: { near: .74, y: 1.42, side: [.50, .68], drift: .09 },       // 26% closer, 1.42 m high, 29 to 39 degrees to the side, a slow drift
+  cam: { near: .74, y: 1.42, side: [.50, .76], drift: .09 },       // 26% closer, 1.42 m high, 29 to 44 degrees to the side, a slow drift
   ownEye: { newyork: 1 },                                          // places whose old fight camera steps aside by itself: the new one does that alone, and only asks the map for walls
 };
 
@@ -39,7 +39,7 @@ export function sounds(snd) {
     // wood on a body with clothes: a dry low "tok", not the bright knock of wood on wood
     woodBody(k, pan) { const o = out(pan), p = var8(); thud(o, k, .7); tn(o, 330 * p, 190 * p, [.14, .20, .26][k], .06, 0, 'triangle'); nz(o, 1250 * p, 1000, 1.2, [.05, .07, .09][k], .016); },
     // a rolled newspaper on a body: a papery slap, almost no low part
-    paper(k, pan) { const o = out(pan), p = var8(); nz(o, 1500 * p, 1100 * p, .7, [.22, .32, .42][k], .055); nz(o, 4200 * p, 3600, .9, [.06, .09, .12][k], .03, 'highpass'); tn(o, 210 * p, 110 * p, [.08, .12, .17][k], .07); },
+    paper(k, pan) { const o = out(pan), p = var8(); nz(o, 1500 * p, 1100 * p, .7, [.22, .32, .42][k], .055); nz(o, 4200 * p, 3600, .9, [.06, .09, .12][k], .03, 'highpass'); tn(o, 230 * p, 130 * p, [.035, .05, .075][k], .06); },
     // a closed umbrella on a body: the thud, and the cloth of the umbrella
     umbrella(k, pan) { const o = out(pan), p = var8(); thud(o, k, .8); nz(o, 3200 * p, 2400, .8, [.05, .07, .09][k], .06); tn(o, 900 * p, 820 * p, .04, .02); },
     // stopped by forearms or by a hand: a slap, lighter and higher than a hit on the body
