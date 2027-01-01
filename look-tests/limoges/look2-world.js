@@ -11,7 +11,7 @@ export const SKIES = {
   school: { file: 'data/sky2-school.jpg', sunU: .6, sunEl: 6.0, k: .42, knee: .5, see: 1, halo: 1, tint: [1.10, .90, .84], low: [.10, .075, .06], env: 'sky', box: 11, amb: .30 },
   roof: { file: 'data/sky2-roof.jpg', sunU: .5885, sunEl: 33.46, k: .14, knee: .25, see: 1, halo: 0, tint: [1, 1, 1], low: [.150, .088, .050], env: 'bake', box: 13, amb: .6 },
   newyork: { file: 'data/sky2-newyork.jpg', sunU: .6, sunEl: 11.4, k: .85, knee: .6, see: .75, halo: .8, tint: [.90, .98, 1.12], low: [.62, .60, .58], env: 'bake', box: 14, amb: .50 },
-  reunion: { file: 'data/sky2-reunion.jpg', sunU: .6005, sunEl: 43.0, k: .85, knee: .6, see: .70, halo: .8, tint: [.96, 1, 1.06], low: [.50, .58, .66], env: 'bake', box: 14, amb: .50 },
+  reunion: { file: 'data/sky2-reunion.jpg', sunU: .5951, sunEl: 47.9, k: 1.12, knee: .6, see: .68, halo: .8, tint: [.94, 1, 1.08], low: [.55, .66, .78], env: 'bake', box: 26, amb: .50 },
   liftoff: { file: 'data/sky2-liftoff.jpg', sunU: .6005, sunEl: 43.0, k: .85, knee: .6, see: .72, halo: .8, tint: [.96, 1, 1.05], low: [.66, .74, .86], env: 'bake', box: 16, amb: .50 },
   darkhome: { file: 'data/sky2-darkhome.jpg', sunU: .61, sunEl: 42, k: .045, knee: .3, see: 1.7, halo: 0, tint: [.74, .82, 1.0], low: [.008, .010, .016], env: 'bake', box: 13, amb: .45 },
   darkhome_am: { file: 'data/sky2-darkhome-am.jpg', sunU: .6119, sunEl: 4.6, k: .55, knee: .5, see: .9, halo: .9, tint: [1.06, .95, .90], low: [.34, .27, .24], env: 'bake', box: 13, amb: .40 },
