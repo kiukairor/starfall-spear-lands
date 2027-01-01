@@ -1,4 +1,4 @@
-// ONE switch for everything new in the pilot: the new look and the new fights, in three places only.
+// ONE switch for everything new in the pilot: the new look and the new fights, only in the places of the list PILOT.
 // LOOK2 is fixed when the page loads. Default: on. "?look=old" switches it off, "?look=new" on again; the browser remembers it ("starfall-look2").
 // The button "Look: new / old" in the top bar and the key L flip it and load the page again at the same place.
 // Rule for every builder: new things ask look2For(place). With the switch off, and in every other place, the game is exactly the old one.
@@ -24,7 +24,7 @@ export function look2Button(o = {}) {
   const b = document.createElement('button'); b.id = 'look2'; b.type = 'button'; b.textContent = 'Look: ' + (LOOK2 ? 'new' : 'old'); b.className = LOOK2 ? 'new' : ''; b.setAttribute('aria-pressed', LOOK2);
   document.body.append(b);
   const place = () => { try { return o.place?.() || ''; } catch { return ''; } }, busy = () => { try { return !!o.busy?.(); } catch { return false; } };
-  const show = () => { const p = place(), here = !p || PILOT.includes(p); b.classList.toggle('away', !here); b.title = (here ? 'Old look or new look' : 'The new look is only in Old town, The school and New York, 1989') + ' · L'; };
+  const show = () => { const p = place(), here = !p || PILOT.includes(p); b.classList.toggle('away', !here); b.title = (here ? 'Old look or new look' : 'The new look is not in this place yet') + ' · L'; };
   show(); setInterval(show, 700);
   b.onclick = () => { if (!busy()) look2Flip(place()); else b.blur(); };
   addEventListener('keydown', e => {
