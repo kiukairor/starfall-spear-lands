@@ -18,7 +18,7 @@ const CX0 = -4.4, CX1 = 4.4, ZC = 5.95;
 // the hard lamp, and where it looks
 const LAMP = V(-.55, 2.32, 3.85), AIM = V(.15, .55, -.4);
 // numbers to tune, in one place
-export const C2 = { lamp: 20, lampC: [1, .80, .54], angle: .90, moon: 1.1, moonC: [.50, .66, 1], win: 3.6, desk: 1.8, spill: 1.5, key: .60, fill: .30, dust: .3, motes: 1.0 };
+export const C2 = { lamp: 20, lampC: [1, .80, .54], angle: .90, moon: 1.1, moonC: [.50, .66, 1], win: 3.6, desk: 1.8, spill: 1.5, key: .60, fill: .30, dust: .3, motes: 1.0, face: 1.1 };
 
 const NOISE = `
 float ch1(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -287,6 +287,8 @@ function make2(W, K, scene, renderer, Q) {
   let spill = null; scene.traverse(o => { if (o.isPointLight && o !== W.lampL && o !== W.top && o !== W.key) spill = o; });
   if (spill) { spill.position.set(LAMP.x, LAMP.y - .15, LAMP.z + .25); spill.intensity = C2.spill; spill.distance = 5.5; spill.color.setRGB(1, .78, .52); }
   const win = new T.SpotLight(new T.Color(.42, .58, 1), C2.win, 7, .85, .9, 1.4); win.position.set(.6, 2.3, Z0 - .2); win.target.position.set(.2, .2, .6); G.add(win, win.target);
+  // the officer at his desk was too dim to read the face: the light of the desk lamp, thrown back by the open book, falls on it. A small warm lamp in front of the chair, no shadow
+  { const o = W.cast?.o1 || { x: -.75, z: 4.97 }, fl = new T.PointLight(new T.Color(1, .84, .62), C2.face, 2.3, 1.6); fl.position.set(o.x + .42, 1.42, o.z - .78); fl.castShadow = false; G.add(fl); M.face = fl; }
   // a little light everywhere, so that the bed and the floor can be read on a small screen in daylight
   { const h = new T.HemisphereLight(new T.Color(.50, .60, .85), new T.Color(.26, .21, .16), C2.fill); G.add(h); M.fill = h; }
   if (W.top) W.top.intensity = 0;
