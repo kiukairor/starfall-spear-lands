@@ -1314,3 +1314,50 @@ So the new set costs almost no draw calls (it is merged into the builders of the
 **Tested:** the robot played 21 places to their end with no line on black (after, creek, dakar, darkyork, laamb, liftoff, lille, london, mafate, mill, mountain, newyork, orbit, press, rapids, reunion, ride, terrace, village, wave, wish), it got stuck early in the others (museum, china, clocks, garage, tower, roof, ship, school, ...): those were read in the code only. The new scene: from a fresh start by night (turn round, nobody thrown: the three lines "Somebody shouted at you"), from the cell through the morning (the lines about push-ups), a girl, `#four` opened directly, with the old look and merged with `look-pilot` with `?look=new`; the plain address in a laptop-sized and a phone-sized window.
 
 **Open.** In the picture over the shoulder a girl sits lower, and the yoke of the desk is in the lower edge of her face pictures. The new look has no row for `four` (it looks the same with the switch on or off, like `ship` and `orbit`). Nobody has heard whether the first line still starts at a good moment on a real machine: the talk begins about 2 s after the cabin is built.
+
+## Wave 2 of the new look: Mafate (`mafate`) (1 January 2027)
+
+**A proposal, built. The author has not seen it.** Only with the new look (`?look=new`, key L, the button). With the old look the place is as it was: the same draw calls and triangles as on `wouahhh` (229 calls and 2,986,299 triangles at the first camera), and the same picture by eye. Story and play are not touched: the same path, the same spots, people, words and lengths, the old collision.
+
+**Files.** `mafate2.js` is new and holds the whole new set. `mafate.js` has new lines only: the import of `look2For`, one line after `makeSite` that loads `mafate2.js`, eleven `mark2('name')` lines that say which things the old code has just added, and one line before `W.height` that calls `build()`. Rows on lines of their own: `PILOT` (`look2.js`), `SKIES` (`look2-world.js`), `LOOKS` (`look2-post.js`), `PLACES` (`clutter.js`), `PLACE` (`patina.js`), `CREDITS.md`. **Nothing was downloaded: 0 MB new.** The sky is the sky of La Réunion (same island, and the sun of Mafate stands exactly as high, 47.9 degrees; three other skies were tried and had the sun too low), the rock is the rock of La Réunion, the clouds are the four cut-out clouds of the take-off.
+
+**What stands behind the switch**
+- **The wide land** (`wide()`, `ring()`, `farMat()`): the old far land is taken out; one sheet of 132,000 triangles around the path takes its place. The wall of the cirque has ribs and gullies, a shoulder half way up, and knife ridges on the floor of the hole. Its surface is painted by numbers over the rock photograph: layers of lava with red scoria layers and joints, dark wet stripes, eleven thin falls that move, green on every ledge and in every gully, bare rock where it is steep. The shade of the ridges is baked into the points once (`aS`: a walk from each point towards the sun), because the shadow picture of the place ends a hundred metres out. Near the camera the same sheet is darker and finer, and rock shows earlier.
+- **The cloud in the hole** (`cloudSea()`): two soft flat sheets deep down, and on them 330 photographs of real clouds as boards that face the camera; 110 small ones climb the ridges; 46 lie on the rim of the wall. Everything thins out where it comes near rock or land: the height of the land is read once into two small pictures (a wide one, and a fine one around the path). Grey-blue in its own shade, warm white in the sun, below white. It drifts slowly. The boards are sorted once, far ones first, as seen from the path. **The air of the picture is off here** (`air: 0` in `LOOKS`): the old cloud was the height fog of `post.js`, and that fog would paint over the new cloud.
+- **Sun shafts** (`shafts()`): 18 long sheets of light along the way of the sun, in four groups, one draw call.
+- **The near ground** (`groundMat()`): the old mesh with a new surface. Grass in three greens with dry and mossy patches and leaf litter, dark fern on steep ground and rock where it is steeper, a trodden path (lighter in the middle, damp places, pebbles, roots across it), and the slab of Trois Roches: cracked blocks of lava, lichen, a damp film beside the river.
+- **Leaves** (`leafMat()`, `twigPic()`): the leaf cards of the old trees get a new picture (twigs with long bent leaves, each shaded and with a rib) and a new surface: darker, more olive, every bunch in a tone of its own, and the sun comes through a leaf only when one looks against the sun. The beards of lichen and the fronds of the tree ferns get the same surface with their old pictures. The benjoin keeps its own leaves: they are the wings of Shiyo.
+- **Ferns**: the 420 small ferns are `ferns2()` of `island2.js`, at the old places.
+- **The big aloes** (`choca()`): built again as a Furcraea: a rosette of folded sword leaves with dry ones hanging underneath; three of the seven carry the thin dry pole of their one flowering. The old ones looked like plastic toys.
+- **The forest goes on**: 180 more trees in the hundred metres beyond the strip one walks in (the old tree shapes, trunks with a coarser net of 256 instead of 1872 triangles, no shadows of their own), and 44 lava blocks on steep ground. Further away the forest is painted on the land.
+- **Small places where people live** (îlets): up to eight groups of houses with coloured iron roofs on flat shoulders, far away.
+- **Room**: nothing in Mafate mirrors, so the mirror picture is not made (`W.reflect` does nothing here); pebbles throw no shadow; half of the tufts of grass.
+
+**Numbers** (software drawing; old, then new, the same cameras)
+- Medium, a picture without the shadow pass: 118 to 229 calls and 2.90 to 2.99 million triangles; now 80 to 128 calls and 1.33 to 1.37 million.
+- High, every pass in the picture: 277 calls and 3.59 million triangles at the first camera; now 229 calls and 2.50 million. At Trois Roches: 244 and 3.52 million; now 152 and 1.89 million.
+
+**How to reuse**
+- `marks(scene)` gives a function: call it with a name after a block of the old file, and `M[name]` holds what that block added. To take an old thing out, use `out()` in `build()`: it also takes it out of `W.hide` and `W.soft` (a thing that is only made invisible comes back after every mirror picture).
+- A cloud that must end softly at land: `cloudSea()` shows the way (`LAND`, `landAt()`): a height picture of the land, and the cloud fades by its own height above it. It needs no depth picture, so it works in the main pass.
+- `leafMat(W, map, key, { dark, sat, through, wind, cut })` can be put on any leaf card of an old place.
+- `thin()` in `build()` gives an old tree trunk a coarser net without new points.
+
+**Traps**
+- `K.done()` sets `W.reflect` after `build()` has run, so `build()` fixes it with `Object.defineProperty`.
+- The shadow pass is not in every picture at Medium (every second one) and at Low (every fourth): count triangles at High, or compare like with like.
+- `lane()` of `searchers.js` clears every `InstancedMesh` on the ways of the two hikers, the new trees and ferns too. The cloud boards are not an `InstancedMesh` and are left alone.
+- A `Math.pow` of a sine that is a hair below zero gave NaN in one leaf and a warning of three.js; see `choca()`.
+
+**Tested** (rented machine, software drawing): `node --check` on every changed file; the robot through the whole chapter with the new look, to "The Floor Is Lava", no errors (`film.js mafate`, three times); real keys, also badly: `past-mafate.js wait` (past, unseen), `mid`, `now` and `run` (caught twice, then Shiyo's spark, as before), `voss.js mafate valley`, `at`, `walk` (all through); the plain address `/limoges/#mafate` without `?test` in a phone-sized window (new look, Low) and a laptop-sized one (new look, High); High and Very low drawn and looked at; the old look beside `wouahhh`, same cameras.
+
+**Not tested:** by hand; on a phone or a real graphics card; with a girl as the hero; sound. How fast it is on a laptop is not known: the numbers above are counts, not times.
+
+**Open, said plainly**
+- Near plants are still made by code (the ferns of `island2.js`, the old tree shapes with new leaves), not scanned plants. Far plants are painted on the land, not flat cards.
+- The river is the old river. `water2.js` is not used: it is a sea or a lake with a level, and this water runs down a slope.
+- The cloud boards are upright pictures. From the path they read as cloud; a camera that flew down into them would see boards.
+- The sun shafts are sheets: they do not know where the ridges are, so a shaft can start in front of a wall.
+- The houses of the îlets are boxes with roofs, fine at 400 metres, no more.
+- `PLACES.mafate` in `clutter.js` lays nothing yet, and `PLACE.mafate` in `patina.js` has no keys: the path climbs and falls by sixteen metres and that wear knows one height only. The ground paints its own wear.
+- The sky is shared with La Réunion. If Mafate should have its own, it needs a photographed sky with the sun near 48 degrees.

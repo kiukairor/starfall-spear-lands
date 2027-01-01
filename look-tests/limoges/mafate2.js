@@ -4,6 +4,8 @@
 // New: the wide land (walls in two steps with ribs and gullies, rock in layers with water streaks and thin falls, forest on every ledge, shadows of the ridges stored in the points),
 // a sea of cloud in the hole with sun shafts through it, the near ground (grass in patches, a trodden path with roots and stones, the slab of Trois Roches in cracked basalt with a wet film),
 // and room: the mirror picture is not drawn here (nothing in Mafate mirrors), pebbles throw no shadow.
+// Pass 2: the cloud is photographs of real clouds on soft boards over two soft sheets (cloudSea), leaves are darker and varied (leafMat, twigPic), the small ferns are ferns2 of island2.js,
+// the big aloes are built again (choca), the forest goes on beyond the strip one walks in, and far trunks have a coarser net (thin). docs/HANDOFF.md, "Wave 2 of the new look: Mafate", says the rest.
 import * as T from './lib/three.module.min.js';
 import { V, clamp, mix, smooth, noise, fbm, rng, Build, canvas, pic } from './kit.js';
 import { GROUND } from './nature.js';
@@ -100,7 +102,7 @@ async function cloudSea(scene, W, hf, SUN) {
   // billows on the floor of cloud
   for (let k = 0; k < 9000 && L.length < 330; k++) { const x = -1000 + R() * 2300, z = 30 + R() * 1500; if (!inHole(x, z) || hf(x, z)[0] > -92 || fbm(x * .0026 + 3, z * .0026, 3) < .40) continue; const tile = [0, 2, 3, 2, 0, 3, 1][R() * 7 | 0], h = 38 + R() * R() * 58; add(x, -96 + h * .36 + R() * 8, z, h, tile, .92); }
   // wisps that climb the ridges: where the land comes up out of the cloud
-  for (let k = 0, n = 0; k < 9000 && n < 110; k++) { const x = -900 + R() * 2100, z = 30 + R() * 1400, y = hf(x, z)[0]; if (!inHole(x, z) || y < -88 || y > -22 || Math.hypot(x - 5, z) < 150 || fbm(x * .004 + 9, z * .004, 3) < .47) continue; const h = 20 + R() * 34; add(x, y + h * .30 + 3, z, h, [0, 2, 0, 3][R() * 4 | 0], .38 + R() * .22); n++; }
+  for (let k = 0, n = 0; k < 9000 && n < 110; k++) { const x = -900 + R() * 2100, z = 30 + R() * 1400, y = hf(x, z)[0]; if (!inHole(x, z) || y < -88 || y > -22 || Math.hypot(x - 5, z) < 150 || fbm(x * .004 + 9, z * .004, 3) < .47) continue; const h = 20 + R() * 34; add(x, y + h * .30 + 3, z, h, 0, .34 + R() * .22); n++; }
   // clouds on the rim: they lie on the top of the wall and hang over it, in groups, with gaps of blue between them
   for (let k = 0, n = 0; k < 900 && n < 46; k++) { const a = R() * 6.283; if (fbm(a * 1.4 + 2, .5, 3) < .50) continue; let top = -1e9, rt = 700; for (let r = 640; r < 980; r += 20) { const y = hf(CX + Math.cos(a) * r / .82, CZ + Math.sin(a) * r)[0]; if (y > top) { top = y; rt = r; } } const over = R() < .4, r = rt + (over ? -40 - R() * 50 : 30 + R() * 120), h = 110 + R() * 150; add(CX + Math.cos(a) * r / .82, top + (over ? -h * .12 - R() * 50 : h * .16), CZ + Math.sin(a) * r, h, [0, 1, 2, 3][R() * 4 | 0], over ? .78 : .95); n++; }
   L.sort((p, q) => Math.hypot(q[0] - 5, q[2]) - Math.hypot(p[0] - 5, p[2]));
@@ -203,6 +205,8 @@ export async function build(K, scene, W, Q, o, M) {
   // ---- room first: nothing in Mafate mirrors, so the mirror picture (every thing drawn a second time) is not made; pebbles of a few centimetres throw no shadow
   Object.defineProperty(W, 'reflect', { get: () => () => { K.S.gu.useRef.value = 0; }, set() { }, configurable: true });
   for (const e of M.grass || []) if (e.isInstancedMesh) e.castShadow = false;
+  // half of the tufts of grass: the ground itself shows grass now (they were put down in a random order, so the rest is spread evenly)
+  { const e = (M.grass || []).find(q => q.isInstancedMesh); if (e) e.count = Math.round(e.count * .5); }
   // ---- the wide land instead of the old one, and the old clouds and roofs go
   const hf = wide(o); W.H2 = (x, z) => hf(x, z)[0];
   { const old = (M.land || []).filter(e => e.isMesh)[1]; if (old) out(old); put(new T.Mesh(ring(hf, SUN), farMat(W))); }
@@ -229,8 +233,10 @@ export async function build(K, scene, W, Q, o, M) {
   { const kinds = [0, 1, 2, 3].map(k => (M.forest || []).filter(e => e.isInstancedMesh).slice(k * 3, k * 3 + 2)), mid = [[], [], [], []], rocks = [], RR = rng(5151), PZ = o.PZ, slope = (x, z) => Math.hypot(hf(x + 2, z)[0] - hf(x - 2, z)[0], hf(x, z + 2)[0] - hf(x, z - 2)[0]) / 4;
     for (let k = 0; k < 5200; k++) { const x = -190 + RR() * 400, z = -170 + RR() * 420, d = Math.abs(z - PZ(clamp(x, -100, 110))) + Math.max(0, Math.abs(x - 5) - 105), y = hf(x, z)[0], sl = slope(x, z); if (d < 25 || y < -62 || Math.abs(x - o.RX) < 13 && d < 60) continue;
       if (sl > 1.25) { if (d < 110 && rocks.length < 44 && RR() < .5) rocks.push([x, y - .2, z, .8 + RR() * 1.6]); continue; }
-      if (d < 115 && sl < .95 && mid.flat().length < 210 && RR() < (d < 70 ? 1 : .5) && !mid.flat().some(q => Math.hypot(q[0] - x, q[2] - z) < 4.2)) mid[RR() * 4 | 0].push([x, y - .2, z, .9 + RR() * .6, RR() * 6.28]); }
-    const O = new T.Object3D(); mid.forEach((L, k) => (kinds[k] || []).forEach(src => { if (!L.length) return; const e = new T.InstancedMesh(src.geometry, src.material, L.length); L.forEach(([x, y, z, s, a], i) => { O.position.set(x, y, z); O.rotation.set(0, a, 0); O.scale.setScalar(s); O.updateMatrix(); e.setMatrixAt(i, O.matrix); }); e.castShadow = false; e.receiveShadow = true; e.frustumCulled = false; put(e); }));
+      if (d < 115 && sl < .95 && mid.flat().length < 180 && RR() < (d < 70 ? 1 : .5) && !mid.flat().some(q => Math.hypot(q[0] - x, q[2] - z) < 4.2)) mid[RR() * 4 | 0].push([x, y - .2, z, .9 + RR() * .6, RR() * 6.28]); }
+    // a trunk of these trees has 1872 triangles (a trunk and seven limbs, each a grid of 13 points around). For the trees one never stands beside, the same points with a coarser net: 256 triangles
+    const thin = g => { if (g.attributes.position.count !== 1118) return g; const ix = [], grid = (b, nu, nv, su, sv) => { for (let j = 0; j < nv; j += sv) for (let i = 0; i < nu; i += su) { const j2 = Math.min(nv, j + sv), a = b + j * (nu + 1) + i, d = a + su, f = b + j2 * (nu + 1) + i, e = f + su; ix.push(a, d, e, a, e, f); } }; grid(0, 12, 22, 3, 2); for (let k = 0; k < 7; k++) grid(299 + k * 117, 12, 8, 4, 2); const o = new T.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(ix); return o; };
+    const O = new T.Object3D(); mid.forEach((L, k) => (kinds[k] || []).forEach((src, j) => { if (!L.length) return; const e = new T.InstancedMesh(j ? src.geometry : thin(src.geometry), src.material, L.length); L.forEach(([x, y, z, s, a], i) => { O.position.set(x, y, z); O.rotation.set(0, a, 0); O.scale.setScalar(s); O.updateMatrix(); e.setMatrixAt(i, O.matrix); }); e.castShadow = false; e.receiveShadow = true; e.frustumCulled = false; put(e); }));
     blocks2(scene, W, rocks, { color: '#4a443e' }); tell.trees = [mid.flat().length, rocks.length]; }
   W.S = K.S; clutter2('mafate', { scene, W, H, o });
 }
