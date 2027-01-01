@@ -37,8 +37,9 @@ For any agent that continues this work without the first conversation. Last upda
 - **The talk:** 12 lines in two parts (`TALK1` at the start, `TALK2` when the museum can be seen, about 21 m down the street). The player keeps walking while they talk. Small calls of Papi if the hero stands still or walks the wrong way. No line says "boy" except the two old calls of Papi, which have their row in `hero-words.js`.
 - **The museum:** the first question is now an echo, "And the cellar, Papi? Now?". "Not yet, my boy." is unchanged. `home.js` is untouched.
 - **Shared files, new lines only:** `main.js` (the place, the menu button; and ONE changed word: a plain address starts in `opening`, not `museum`), `look2.js` (`opening` in the list), `tools/make/voices.py` (`opening.js` in `MORE`).
-- **Test:** `node tools/quick/opening-keys.js 8124 good` (also `ahead`, `still`, `wrong`, `girl`; `W=390 H=844` for a phone): real keys from an empty store through the chooser into the museum.
-- **Open:** the light is the same as in the later visit (no own early light, the ground is as wet as there); the class stands beside the door and only idles; with no recording a line stays about 4 seconds, so the last lines are said at the door.
+- **Test:** `node tools/quick/opening-keys.js 8124 good` (also `ahead`, `still`, `wrong`, `girl`; `TOUCH=1 W=844 H=390` for a phone with a real thumb): real keys from an empty store through the chooser into the museum.
+- **The clock** of the watchmaker is a painted dial at 4:12 in `town.js`; the walk puts a running dial of its own in front of it (twenty to four, `runClock`). The title has a camera of its own, over the two shoulders.
+- **Open:** the light is the same as in the later visit (no own early light); the class stands beside the door and only idles; passers-by still answer a running hero in French, as in the street; with no recording a line stays about 4 seconds; the last lines are said at the door (with voices the walk takes about 46 seconds). For about a second after the chooser closes, its faded buttons still catch a touch on a phone (`hero.js`, not changed here).
 
 ## What exists
 
