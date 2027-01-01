@@ -678,3 +678,67 @@ It was not a pose set too early and nothing left over from an earlier visit.
 **Test:** `tools/quick/tunnels.js` has new players (`plain`, `plainw`, `clumsy`, `bad`), `RACES=3` for several races in a row, and `tour`: it starts on the shelf, walks to the arch with the arrow keys, starts the race with Space, runs it, takes "Back to the shelf", and starts another race there.
 
 **Open:** never played by hand, on a phone, with touch or a controller. Voices never heard. At the place where the second piece of the small hole meets the third, a dark corner of rock hangs from the roof (a piece of wall that was not cut away); it was there before. The arch on the shelf is smaller than the tins. The chalk snail is small.
+
+## Helper report: choose your hero, step 1 (the chooser, the bodies, skin, style, the older hero) (31 December, night)
+
+**A proposal, built, the author has not seen it.** It follows "Parked: choose your hero" in `NEW-STORY.md`. Step 2 (the texts) and step 3 (the voices) are not done.
+
+**What a player meets**
+
+- **Whoever does not choose keeps the hero as he always was.** The same body, the same pictures, voice 8, every old recording. Nothing is painted for him, and no file of his was changed.
+- **The chooser "Who are you?"** opens at the first "Walk here", before the museum begins: the camera goes to the hero, white text on the left, no frame. Three rows: a girl or a boy; five tones of skin; three styles (Grey, Night, Sand: the same hoodie, trousers and headphones in other colours). Arrows or W A S D and Enter, the mouse, or a finger. The body changes at once. "This is me" starts the story.
+- **It is kept in the browser** (`starfall-hero`), so it is asked only once. The menu of every place has the button "Change the hero"; the place is then built again with the new hero.
+- **The girl** is a body and a face of her own (a child's face, a ponytail), about 1.52 m; the boy is 1.74 m. She wears the grey hoodie with the hood on her back, and the same headphones on her hair. In warm places: the black shirt with the number 10, light jeans, the hat, the headphones around her neck.
+- **The older hero** follows. For a boy he is Tonton, as before, with the chosen skin. For a girl she is **Tata**: a woman with white hair, the same dark blue on her head with the two gold lines, the same sunglasses, long sleeves, the chosen skin. She sits where he sits in Dakar, on the wave, in the arena, on the roof and on the bench in Limoges.
+- **A girl never speaks with the boy's voice**, and Tata never with Tonton's: until their recordings exist (step 3) their lines are text without sound. The speaker's name on screen still says "Tonton", and the lines still say "boy" (step 2).
+
+**Decided by the helper, to be confirmed by the author**
+
+1. The name stays open, as today. Nobody says a name.
+2. The older self keeps the same lines. Only "Tonton" becomes "Tata", and he/him/his become she/her.
+3. The girl is smaller than the boy (1.52 m against 1.74 m), because she is a child's body and looks wrong when it is stretched.
+4. The three styles are colours, not other clothes.
+
+**Where it is in the code**
+
+- `hero.js`: everything. `Hero` (the choice, `Hero.girl`, `Hero.name('Tonton')`, `Hero.voice(who)`, `Hero.ask()`, `Hero.menu()`), `SKINS`, `STYLES`, and `heroKind()`.
+- A chapter says only `Person.make('hero')`, `Person.make('hot')` or `Person.make('elder')` (the hero grown up). `makeBody()` in `folk.js` asks `heroKind()` which body and which pictures that is. For the hero who was never chosen it answers "as it is".
+- Skin, hair and style are **painted over the pictures** once for each choice, in a canvas, with one small mask for each body (`data/*_m.jpg`: red = skin, green = hair, blue = cloth). So everything that reads the pictures follows.
+- `main.js`: five new lines (the chooser before `begin()`, the menu button, a new hero after a new choice, the voice rule). `dakar.js` and `last.js` ask for `'elder'` instead of `'a3'`, and make their people again after a new choice. `swim()` in `folk.js` takes the colour of the bare legs.
+- New bodies: `data/girl.json` (Female_Child_01) and `data/tata.json` (Female_Adult_02), both Microsoft Rocketbox, MIT. How they were made: `tools/make/rocketbox.js` (the body), `rocketbox-tex.py` (the pictures), `hero-bake.py` (her clothes, Tata's white hair, all masks).
+
+**How to test**
+
+- `node tools/quick/herochoose.js PREFIX`: the chooser with real keys and the mouse, also badly; four pictures.
+- `node tools/quick/heroview.js PLACE HERO PREFIX [tonton]`: the hero from the front, whole and close (`g00` = girl, skin 0, style 0; `b40` = boy, darkest skin; `-` = nobody has chosen).
+- `node tools/quick/heroall.js HERO PREFIX PLACE PLACE`: opens places with that hero, counts errors and broken bones, one picture each.
+- By hand: open the game in a private window, "Walk here". Without the chooser: add `?hero=ask` only for tools; tools (`?test`) never see the chooser by themselves, so no robot of another helper waits for it.
+
+**What a second voice needs (counted with `voices.py`, nothing recorded yet)**
+
+- The hero speaks **1106 lines, 1805 seconds, 19.6 MB** in the voice packs (all packs together are 83 MB). A girl's voice for all of them is about 20 MB more, loaded only for a girl.
+- The older hero (Tonton, and "The man" on the record of the cold planet) speaks 47 lines, 120 seconds, about 1.3 MB.
+- Texts (step 2): 20 lines of other speakers say "boy" or "son" (Papi 4, Elie 6, Tonton 6, Madame Sarr, Oda, the officer, and one of Dda Meziane that is about Fibonacci and stays). About 280 more lines of other speakers hold "he", "him", "his" or "man"; most are about other people and have to be read one by one. "Tonton" stands in one spoken line and is the speaker's name in 42 places of five files.
+
+**Tested** (rented machine, software drawing)
+
+- The chooser with real keys and the mouse, also badly (keys that mean nothing, Escape, a click beside the buttons, many quick clicks, Enter twice): it stays open, the choice is kept, the story starts with the chosen body. The same from the menu button: the place stands at its title again with the new hero.
+- Pictures from close: girl and boy in three tones in the museum, on the roof in Tokyo and on the beach of Ngor; Tonton and Tata in Dakar in five versions.
+- With a girl (skin 3): the whole first chapter with real keys, from the first line to China, once played well and once pressing every key there is (`museum3.js good`, `mash`: her hands take the post and strike; 109 seconds, against 104 for the hero as he was); the first fight of the school (`fightrun.js`: won); walking into everybody in the museum (`stuck.js`: 937 walks, nobody stuck).
+- Every place opened once with a girl of the lightest skin, a girl of the darkest skin and a boy of the lightest skin (`heroall.js`, after merging the tunnels race and the tower): no error and no broken bone in any of them, and one picture of each looked at: her own head on her own body everywhere, hands and neck in the chosen tone, the scarf and the swim shorts on her, the bare legs in the chosen tone.
+- "Enter at once" in the chooser: the hero as he always was is back in the scene, and the story starts.
+- The hero who was never chosen, against the common branch, in the museum, in Dakar and in Limoges: the same by eye. (Two pictures of the same code are never equal here, because people sway at random; my branch differs from the common branch about as much as the common branch differs from itself.)
+
+- After merging the jiu-jitsu in the darkness, with a girl and real keys (`jiu.js` with `LS`): Mr. Kubo's mat played well to its end, and one throw in the street; the four dark places opened with her, and the chooser once more. Her body is smaller than the one the holds were measured for: they are readable in the pictures, nobody has looked at each hold from close.
+
+**Not tested:** by hand; on a phone or with touch; with a controller (the chooser has no controller keys); on a real graphics card; any chapter played to its end with a girl, so no cut scene was seen with her; the wave with her (opened only: the shorts and her bare legs are there, but nobody has surfed); Tata in the arena, on the roof and on the bench in Limoges (only opened, not played); sound.
+
+**Open**
+
+- **Texts and voices** (steps 2 and 3). Today a girl reads "boy" and "Tonton" on the screen, and she and Tata are silent.
+- **Her hoodie** is the body's own long-sleeved top, painted grey, with a hood of our own on the back. From the front it reads as a sweatshirt. A hood that is up needs a new shape for her head.
+- **Light skin on the boy and on Tonton** is painted over photographs of dark skin. From close the face is a little uneven (the shade around the eyes stays dark, Tonton's beard turns grey-brown). The girl's and Tata's pictures are light, so their dark tones are cleaner than his light ones.
+- **She walks with the boy's moves** (`HERO` in `main.js`). Nothing looked wrong in the pictures, but nobody has watched her walk for long.
+- **Things that still show the boy:** the driver in the Tokyo race (`tokyo/cars.js` reads his pictures), the toy hero (`toy-hero.js`), the drawing on the torn page (`data/traveller.jpg`), the photograph with the sixth person, the old photograph of the mountain. The clothes of the shops are cut for his body and were not looked at on hers.
+- **Cameras** are set for a hero of 1.74 m. She is 1.52 m; close-ups of her may sit a little high.
+- The chooser changes the place under it when it is opened from the menu of another place than the museum: it is built again from its beginning.

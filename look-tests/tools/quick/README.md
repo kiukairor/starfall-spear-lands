@@ -7,6 +7,9 @@ These are the tools that were used every day for the chapters in `limoges/`. The
 | `FAST=1 TALK=1 MAX=80000 node film.js PLACE pre 8 12` | The robot plays a place from its beginning to the next place, prints every line and every error, and takes up to 12 pictures, one every 8 seconds of play (`PICK=1,2,3` gives the answers) |
 | `node vw.js PLACE pre "[[x,y,z, tx,ty,tz, fov],...]"` | Free views of a place |
 | `node openall.js PLACE PLACE` | Opens places (at most three) and counts errors and broken bones |
+| `node heroall.js HERO PREFIX PLACE PLACE` | The same with a chosen hero (`g00` = girl, skin 0, style 0; `b40` = boy, darkest skin; `-` = nobody has chosen), and one small picture of the hero in each place |
+| `node heroview.js PLACE HERO PREFIX [who]` | Two pictures of the hero (or of `tonton`) from the front, whole and close. `SIDE=1` adds one from the side |
+| `node herochoose.js PREFIX` | The chooser "Who are you?" with real keys and the mouse, also badly. Four pictures, and what is kept in the browser |
 | `node duels.js PLACE fight N` | Five simple players with human reaction times fight one fight N times each: who wins, how long, how many lives are left. After every change of `fight.js` |
 | `node fightrun.js PLACE pre 0 1` | Plays to a fight and fights it |
 | `node keys.js 8124 0 9` | La Réunion with real keys. The robot walks where the makers think; **this one walks where a player might walk, and it found the walls that the robot never found.** Copy the idea for other places |
