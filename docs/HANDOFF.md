@@ -868,3 +868,49 @@ The lengths are measured (until 5% of the peak). The first thuds were too deep f
 - The audit also asked for a foot that steps back and plants, a knee on the ground after a heavy hit, small steps in and out while waiting, and people who watch and gasp. None of these is built.
 - Lead 7 changes one rule a little: a tired enemy is up to 10% slower to come back.
 - The fights of the other places (China, the tower, the printing house, La Réunion, the cold planet, Voss) are the old ones. Swords of light (`light`) are foreseen in `tool()` but were never played.
+
+## Look pilot, the part "People": people, small things, surfaces (1 January 2027)
+
+**A proposal, built. The author has not seen it.** Only with the new look (`look2.js`, the key L), and only in the three pilot places: the old town (`street`), the school (`school`) and New York 1989 (`newyork`). With the old look nothing of this is built and no material is touched. The dark New York (`Night.on`) gets none of it.
+
+**Three new files, and one line in each place.**
+
+| File | What it does | Where to tune |
+|---|---|---|
+| `people2.js` | People who read from three metres: soft light where light turns to shade on skin (less on pale skin), red light through thin skin against the sun, a point of light and a wet lower lid on each eye, a band of shine on hair, a bright edge against the sun, and an edge from the sky in the shade | `K` at its top: `wrap`, `red`, `thru`, `sheen`, `shine`, `hair`, `hair2`, `rim`, `sky`, `eye` |
+| `clutter.js` | Small true things, drawn as copies: each kind is one draw call, whatever their number. Stickers that darken (`stain`), cut-outs that take light (`flat`), things (`thing`), things that shine (`glow`), puddles (`wet`), wires (`wire`) | `SHAPES` (how a thing is built), `PLACES` and `MORE` (what stands where) |
+| `patina.js` | Surfaces with a history, laid over the materials that exist: patches, rain streaks, a dark and green foot of the wall, dirt patches on floors, worn paint, roughness that follows, a fine relief near the camera | `PLACE`: one row of numbers for each place |
+
+- `folk.js` calls `people2(out, ...)` once for each body. Everybody that `folk.js` makes gets it, so the hero in every choice (girl, boy, five skins, three styles) has it without more code. Clothes that a chapter puts on later are found by themselves.
+- The people look is **one number that is switched for each picture** (`P2.on`): the bodies of the crew are made once and walk through all places. `clutter2()` sets `scene.userData.look2 = 1` in a pilot place; everywhere else the number is 0 and the old light runs.
+- `street.js`, `school.js` and `newyork.js` each call `clutter2(id, { scene, W })` once (the old town also gives `at`). That call lays the patina and places the things.
+
+**How to take a lead to a new place.**
+
+1. Add the place to `PILOT` in `look2.js` (or give it its own flag).
+2. In the place, after its own things are built: `import { clutter2 } from './clutter.js';` and `clutter2('id', { scene, W });`. The people look is on from that moment.
+3. Surfaces: one row in `PLACE` in `patina.js`. `keys` are names of materials in `W.S`; or `scene: 1` walks the whole scene and takes every plain wall with a picture. Numbers: `a` = patches, streaks, foot of the wall, relief; `b` = height of the ground, roughness, green at the foot, height where streaks begin; `chip` = worn paint for a named material.
+4. Things: one function in `PLACES` (or `MORE`) in `clutter.js`: `K.thing('crate', x, z, turn, { y, s, c })`, `K.stain('damp', x, z, size, { k })`, `K.flat('leafA', ...)`, `K.wet(x, z, size)`, `K.glow(...)`, `K.wire(a, b, sag)`, `K.scatter(n, f)`. A new kind of thing is one entry in `SHAPES`; a new sticker is one cell of the sheet in `atlas()` (it has 16 cells, all used).
+5. Take a plan view first (`tools/quick/look2-plan.js`: a picture from above with a grid of numbers) and place things in groups beside the way, never on it. Then walk into every one of them (`tools/quick/look2-things.js`).
+
+**Traps.**
+
+- The wall map (`solid.js`) reads every thing that is not `soft`, also copies. So a thing is a wall by itself in the school and in New York. A thing to walk through gets `soft: 1` (the first one of its kind decides for all).
+- The old town has no wall map: it keeps the walker in a band and pushes him out of circles (`W.solid`, `[s, l, r]`). **A circle that reaches a wall from inside pins the walker against that wall.** Keep the middle of a circle at the wall or behind it (|l| > 2.45), or far away from every wall. Two places were wrong in this way and are repaired (the hand cart, the tables in the square).
+- A sticker that darkens multiplies: a very dark colour makes a black hole. Leaves in dark red on the ground of the school looked like blood: the leaves there are orange and yellow now, and single.
+- All effects on people that come from the sun vanish in the shade. That is why there is also an edge from the sky (`sky`).
+- `patina.js` and `people2.js` put their lines into shaders that exist (`onBeforeCompile`). The old function is called first; if a line that they look for is missing, they do nothing.
+
+**What stands where now.**
+
+| Place | Things |
+|---|---|
+| Old town | Washing on three lines across the street; two café tables with chairs and a market corner (four stands, crates) in the little square; bread baskets at the bakery; a hand cart with sacks and a cat; a second cat at a wall; flower pots in rows; bins, crates, bollards, wires; drains with damp, covers, puddles, cracks, moss, single leaves |
+| School | A well with a roof, rope and buckets; two racks of wooden swords; straw mats; six paper lanterns on the ground that glow; sandals in a row at the step; firewood, straw bales, brooms; wet footprints from the gate; about 900 single leaves, most of them against the walls and under the trees |
+| New York | Barriers and cones round a drain, with a pigeon on top; a heap of bin bags, a can on its side and its lid, newspapers; pigeons in two groups; papers against the newspaper stand; stacked crates; covers, grates, tar seams, oil, tyre marks, gum, cracks, damp, puddles at the kerb and at the hydrant |
+
+**How to test.** All three tools need a server in `look-tests` (see `tools/README.md`).
+
+- `node tools/quick/look2-things.js PORT PLACE look=new [seconds] [hero]`: walks the ways of the place with a real W key held down, then walks into every new thing from many sides, keeps pushing, and tries to get out in eight directions. It prints who does not get out.
+- `node tools/quick/look2-view.js PORT PLACE PREFIX look=new 'VIEWS' [hero]`: fixed cameras, also in front of a person by name (`["@rosa", 3, .3, 28]`), with draw calls and triangles. The same views with `look=old` give the pair "old next to new". `TOG=1` takes the same pose with the people look on and off.
+- `node tools/quick/look2-plan.js PORT PLACE PREFIX look=old 'VIEWS'`: plan views from above.

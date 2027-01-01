@@ -160,6 +160,8 @@ const MORE = {
     for (const [s0, sd, n] of [[-3.6, -1, 5], [37.0, 1, 5], [48.5, -1, 4], [60.5, 1, 4], [9.4, -1, 3]]) for (let i = 0; i < n; i++) { const p = L(s0 + i * .56, sd * (HALF - .24)), t = .85 + R() * .3; K.thing('pot', p.x, p.z, R() * 6, { s: .85 + R() * .3, c: i % 3 === 1 ? [1, .85, .45] : [t, t, t] }); }
     for (const s of [5.5, 17.5, 30.5, 43, 55, 63]) { const p = L(s + R(), .1 + (R() - .5) * .5); K.wet(p.x, p.z, 1, { ry: p.h + (R() - .5) * .3, sx: 1.0 + R() * .7, sz: 2.4 + R() * 1.6 }); }
     K.scatter(10, R => { const sd = R() < .5 ? -1 : 1, p = L(R() * 64, sd * (HALF - .75 - R() * .5)); K.wet(p.x, p.z, 1, { ry: p.h, sx: .7 + R() * .5, sz: 1.2 + R() * 1.3 }); });
+    K.scatter(46, R => { const p = L(-6 + R() * 72, (R() - .5) * 4.6); K.stain(R() < .8 ? 'damp' : 'moss', p.x, p.z, 1, { ry: R() * 6.28, sx: 1.6 + R() * 2.2, sz: 1.4 + R() * 2.0, k: .55 + R() * .35 }); });
+    { const p = L(-1.6, 2.5); K.thing('table', p.x, p.z, 0); solid(-1.6, 2.5, .45); for (const d of [-.62, .66]) { const q = L(-1.6 + d, 2.42); K.thing('chair', q.x, q.z, Math.atan2(p.x - q.x, p.z - q.z) + .3); } for (const j of [0, 1]) { const q = L(-4.6, 2.62); K.thing('crate', q.x, q.z, q.h + .2 * j, { y: j * .305 }); } }
     K.scatter(70, R => { const s = -6 + R() * 72, sd = R() < .5 ? -1 : 1, p = L(s, sd * (HALF - .45)); K.stain('damp', p.x, p.z, 1, { ry: p.h, sx: 1.2 + R() * .8, sz: 2 + R() * 2.4, k: 1 }); });
     K.scatter(26, R => { const p = L(R() * 64, (R() - .5) * 5); K.stain('crack', p.x, p.z, 1.3 + R() * 1.1, { ry: R() * 6.28, k: .85 }); }); },
   school(K) { const R = K.R, RED = [[.85, .55, .12], [.90, .68, .18], [.80, .45, .10], [.88, .60, .15], [.70, .40, .10], [.92, .74, .25]], leaf = (x, z) => K.flat(R() < .75 ? 'leafA' : 'leafB', x, z, .10 + R() * .07, { ry: R() * 6.28, c: RED[R() * 6 | 0], rx: (R() - .5) * .25, rz: (R() - .5) * .25, y: .012 + R() * .02 });
@@ -172,13 +174,13 @@ const MORE = {
     K.thing('mat', -9.6, -4.7, 0).thing('mat', -10.62, -4.66, .05).thing('mat', 9.0, 1.3, 1.57);
     K.thing('rack', 10.5, 1.3, -Math.PI / 2).thing('rack', -12.9, 6.8, Math.PI / 2);
     K.thing('well', -9.4, 8.4, .3).thing('bucket', -8.45, 8.95, 1).thing('bucket', -8.6, 7.5, 2, { rz: 1.5, y: .13 });
-    for (const [x, z] of [[-2.3, 10.1], [2.3, 10.1], [-6.7, 3.5], [6.7, 3.5], [-5.6, -5.75], [5.6, -5.75]]) K.thing('andon', x, z, (R() - .5) * .3).glow('andonGlow', x, z, 0);
+    for (const [x, z] of [[-2.3, 10.1], [2.3, 10.1], [-6.6, -1.2], [6.6, -1.2], [-5.6, -5.75], [5.6, -5.75]]) K.thing('andon', x, z, (R() - .5) * .3).glow('andonGlow', x, z, 0);
     for (let i = 5; i < 8; i++) K.flat('zori', -6.6 + i * .62 + (R() - .5) * .1, -6.36 + (R() - .5) * .04, .30, { ry: Math.PI + (R() - .5) * .3, y: .012 }); },
   newyork(K) { const R = K.R, KY = .14;
     K.thing('barrier', 9.6, -2.15, .05, { y: KY, s: .8 }).thing('barrier', 9.6, -4.05, -.08, { y: KY, s: .8 }).thing('barrier', 8.78, -3.1, 1.57, { y: KY, s: .8 });
     K.thing('cone', 8.6, -1.9, .4, { y: KY }).thing('cone', 8.55, -4.3, 2, { y: KY });
     for (const [x, z, s, y] of [[7.0, 5.7, 1, 0], [7.4, 5.05, .9, 0], [6.95, 4.5, 1.1, 0], [7.15, 5.2, .8, .42], [7.5, 5.9, .75, 0]]) K.thing('bag', x, z, R() * 6, { y: KY + y, s });
-    K.thing('can', 7.1, 7.45, 1, { y: KY }).thing('can', 7.25, 6.6, .4, { y: KY + .25, rz: 1.5708 }).thing('lid', 7.9, 6.9, 0, { y: KY, rx: .12 });
+    K.thing('can', 7.45, 6.55, .4, { y: KY + .25, rz: 1.5708 }).thing('lid', 8.05, 7.0, 0, { y: KY, rx: .12 });
     K.scatter(9, R => K.flat('paper', 7.5 + R() * 1.1, 6.2 + R() * 1.2, .16 + R() * .10, { y: KY + .01, ry: R() * 6, c: [.80, .79, .74] }));
     for (let i = 0; i < 6; i++) K.flat('paper', 9.46 - R() * .08, .7 + i * .5 + R() * .2, .30 + R() * .08, { y: KY + .13, ry: (R() - .5) * .5, rz: 1.15 + R() * .2, c: [.82, .81, .76] });
     K.scatter(9, R => K.flat('paper', 8.6 + R() * .9, .3 + R() * 3.6, .18 + R() * .10, { y: KY + .01, ry: R() * 6, c: [.78, .77, .72] }));
