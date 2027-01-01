@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A night sky over a big city, for the new look (look2-world.js), made from a photographed cloudy day sky.
 
-    python3 sky2-night.py in_4k.hdr ../../limoges/data/sky2-<place>.jpg [quality] [turn]
+    python3 sky2-night.py in_4k.hdr ../../limoges/data/sky2-<place>.jpg [quality] [turn] [height of the moon in degrees]
 
 The photograph gives the shapes of the clouds, and the bright patch where its sun stands behind them becomes the moon behind the clouds.
 The colours are ours: the clouds are lit from below by the town, warm and bright near the horizon, cold and dark overhead,
@@ -20,6 +20,8 @@ if __name__ == '__main__':
     turn = float(sys.argv[4]) if len(sys.argv) > 4 else .49
     # where the sun is: the middle of the brightest part, found in a soft copy so that one hot point does not decide
     small = np.asarray(Image.fromarray(np.log1p(lum)).resize((96, 24), Image.BOX)); y, x = np.unravel_index(np.argmax(small), small.shape); sunU = (x + .5) / 96; sunEl = 90 - (y + .5) / 24 * 90
+    # the moon stands where the sun of the photograph stood, or as high as the place wants it (then the row in SKIES gets this height, and the picture is not tilted)
+    if len(sys.argv) > 5: sunEl = float(sys.argv[5])
     H, Wd = 1024, 4096; L = np.asarray(Image.fromarray(lum).resize((Wd, H), Image.LANCZOS)).astype(np.float32); L = np.maximum(L, 1e-5)
     el = (1 - (np.arange(H, dtype=np.float32) + .5) / H)[:, None]; u = ((np.arange(Wd, dtype=np.float32) + .5) / Wd)[None, :]
     # the shapes of the clouds, without the big slope of brightness from the sun to the other side
@@ -29,15 +31,15 @@ if __name__ == '__main__':
     town = .5 + .5 * np.cos((u - sunU - turn) * 2 * np.pi)
     def ramp(e, stops):
         xs = [s[0] for s in stops]; return np.stack([np.interp(e, xs, [s[1][k] for s in stops]) for k in range(3)], -1)
-    # light of the town on the underside of the clouds: the orange of street lamps at the horizon, a dull rose, then grey violet, then almost nothing
-    glow = ramp(el[:, 0], [(0, (1.00, .50, .24)), (.05, (.84, .38, .25)), (.14, (.40, .21, .27)), (.30, (.13, .10, .19)), (.60, (.04, .045, .10)), (1, (.02, .025, .06))])[:, None, :]
+    # light of the town on the underside of the clouds: the orange of street lamps at the horizon, then amber, then brown grey, then almost nothing: a dark blue night, clouds lit from below
+    glow = ramp(el[:, 0], [(0, (1.00, .56, .26)), (.05, (.82, .44, .22)), (.14, (.38, .24, .17)), (.30, (.11, .09, .10)), (.60, (.03, .036, .06)), (1, (.014, .02, .04))])[:, None, :]
     fall = (np.exp(-el * 6.) * 1.8 + np.exp(-el * 2.2) * .22 + .02)[..., None]
     k = (.25 + .75 * town)[..., None] * (.10 + .90 * c[..., None] ** 1.6)
-    base = ramp(el[:, 0], [(0, (.020, .016, .030)), (.3, (.006, .008, .020)), (1, (.002, .003, .010))])[:, None, :]
+    base = ramp(el[:, 0], [(0, (.014, .018, .036)), (.3, (.006, .011, .028)), (1, (.003, .006, .018))])[:, None, :]
     out = base + glow * fall * k
     # the moon behind the clouds: a cold bright patch with the shapes of the photograph, and a wide weak glow
     m = (np.exp(-(ang / .07) ** 2) * 1.2 + np.exp(-ang / .25) * .22)[..., None] * (.25 + .75 * c[..., None]) * np.array([.62, .74, 1.0], np.float32)
-    out = out + m * .30
+    out = out + m * .15
     # holes in the clouds: a few stars overhead, none in the glow
     rs = np.random.RandomState(7); st = rs.rand(H, Wd) ; stars = (st > .99965).astype(np.float32) * rs.rand(H, Wd) * np.clip((.42 - c) * 4, 0, 1) * np.clip((el - .25) * 3, 0, 1)
     out = out + stars[..., None] * np.array([.8, .9, 1.0], np.float32) * .6

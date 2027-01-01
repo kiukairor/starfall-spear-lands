@@ -40,7 +40,7 @@ export default { name: 'Not a Plane', line: 'Midnight. The roof of the tower. Th
     const lum = await makeLumen(); lum.position.copy(L0); lum.rotation.y = -1.15; scene.add(lum); W.lum = lum; const li = (c, i, d, x, y, z) => { const l = new T.PointLight(new T.Color(...c), i, d, 1.6); l.position.set(x, y, z); scene.add(l); return l; }; W.under = li([.55, .8, 1.2], 3, 12, 0, .5, 1.6); li([1, .72, .45], 5, 9, -7.2, 2.3, -9.9); W.key = li([1, .78, .62], 0, 5, 0, -9, 0); W.up.push(t => { const o = W.shot; if (o?.lit) { W.key.position.copy(o.p).lerp(o.q, .3); W.key.position.y += .4; W.key.intensity = o.lit; } else { const m = W.eyeP; if (m) { W.key.position.set(m.x + Math.sin(m.yaw + .8) * 1.7, 2.1, m.z + Math.cos(m.yaw + .8) * 1.7); W.key.intensity = 2.6; } else W.key.intensity = 0; } W.under.intensity = 2.2 + 16 * lum.userData.power.value; });
     scene.add(new T.HemisphereLight(new T.Color(.42, .34, .62), new T.Color(.62, .34, .30), .75)); W.acts = [];
     // the new look (look2.js): the new set is in roof2.js
-    if (N2) { roof2(K, scene, W, Q); const W2 = K.done(V(0, 3, 0), 1.15); live2(K, scene, W, Q); clutter2('roof', { scene, W }); return W2; }
+    if (N2) { roof2(K, scene, W, Q); const W2 = K.done(V(0, 3, 0), 1.15); live2(K, scene, W, Q, renderer); clutter2('roof', { scene, W }); return W2; }
     return K.done(V(0, 3, 0), 1.15); },
   people(W, c, me) { W.up.push(() => { W.eyeP = me; }); for (const f of Object.values(c)) { f.calm = true; f.root.visible = false; f.x = 60; f.lift = 0; } W.voices = { Driver: c.d1 }; },
   async begin(W, { say, choose, goal, tip, me, cast: c, snd, post, look, live, wait, fade, next, touch }) {

@@ -1007,3 +1007,36 @@ The lengths are measured (until 5% of the peak). The first thuds were too deep f
 - Shadows at the feet see only what is in the picture: a thing that hides the feet takes the shadow away.
 - The colour tables were chosen by eye from pictures in software, never on a real screen beside the old look in motion.
 - The near shadow draws every caster of the place again (the places are a few big merged shapes, so cutting by distance saves nothing).
+
+## Wave 1 of the new look: the roof in Tokyo (1 January 2027)
+
+**A proposal, built, the author has not seen it.** The place `roof` has a second set behind the old/new switch (key L, `?look=old|new`). With the old look the place is as it was: same draw calls, same triangles, the same picture as on `wouahhh`. Story, words, ways and the trigger at the white machine are not changed.
+
+**What stands behind the switch** (all in the new file `look-tests/limoges/roof2.js`; `roof.js` has a few hooks: one import line, `N2`, `get far()`, the line of the town, the end of `make()`):
+
+- **`city2()`: a town of its own**, instead of `town()` of `tokyo-night.js`. Low roofs close by (nothing higher than our roof inside 118 m: the flight goes round at 66 to 78 m), a ring of 15 named towers (`HERO`, by block), a middle town with groups of towers (`CL`), a far skyline to 2 km, streets with lamps and cars, signs with plain words, red lamps that blink. One draw call for all houses (the machines on their roofs are in it, kind 5), one for signs, one for screens, one for all small lights, one for the streets.
+- **Its own haze** (`HAZE`, `haze2()`, numbers in `AIR`): every surface of the town fades by itself, warm near the horizon and below it, bluer above, thicker low down. The haze pass of `post.js` is switched off by the story during the flight, and it would fill everything below the roof with one colour, so `LOOKS.roof` has `air: 0`.
+- **Three big screens** (`screenM`): hills at dawn, a wave, a white cup of tea with a line of gold. No words, no faces, no brand. `screenC()` gives the colour a screen throws at this moment: the walls near it get that light (`screens()` in the shader of the houses), and so does the wet roof (`glow` in `live2`).
+- **`roof2()`: the things on the roof**, built into the merged shapes of the old roof before `K.done()`, so they cost no draw call: four air machines with pipes, a duct with a pipe for warm air, a lying tank, a tray of cables with a switch cabinet, a mast with aerials and two lamps on the stair house, a wind sock pole with a lamp, a hatch with light from below, a second rail and rust at the posts, lamps in the floor round the machine. All of them stand at the walls, each has a circle in `W.solid`. **A new wet floor** (`FLOOR2`): the same slabs, lines and H, with big puddles that are real mirrors.
+- **`live2()`: light and life.** Three lights on the white machine: a warm spot from the stair house (with a shadow), a cold lamp on the pole of the wind sock behind it, and the colour of the big screen. The shape of the Lumen is not touched; only `envMapIntensity` in this place. Fans that turn and a wind sock that flies (one shape, `moverM`), steam from the pipe (`steamM`). The moon: the layer draws a warm sun with a wide glow; here its line in the sky shader is replaced once by a small cold disc.
+- **Rows of the layer:** `PILOT.push('roof')` (`look2.js`), `SKIES.roof`, `LOOKS.roof`, `PLACES.roof` (`clutter.js`: stains, rust streaks, crates, cones, pigeons on the wall, cables through the air), `PLACE.roof` (`patina.js`).
+- **The sky** `data/sky2-roof.jpg` is made by the new tool `tools/make/sky2-night.py` from a photographed cloudy sky (Poly Haven, CC0, in `CREDITS.md`): it keeps the shapes of the clouds and paints the night: the glow of the town from below, stronger on one side, a moon patch, a few stars. Usage in its first lines. The fifth number is the height of the moon: give the height of the moon of the place, and the same number as `sunEl` in `SKIES`, or the moon is seen twice.
+
+**How to use it for another night town:** `city2(scene, W, Q, { seed, own: [x, z, w, d, top] })` can be called by any place that stands above street level `DEEP`; `HERO`, `CL`, `IRON` and the ring sizes are at the top of the function. A place that sees further than 400 m needs `far` (here only for the new look). For a new night sky: one run of `sky2-night.py`.
+
+**Traps found**
+- **A number that is the same for a whole house must be rounded in the fragment shader** before dice are made of it (`vR0` in `front2`). It arrives with a last digit that differs from point to point, and `fract(sin(x) * 43758.)` makes big noise of that: every lit window was full of dots. `tokyo-night.js`, where this shader comes from, passes its number the same way (`vR`); whether its windows show it was not checked, and nothing was changed there. Seen in software drawing only: a real graphics card may not show it at all.
+- zsh: `$IP:wh/` is read as `$IP` with a modifier. Write `${IP}:wh/`.
+- The key **L** loads the page again with the other look. A test that presses every key must leave it out.
+
+**Numbers** (Medium, 960 x 540, software drawing, four fixed cameras): old 65 / 60 / 58 / 72 draw calls and 0.23 M triangles; new 89 / 88 / 76 / 102 and 0.32 M. That is 1.31 to 1.47 times the draw calls (limit 1.5). New data: 0.2 MB.
+
+**Tested** (rented machine, software drawing): `tower-limoges.js roof` plays the roof to the end of the flight with the new look, pictures looked at; `walls-limoges.js roof`: nothing crossed; `tools/quick/roof-keys.js` (new): a real W key into every new thing from six sides, 98 walks, nobody stuck, nobody through the wall, then the story with every key pressed at random to the next place, no page error; look=old against `origin/wouahhh` with the same four cameras: same draw calls and triangles, same picture (people sway); `tools/quick/roof-plain.js` (new): the plain address in a phone-sized and a laptop-sized window.
+
+**Open**
+- Never seen on a real graphics card, a real phone or by hand. Only the level Medium was looked at closely.
+- The roof things and the small things were looked at in stills, not each one from close.
+- The towers are boxes: no setbacks, no round shapes. From the flight the low roofs close by are plain.
+- The warm spot makes a bright pool on the wet floor in front of the machine when one comes out of the stair house.
+- The screens give light to walls, but the puddles mirror them only where they stand in the mirror picture.
+- The steam is thin; against the dark sky one hardly sees it from far.

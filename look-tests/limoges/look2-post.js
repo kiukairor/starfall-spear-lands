@@ -18,7 +18,7 @@ export const LOOKS = {
     grade: { lift: [.000, .004, .008], gain: [1.04, 1.0, .94], gamma: [1.02, 1, .97], sat: 1.12, con: 1.12, toe: .22, fade: 0, lo: [.74, 1.0, 1.10], hi: [1.09, 1.0, .85], skin: .6 } },
   // wave 1, the roof in Tokyo at night: blue-green shade, warm lamps; the haze of the town is made by the town itself (roof2.js), so air is 0
   roof: { key: .075, amt: .3, lo: .85, hi: 1.25, cs: .7, len: .26, blur: .5, glow: [.21, .18, .20], th: [1.2, 5], roll: .12, deep: .55, deepC: [.10, .11, .17], split: 1, sunC: [.94, .99, 1.07], shadeC: [1.03, .97, 1.0], air: 0, halo: 0, rays: .3,
-    grade: { lift: [.002, .004, .012], gain: [1.03, 1.0, .98], gamma: [1, 1, 1.02], sat: 1.04, con: 1.12, toe: .20, fade: 0, lo: [.84, .98, 1.12], hi: [1.07, 1.0, .92], skin: .6 } },
+    grade: { lift: [.001, .004, .012], gain: [1.03, 1.0, .98], gamma: [1, 1, 1.02], sat: 1.04, con: 1.12, toe: .20, fade: 0, lo: [.84, .98, 1.12], hi: [1.07, 1.0, .92], skin: .6 } },
   // film of 1989: a little faded, a strong blue sky
   newyork: { key: .165, amt: .5, lo: .80, hi: 1.35, cs: .9, len: .30, blur: .55, glow: [.16, .14, .11], th: [1.5, 5], roll: .10, deep: .85, deepC: [.13, .14, .19], split: 1, sunC: [1.09, 1.0, .86], shadeC: [.86, .91, 1.01], air: 2.2, halo: .5, rays: 1.5,
     grade: { lift: [.006, .006, .010], gain: [1.02, 1.0, .96], gamma: [1, 1.015, .97], sat: .93, con: 1.07, toe: .10, fade: .035, lo: [.95, 1.01, 1.06], hi: [1.05, 1.0, .90], hue: [215, 45, 1.45], skin: .6 } },
