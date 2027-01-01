@@ -37,10 +37,12 @@ CAST = {
  'Sir Tock': ('6*0.5+9*0.5', .96, -.6, 'en', 'iron'), 'Ladybird': ('2*0.5+0*0.5', 1.16, 1.4, 'en', ''),
  'Bagel': ('6*0.6+9*0.4', .98, -1.4, 'en', 'helmet'), 'Pretzel': ('7*0.5+6*0.5', 1.12, .9, 'en', 'helmet'),  # Voss's men in New York, 1989 (agents-ny.js)
  'Waffle': ('9*0.5+6*0.5', 1.08, .4, 'en', 'helmet'), 'Endive': ('5*0.5+7*0.5', .96, -1.0, 'en', 'helmet'), 'Teatime': ('7*0.7+5*0.3', 1.10, 1.2, 'en', 'helmet'), 'Lunch': ('6*0.5+5*0.5', .94, -1.8, 'en', 'helmet'),  # Voss's people at the street fair of Roubaix (lille-story.js) and in the city of the robots (wish-story.js)
+ 'You (girl)': ('1', 1.08, 2.6, 'en', ''), 'Tata': ('3*0.7+2*0.3', .90, -1.8, 'en', ''), 'The woman': ('3*0.7+2*0.3', .90, -1.8, 'en', 'helmet'),  # the hero as a girl, and the hero grown up as a woman (hero.js). Voices of their own: never 8, never 4, nobody else's
  'F': ('0', 1.08, 0, 'fr', ''), 'M': ('7*0.5+9*0.5', 1.06, 0, 'fr', ''), 'CF': ('0*0.5+2*0.5', 1.06, 0, 'en', ''), 'CM': ('6*0.5+7*0.5', 1.06, -.5, 'en', '') }
 # how it is said, where the words alone are not enough: speed, and a sound before it
 HOW = {'HIT the road, Jack! And don’t you come back no ...': (.96, ''), '... Papi?': (.84, ''), 'Papi. No. No, no. It’s me!': (1.0, ''), 'I didn’t look. I didn’t even look.': (.88, ''), 'I hurt people.': (.86, ''), 'So I called you. I said that I was in danger.': (.90, ''), 'You came at once. You always come. And at twelve minutes past four it was over.': (.90, ''), 'Nobody had attacked me. Nobody made me do it. It was only too quiet.': (.88, ''), 'Papi. I didn’t look. I should have looked. I’m so sorry.': (.90, ''), 'It was too quiet.': (.86, ''), 'And it was easy. I liked it that it was easy.': (.88, ''), 'I can’t ... I can’t win.': (.88, ''), 'Excuse me. Do you read Japanese?': (.90, ''), 'No. It’s not.': (.80, ''), 'No. Good. I’m glad.': (.86, ''), 'Two hundred clocks?': (.88, ''), 'He’s cold.': (.86, ''), 'Kaz. I’m so sorry.': (.88, ''), 'Grandfather?': (.95, ''), 'Why can’t I hear the clocks?': (.92, ''), '... I’m so sorry.': (.88, '<breath> '), 'You don’t sound glad.': (.95, ''), 'ARIA. It wasn’t him.': (.92, ''), 'Two cups. Both are empty. And both are still a little warm.': (.98, '')}
 NAMES = {'Limoges': 'Leemozh', 'Beaubreuil': 'Bobroy', 'Beaublanc': 'Boblon', 'Roubaix': 'Roobay', 'Lille': 'Leel', 'Maroilles': 'Marwal', 'wassingue': 'wassang', 'Gérard Philipe': 'Zherar Fileep', 'Dacoury': 'Dakoory', 'Raymond': 'Raymon', 'Limougeaud': 'Leemoozho', 'clafoutis': 'clafootee', 'Yann': 'Yan'}  # French names: written so that an English voice says them the French way (measured against the same voice speaking French; the author asked for it)
+NAMES = {'Limougeaude': 'Leemoozhod', **NAMES}  # the longer word first, or the shorter one is found inside it
 # a word in capital letters is loud on the screen. The voice would spell it letter by letter ("G, I, V, E"), so it gets the word in small letters. Only ARIA is a name
 def calm(t):
     def f(m):
@@ -90,12 +92,25 @@ KREOL = {
  'It stopped. At the gate. It just ... stopped!': 'Li la arété. Dovan baro. Li la ... arété minm !',
  'You see? It’s only shy.': 'Ou oi ? Li lé rienk timide.',
  'Like the place where it comes from. Close your eyes.': 'Parèy landroi ousa i sort. Ferm out zié.',
+ # what Elie and Lina say to a girl (hero-words.js). "Li" is he and she. Written by hand, to be checked by somebody from the island
+ 'Gramoun! She’s thirsty now!': 'Gramoune ! Li na soif astèr !', 'Now drink, girl. Slowly.': 'Astèr boir, ti fi. Dousman.', 'Then she’s thirsty.': 'Alor li na soif.', 'Show me your hands, girl.': 'Fé oir out min, ti fi.',
+ 'Many years ago a woman sat on that chair. She had your laugh.': 'Lontan, in fam la assiz dessi shèz la. Li navé out rir.', 'She said that, too.': 'Li osi, li la di sa.',
+ 'She left me a glass. A girl will come over the lava, she said. She’ll be thirsty. Keep it for her.': 'Li la less amoin in vèr. In ti fi va vnir par dessi la lave, li la di. Li va ansoif. Gard ali pou li.',
+ 'And a glass without bissap is only a glass. Five red flowers, girl. From my garden.': 'É in vèr san bissape, sa in vèr, sé tou. Sink flèr rouz, ti fi. Dann mon zardin.',
+ 'He mended the clock of our church, after the lava. He wrote: give it to the girl. Gently.': 'Li la réparé zorloz nout légliz, apré la lave. Li la ékri : done sa lo ti fi. Dousman.',
+ 'Drink, girl. Slowly. One doesn’t run in front of a mountain.': 'Boir, ti fi. Dousman. I kour pa dovan in montagne.',
 }
 def key(who, s):  # the same small sum as in story.js
     h = 2166136261
     for c in who + '|' + s: h = ((h ^ ord(c)) * 16777619) & 0xffffffff
     return format(h, '08x')
 MORE = ('tunnels.js', 'jiu.js')
+# The hero as a girl (limoges/hero.js, limoges/hero-words.js). Every line of the hero is recorded once more in her voice, every line of Tonton in Tata's,
+# and what others say about her ("my girl", "she") in the voice of the one who says it. Nothing old is recorded again or replaced.
+# Her recordings are packs of their own, voice-<chapter>-her.json: the game loads them only for a girl. The race in Tokyo is a page of its own and has none.
+HER_WHO = {'You': 'You (girl)', 'Tonton': 'Tata', 'The man': 'The woman'}
+HERS = {a.replace("\\'", "'"): b.replace("\\'", "'") for w, a, b in re.findall(r"^ \['((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)'\],?$", open(os.path.join(G, 'hero-words.js'), encoding='utf8').read(), re.M)}
+def her(L): return list(dict.fromkeys((HER_WHO.get(w, w), HERS.get(t, t)) for w, t in L if w in HER_WHO or t in HERS))
 def lines():
     global BY; BY = {}
     L, S = [], r"'((?:[^'\\]|\\.)*)'"; un = lambda t: t.replace("\\'", "'")
@@ -116,6 +131,7 @@ def lines():
         if big >= 0: L += [('Shiyo (big)', t) for w, t in L[n0:] if w == 'Shiyo' and "'Shiyo', '" + t in s[big:s.find("next('newyork')", big) if f == 'stage.js' else None]]
         if f == 'main.js': L += [(w, 'Pardon. Tu as raison.') for w in 'FM'] + [(w, 'Sorry. You’re right.') for w in ('CF', 'CM')]
         BY['race' if 'tokyo' in f else f[:-3]] = [key(*x) for x in dict.fromkeys(L[n0:])]
+        if 'tokyo' not in f and her(L[n0:]): H = her(L[n0:]); BY[f[:-3] + '-her'] = [key(*x) for x in H]; L += H
     return list(dict.fromkeys(L))
 def main():
     import sherpa_onnx, soundfile as sf
