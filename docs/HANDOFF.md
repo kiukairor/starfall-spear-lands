@@ -1058,7 +1058,7 @@ The lengths are measured (until 5% of the peak). The first thuds were too deep f
 **What stands behind the switch**
 - **Two rooms behind the windows of the home** (living room with the soup on the table, kitchen), with a faked inside light (`inside2.js`). Their light falls into the garden with the cross of the window. All lights of the home follow `W.home`: when the story makes the house dark, the rooms, the light in the garden and the halo at the door go out with it.
 - **The night has a new shape.** The moon stands low in the north, in the gap between the far towers: one sees it from where one starts and all the way up the lane, and trees and lamp posts throw long shadows toward the camera. The sky is made by code (torn clouds that drift, silver where they are thin, stars in the gaps). Moon side blue, lamp side orange.
-- **Street lamps:** a halo, a soft beam, a pool on the ground, moths. **Blocks:** every lit window is another room (warm, cold, a television that flickers, curtains, a blind), lit halls at the doors, red lamps on the far towers, a sheet of haze before them. Thin mist over lawns, court and square, blue in the moon and orange near a lamp.
+- **Street lamps:** a halo, a soft beam, a pool on the ground, moths. **Blocks:** every lit window is another room (warm, cold, a television that flickers, curtains, a blind), lit halls at the doors, red lamps on the far towers, a sheet of haze before them. Three lamps on arms light the big picture of the cup (`cupLamp()`). Thin mist over lawns, court and square, blue in the moon and orange near a lamp.
 - **Things of a family:** a bike, a ball, a hose, a watering can, boots and a doormat, washing on a line, a paper on the bench, smoke from the chimney, bins at the gates, a cat on the wall, pots; on the square seams of tar, iron covers, grates, leaves, a chalk hopscotch, a football at the court.
 - **The morning** (the same place after the cell): a photographed sky, a low warm sun a little higher than before, warm mist, the lamps off, the kitchen still lit.
 
@@ -1076,7 +1076,8 @@ The lengths are measured (until 5% of the peak). The first thuds were too deep f
 
 **Open**
 - Never seen by hand, on a real phone or a real graphics card; only in software drawing on a rented machine.
-- The mist is flat sheets: from above (key V) one sees what they are. On the lane near the home the ground is pale with mist and lamp light.
+- The mist is small stacks of thin flat nets (`mist()`); there is none within about 11 m of the camera, so it cuts nothing near the hero and the ground there keeps its stones and puddles. From above (key V) one still sees what it is.
+- On the lane in front of the home the low moon makes a bright patch on the wet ground, and the shadow of the home cuts it with a straight edge. It is real light. Its edge cannot be made softer from the set file: how soft shadows are is one setting for the whole game.
 - The blocks have no new balconies and no stair-house lights; only windows, doors and haze are new.
 - The trees are the old ones. Lamps light them a little more (the four real lamp lights are stronger), there is no new leaf work.
 - The sky of clouds costs one noise shader over the sky; on the lowest quality level it is the same shader.
