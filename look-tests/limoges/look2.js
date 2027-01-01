@@ -21,6 +21,9 @@ try { const q = new URLSearchParams(location.search).get('look'); if (q === 'old
 try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { }
 export const LOOK2 = on;
 export const look2For = id => LOOK2 && PILOT.includes(id);
+// the new fights (fight2.js, fight3.js) can also run in a place that has no new light yet: its name goes into this list, and its fights say `place: 'name'`
+export const FIGHTS = ['tower'];   // the tower in Tokyo: lobby, floors 24 and 41, the leader
+export const fight2For = id => LOOK2 && (PILOT.includes(id) || FIGHTS.includes(id));
 // flip and load again. The place goes into the address (#place), so the same place opens, and "?look=" says which look
 export function look2Flip(place) {
   try { localStorage.setItem(KEY, LOOK2 ? '0' : '1'); } catch { }

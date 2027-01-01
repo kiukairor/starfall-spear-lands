@@ -4,6 +4,7 @@
 // First visit: one lies at a wrong drain and reports to nobody, one waits at the red light. Second visit (after the toy world): they are two drains further. One can walk past behind their backs, use the road, or say hello and fight.
 // Everything is hooked onto the place from outside (hookNY, last lines of newyork.js), so that the long lines of newyork.js stay as they are.
 import * as T from './lib/three.module.min.js'; import { V, clamp, smooth, Build, canvas, pic } from './kit.js'; import { driver } from './drivers.js'; import { Fighter, bare, umbrella, lay } from './fighter.js'; import { Fight } from './fight.js'; import { give } from './hands.js'; import { evening } from './things.js'; import { sawVoss } from './voss-kit.js';
+import { watchers } from './fight3.js';
 const TAU = 6.28319, KY = .14, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), std = (o = {}) => new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: T.DoubleSide, ...o }), mesh = (b, o) => { const e = b.mesh(std(o)); e.castShadow = e.receiveShadow = true; return e; };
 // ---- Voss himself is the man with the watch. That he was seen here is written down with sawVoss() of voss-kit.js (browser storage 'starfall-voss-seen'). In the second place where he is seen the hero says: "That guy again?"
 // ---- things
@@ -99,6 +100,7 @@ function run(W, o, again, G) { const { me, cast: c, snd, live, say, tip, touch, 
 // ---- the hook: the place itself is not changed, three of its steps get a second half. Also used by the dark New York, which has none of these men: then nothing happens
 export function hookNY(place, G = {}) { const { cast, people, begin } = place; G.id ||= 'newyork';
   place.cast = async (Person, loadMoves) => { const c = await cast.call(place, Person, loadMoves); if (!c.bagel) Object.assign(c, await agents(Person)); return c; };
+  { const cast2 = place.cast; place.cast = async (...a) => { const c = await cast2(...a); watchers('newyork', () => Object.values(c)); return c; }; }   // the people of the avenue watch a fight (fight3.js)
   place.people = (W, c, me, town) => { people.call(place, W, c, me, town); if (!c.bagel || !c.pretzel || !c.rosa) return; const scene = me.root.parent, A = W.agents = { paper: paper() }; A.paper.visible = false; scene.add(A.paper); W.soft.push(A.paper); for (const [s, z] of DRAINS) { const d = drain(s * KX, z); scene.add(d); W.soft.push(d); } for (const p of [c.bagel, c.pretzel]) { p.calm = true; p.think = null; p.x = 60; p.z = 60; } };
   place.begin = (W, tools) => { const again = globalThis.__back || 0; try { run(W, tools, again, G); } catch (e) { console.error(e); } return begin.call(place, W, tools); };
   return place; }

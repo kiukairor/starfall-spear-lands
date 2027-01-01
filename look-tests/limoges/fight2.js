@@ -1,4 +1,4 @@
-// The new fights of the pilot. Everything here sleeps until look2For(place) says yes: with the switch off, fight.js runs exactly as before.
+// The new fights of the pilot. Everything here sleeps until fight2For(place) says yes: with the switch off, fight.js runs exactly as before.
 // What changes: a hit sounds and looks like what it is (fist, wood, paper, steel; on a body or on a guard), hits have weight in time
 // (a short stop by strength, slow motion only for a perfect guard and the last blow), the enemy's blow is heard when it begins,
 // blows 2 and 3 of the chain do something, and the camera stands to the side, closer and lower, and moves with the blows.
@@ -8,7 +8,7 @@ import * as T from './lib/three.module.min.js';
 import { V, clamp, mix, smooth, noise, canvas, pic } from './kit.js';
 import { P } from './fighter.js';
 import { Skills } from './kase.js';
-import { look2For } from './look2.js';
+import { fight2For } from './look2.js';
 
 // ---- the numbers to tune (seconds, metres)
 export const FEEL = {
@@ -22,6 +22,12 @@ export const FEEL = {
   cam: { near: .74, y: 1.42, side: [.50, .76], drift: .09 },       // 26% closer, 1.42 m high, 29 to 44 degrees to the side, a slow drift
   pain: .5,                                                        // the face shows pain for this long after a hit
   tired: { hands: .04, knees: .018, chin: .07, rec: .10, pant: .5 }, // tired = 1 - life / all lives: hands 4 cm lower, knees a little deeper, chin down; a tired enemy needs up to 10% longer to come back (with 30% somebody who only strikes beat Ren 8 times of 10, and Ren is there to teach the opposite); from half tired one hears the breath
+  // part 2 (fight3.js). guard: the whole body waits: knees bent, hips over the back foot, a little forward, chin down, shoulders turned, the front foot further out; fists at the chin, elbows in; breath that one sees, more when tired; weight that goes from foot to foot
+  guard: { hero: 0, knees: .060, back: .050, lean: .06, chin: .08, turn: .08, lead: .05, fistY: .135, fistIn: .78, elbow: [.30, -.95, -.05], breath: [.010, .030], sway: [.018, .007], T: [1.7, 2.3], Tbare: [1.0, 1.4] },
+  step: { in: .13 },                                               // he steps in and out by this much while he waits and circles
+  wait: { short: .35, push: .035, from: .6, full: 2.4 },            // his blows come in pairs: a short look, two blows, a long look. On average he waits as long as before. While nobody strikes, the camera comes 3.5% nearer
+  knee: { on: 1, after: .5, T: .80, down: .24, up: .30, hy: .375, pitch: .92, hand: [.30, .045, .22] },   // a heavy hit in the middle of a fight: a knee and a hand on the floor, up again after T; the other one waits
+  crowd: { far: 13, near: 2.7, back: 1.1, max: 2.4, turn: 2.2, n: 6 },   // people who watch: they look from this far, step back when a fighter is this near (never further than max from their place)
   ownEye: { newyork: 1 },                                          // places whose old fight camera steps aside by itself: the new one does that alone, and only asks the map for walls
 };
 
@@ -87,9 +93,9 @@ const hard = t => t === 'steel' || t === 'light', woody = t => t === 'wood' || t
 const HURT = { L: { sp: [-.58, .28, .28], hd: [.32, .24] }, R: { sp: [.52, .28, -.28], hd: [-.32, .24] }, back: { sp: [-.10, -.26, .05], hd: [.06, -.04], hf: -.19, hy: .765, g: [0, .06, -.06] }, fold: { sp: [-.12, .70, .07], hd: [.05, .48], hf: -.23, hy: .705, g: [0, -.10, .02] } };
 const hurtPose = (d, kind) => { const B = d.blade.userData.stance ? P.hurtH : P.hurt, o = HURT[kind], c = d.hp2 ||= {}; return c[kind] ||= { ...B, G: B.G.clone().add(V(...(o.g || [0, 0, 0]))), sp: o.sp, hd: o.hd, hy: o.hy ?? B.hy, hf: o.hf ?? B.hf }; };
 const hurtKind = (a, d, heavy, soft) => { const m = a.move; if (soft && d.hk) return d.hk === 'L' ? 'R' : d.hk === 'R' ? 'L' : m === 'kesaL' ? 'L' : 'R'; return m === 'men' ? 'fold' : heavy ? 'back' : m === 'kesaR' ? 'R' : m === 'kesaL' ? 'L' : 'back'; };
-// how somebody stands while he waits: knees a little bent, chin down; and the more tired, the lower the hands
+// how somebody stands while he waits: the whole body is the guard (FEEL.guard), it breathes and shifts its weight; and the more tired, the lower the hands
 const stand0 = q => P[q.hero ? 'ready' : q.blade.userData.stance || 'readyS'];
-const stance = q => { const B = stand0(q), t = q.tired || 0, c = FEEL.tired, o = q.n2s ||= { ...B, G: B.G.clone(), sp: [...B.sp], hd: [...B.hd] }; o.G.copy(B.G); o.G.y -= c.hands * t; o.hy = B.hy - .010 - c.knees * t; o.hd[1] = B.hd[1] + .04 + c.chin * t; o.sp[1] = B.sp[1] + .05 * t; return o; };
+const stance = q => { const B = stand0(q), t = q.tired || 0, c = FEEL.tired, g = FEEL.guard, br = Math.sin(q.breath || 0) * (g.breath[0] + g.breath[1] * t), w = q.sw3 || 0, o = q.n2s ||= { ...B, G: B.G.clone(), sp: [...B.sp], hd: [...B.hd] }; o.G.copy(B.G); o.G.y += br * .4 - c.hands * t; o.hy = B.hy - g.knees - c.knees * t - g.sway[1] * (1 - Math.cos(2 * w)) * .5; o.hf = B.hf - g.back + g.sway[0] * Math.sin(w); o.lead = B.lead + g.lead; o.sp[0] = B.sp[0] + g.turn; o.sp[1] = B.sp[1] + g.lean + .05 * t + br; o.hd[0] = B.hd[0] - g.turn * .8; o.hd[1] = B.hd[1] + g.chin + c.chin * t; return o; };
 
 // ---- the state of one new fight
 function make(F) {
@@ -196,7 +202,7 @@ function camera2(F, N, rt) {
 // ---- the hooks. Each one asks the fight if it is a new one, and leaves the old code alone if not
 export function fight2(Fight) {
   const Q = Fight.prototype, O = { contact: Q.contact, camera: Q.camera, attack: Q.attack, strike: Q.strike, swing: Q.swing, close: Q.close };
-  const on = F => F.n2 === undefined ? (F.n2 = look2For(F.place) ? make(F) : null) : F.n2;
+  const on = F => F.n2 === undefined ? (F.n2 = fight2For(F.place) ? make(F) : null) : F.n2;
   Q.contact = function (a, d) { const N = on(this); return N ? contact2(this, N, a, d) : O.contact.call(this, a, d); };
   Q.camera = function (rt) { const N = on(this); return N ? camera2(this, N, rt) : O.camera.call(this, rt); };
   // his blow begins: one hears it. The same sound for the same kind of blow, always
