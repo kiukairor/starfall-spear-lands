@@ -17,6 +17,8 @@ const PLACE = {
   // the take-off: no key. This wear is drawn in the space of the world, and the land of the take-off turns and sinks under the ship: it would swim. liftoff2.js paints its own wear in the space of the land
   liftoff: { a: [.22, .50, .80, 1.3], b: [-1.62, 1, 1.2, .6], keys: [] },
   darkhome: { a: [.14, .16, .55, 1.2], b: [0, 1, .8, .5], keys: ['stone', 'rubble', 'brick', 'plaster', 'wood', 'slate'] },
+  // no 'slate' here: with it the underside of the shed roofs turns black in the puddles that mirror them
+  china: { a: [.30, .60, .95, 1.4], b: [0, 1, .5, .4], keys: ['stone', 'brick', 'plaster', 'wood'] },
 };
 const PARS = `
 uniform vec4 uH2, uH2b; uniform float uH2c; varying vec3 vH2, vH2n;

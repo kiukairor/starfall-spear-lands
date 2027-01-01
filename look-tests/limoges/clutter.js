@@ -185,6 +185,15 @@ const PLACES = {
     K.thing('crate', 19.52, HZ + 13 + 4.1, -1.4).thing('bucket', 23.3, HZ - 3.9, .4).thing('bucket', 21.0, HZ + 2.3, 2, { rz: 1.5, y: .13 });
     for (const [z, s, c] of [[HZ - 3.0, 1, [1, 1, 1]], [HZ - 2.45, .85, [1, .85, .45]], [HZ - 1.85, 1.1, [1, 1, 1]]]) K.thing('pot', 24.08, z, R() * 6, { s, c });
     K.thing('cat', 20.0, HZ - 3.1, 1.2, { y: .665, soft: 1 }); },
+  // China, about 1650 (wave 1). The big things of the new set are in china2.js; here only small things of the shared kit that fit the time: baskets, wooden buckets, brooms, straw, damp.
+  // Nothing above the knee in the guarded lane (z -14 to -58): only brooms and buckets against the walls, and flat damp
+  china(K) { const R = K.R;
+    K.thing('basket', -7.9, 21.5, .4).thing('basket', 7.95, 18.3, 1.2).thing('basket', -4.6, 33.0, 2.2, { s: .9 }).thing('basket', 7.2, -0.4, .7).thing('basket', -8.1, 10.9, 1.9);
+    K.thing('bucket', -2.0, 32.9, .3).thing('bucket', -6.9, 18.2, 1.1).thing('bucket', 6.5, 18.0, 0).thing('bucket', 3.25, -16.4, 1).thing('bucket', -3.25, -29.0, 2.4).thing('bucket', 7.4, -66.2, .6);
+    K.thing('broom', 8.42, 15.9, 0, { rz: .15, soft: 1 }).thing('broom', -8.42, 11.8, 0, { rz: -.15, soft: 1 }).thing('broom', 3.42, -24.6, 0, { rz: .13, soft: 1 }).thing('broom', -3.42, -52.2, 0, { rz: -.13, soft: 1 }).thing('broom', 2.2, 34.48, 0, { rx: .14, soft: 1 });
+    K.thing('bale', 8.1, 13.2, 1.5).thing('bale', 8.1, 12.5, 1.6).thing('bale', -8.0, 24.0, 1.55, { y: 0 }).thing('bale', 7.6, -65.3, .3);
+    K.scatter(40, R => { const s = R() < .5 ? -1 : 1, z = -14.5 - R() * 43; if (Math.abs(z + 38) < 2.4) return; K.stain(R() < .4 ? 'moss' : 'damp', s * (3.42 - R() * .25), z, 1, { ry: 1.57, sx: 1.0 + R() * 1.3, sz: .5 + R() * .4, k: .5 }); });
+    K.scatter(14, R => K.stain('crack', -3 + R() * 6, -15 - R() * 52, 1.2 + R() * 1.2, { ry: R() * 6.28, k: .5 })); },
 };
 // ---- second pass: groups of bigger things, within a few metres of the way one really walks. The middle of every way stays free
 const MORE = {

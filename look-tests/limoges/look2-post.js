@@ -34,6 +34,9 @@ export const LOOKS = {
   // the same place in the morning: low warm sun, long shadows, mist
   darkhome_am: { key: .150, amt: .45, lo: .85, hi: 1.35, cs: .9, len: .30, blur: .55, glow: [.24, .18, .11], th: [1.2, 4.5], roll: .12, deep: .8, deepC: [.10, .12, .17], split: 1, sunC: [1.12, .98, .82], shadeC: [.82, .90, 1.02], air: 1.4, halo: .5, rays: 1.5,
     grade: { lift: [.002, .003, .008], gain: [1.03, 1.0, .95], gamma: [1.01, 1, .98], sat: 1.08, con: 1.08, toe: .14, fade: .01, lo: [.84, .98, 1.10], hi: [1.08, 1.0, .88], skin: .6 } },
+  // dusk in a kiln town: the fire is the one warm thing, the rest is cool and dim
+  china: { key: .095, amt: .4, lo: .85, hi: 1.25, cs: .9, len: .26, blur: .55, glow: [.30, .19, .09], th: [1.1, 4], roll: .14, deep: .85, deepC: [.06, .09, .16], split: 1, sunC: [1.10, .97, .82], shadeC: [.76, .89, 1.06], air: 1.0, halo: .4, rays: 1.5,
+    grade: { lift: [.000, .003, .008], gain: [1.03, 1.0, .95], gamma: [1.02, 1, .98], sat: 1.08, con: 1.10, toe: .20, fade: 0, lo: [.74, .96, 1.16], hi: [1.08, 1.0, .86], skin: .6 } },
 };
 // a colour table as a picture: 32 small squares side by side, red to the right, green up, blue from square to square. Made once for each place from a few numbers;
 // a table from a grading program (32 x 32 x 32) can be loaded into the same picture instead.
