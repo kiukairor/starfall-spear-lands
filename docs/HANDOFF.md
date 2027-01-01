@@ -1387,3 +1387,38 @@ So the new set costs almost no draw calls (it is merged into the builders of the
 **Tested.** The robot through the whole chapter and real keys played badly (`keys-voss4.js wish`), new look, after pass 1 and again at the end of pass 2: see the builder's report. Switch off against the main branch, same camera. The plain address in a phone-sized and a laptop-sized window draws, no page error.
 
 **Open.** Never played by hand, on a real graphics card or a real phone. Quality levels other than Medium were not looked at. After the morning the robots of the groups walk off like all others and their things stay behind; walking robots can pass through the table at the water. The floor may be too much of a mirror. The dark leaf shapes on the lawn are from the old set. The square is still one block of rows. The wear row in `PLACE` was not looked at from close.
+
+## Wave 2 of the new look: Beaubreuil by day (`last`, `after`, `beaubreuil`) (1 January 2027)
+
+**A proposal, built, the author has not seen it.** The quarter is built by one code (`beaubreuil.js`), so all three places got the same new set: "The Last Key" (`last`), "4:13" (`after`) and the normal visit (`beaubreuil`). The dark home (`darkhome`) builds the same quarter by night and is not touched. With the switch off the three places are the old ones (same draw calls and triangles as on the common branch).
+
+**What stands behind the switch**
+- **A real sky** (`data/sky2-beau.jpg`, a late afternoon with small high clouds), one row each in `SKIES`, and one look in `LOOKS` for the three places: warm low sun, cool shade, a little haze.
+- **Windows with life.** The flat glass of every block window is left out (its frame stays). One mesh with one material draws a room behind each window: back wall in the colour of that flat, ceiling, floor, a picture, a door or a sideboard; in front of it net curtains, drapes in seven colours, half-closed blinds, a plant on the sill; about one window in eleven has a lamp on. The sky mirrors in the glass. It costs two triangles a window.
+- **Loggias with things:** washing on a rack, towels and rugs over the rail, reed screens, flower boxes, dishes, chairs, a small table, a bike, a cupboard, boxes, a closed parasol, pots. All of it goes into the merged shapes of the quarter: no new draw call.
+- **Lawns worn by feet:** paths across the corners, bare earth under the trees, behind the hoop and beside the benches, dry patches, daisies. One picture seen from above (`wornMap()`), read by the lawn.
+- **The court:** paint that peels down to the asphalt (most under the hoop and at the edges), cracks with moss, dirt. One see-through sheet 2 cm over the old court, with soft edges (no cut-out pixels).
+- **Small things** through the shared kit (`clutter.js`): chewing gum where people wait and sit, tar seams, cracks, damp and moss at the kerbs, iron covers and grates, oil and tyre marks where cars stand, leaves, paper and a bag at the bins, a chalk hopscotch, a cat on a wall, pigeons on a lawn. Wear on the walls through `patina.js`.
+- **People in groups** (`CROWD`): eight more people. At 4:12 they are frozen in the middle of something: three who talk and laugh on the square, three children at the hopscotch (one in the middle of a hop), two beside the court. At 4:13 the adults are the same people and move again; the four children are not shown there, because the real children of the yard come.
+
+**Files.** `beau2.js` is new and holds everything. Hooks: `beaubreuil.js` (one import line, the fourth argument `as` of `make`, one new line after `makeSite`), `last.js` (an import line, `as`, two short insertions in `cast` and `people`), `after.js` (`'after'` and one insertion in `people`). Rows: `PILOT`, `SKIES`, `LOOKS`, `PLACES` (`clutter.js`), `PLACE` (`patina.js`).
+
+**How it works, for the next place**
+- `open2(K, scene, Q, id)` wraps `K.window` (it writes down where each window is and passes `glass: null`) and `K.done` (just before it the new things go into the merged shapes, just after it the lawn gets its material and the kit lays the small things). Any place built with `site.js` can get rooms behind its windows the same way.
+- **A trap that cost half an hour:** a value that is the same at all corners of a window (its seed) is still not exactly the same in every pixel after it came through a varying. A hash of it gave a pattern of dots. Use whole numbers and round them in the shader (`floor(vS.z+.5)`).
+- `clutter2()` does nothing while `Night.on` is set. `last.js` sets it only for another sun, so `close()` puts it aside for that one call.
+- A new person of the crowd is one row in `CROWD`: `[key, body, clip, x, z, looks at x, z, where in the clip, child]`.
+
+**Numbers** (Medium, software drawing, six fixed cameras): `last` old 104 to 196 draw calls and 1.28 to 1.45 million triangles, new 116 to 263 and 1.32 to 1.62 million (at most 1.33 times the old calls in the same view). `after` new up to 254 calls and 1.59 million. `beaubreuil` new up to 205 calls and 1.38 million.
+
+**Tested** (rented machine, software drawing): `node --check` on every changed file; `walk-limoges.js last` (into the cellar) and `after` (into Beaublanc) with the new look, no page error, nobody stuck; a real W key along four ways of each place (court, blue door, square, ship) and walking into every new solid thing from all sides (`look2-things.js` with ways of this place: 0 stuck); switch off against the common branch: the same numbers; the dark home: the same draw calls as before.
+
+**Open**
+- Never played by hand, on a phone or on a real graphics card. The later visits of `after` (after Beaublanc, after the football, the goodbye at the blue door) were not played with the new look; they use the same set.
+- The adults of the crowd are second copies of four passers-by (the bodies `p3`, `p4`, `p6`, `p7`): one may meet the same face twice in the quarter.
+- Nothing new moves: the washing and the towels are stiff, at 4:13 too.
+- Against the sun the haze is strong and the far blocks go pale.
+- The grass blades of the old lawn still stand on the bare earth of the paths.
+- From high up and very flat one still looks through the open sides of some loggias (it was so before).
+- The rooms are drawn, not built: from very close one sees that the curtain is a flat picture 10 cm behind the glass.
+

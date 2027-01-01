@@ -877,3 +877,7 @@ A race on foot through the old cellars under Limoges, up into the gardens, to th
 - **True:** the old town really stands on cellars on two levels, about a thousand years old, with wells in them. **A liberty:** in the game the stair comes out in the gardens in front of the station; the real passages are about one kilometre away.
 - **To decide by the author:** whether it belongs in the story at all; whether the others should be the kids of Beaubreuil; on foot (as built) or on bicycles.
 
+## Beaubreuil at 4:12: people frozen in groups (1 January 2027; a proposal, built, the author has not seen it)
+
+Only in the new look. Nobody of them speaks, and no line of the story changed. On the square three people talk, and one of them laughs. Three children play hopscotch on chalk squares; one hangs in the middle of a hop. Two stand beside the basketball court and look at the ball that hangs over the hoop; one of them was writing a message. At 4:13 the adults move again.
+
