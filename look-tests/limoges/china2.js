@@ -7,6 +7,7 @@
 import * as T from './lib/three.module.min.js';
 import { V, clamp, mix, smooth, noise, fbm, canvas, pic, rng } from './kit.js';
 import { clutter2 } from './clutter.js';
+import { Build } from './kit.js';
 const LIME = [.56, .54, .49], TILE = [.105, .110, .120], DARK = [.105, .066, .042];
 export default function china2(K, scene, o) {
   const { B, W } = K, { SUN, Y0, KX, KZ, Q0 } = o, R = rng(16502), wd = B.wood, st = B.stone, pl = B.plaster, pn = B.plain, made = [];
@@ -15,6 +16,8 @@ export default function china2(K, scene, o) {
   // c2=x: none of the new set at all (to count what the look layer alone costs)
   if (SKIP.includes('x')) return;
   K.spot(0, 0, 0, 0);
+  // where the new set begins in the big pieces of the town: at the end it is cut out of them again (see apart)
+  const from = {}; for (const k in B) from[k] = [B[k].p.length / 3, B[k].i.length];
   // the light of the new look: the sun has almost gone and the air is cool, so that the fire of the oven is the one warm thing
   W.sun.intensity = 2.1; W.sun.color.setRGB(1, .50, .27); scene.traverse(l => { if (l.isHemisphereLight) { l.intensity = .52; l.color.setRGB(.62, .62, .84); l.groundColor.setRGB(.40, .30, .24); } }); if (o.place) o.place.air = { cool: [.070, .085, .150], warm: [.50, .23, .10], dens: .0066 };
   // ==== 1. the hills. The old ones are flat cut-outs (twelve sheets of one colour): they go
@@ -89,8 +92,44 @@ export default function china2(K, scene, o) {
   const sm = smoke(R, KX, KZ); if (!SKIP.includes('s')) add(sm); W.up.push(t => { sm.material.uniforms.t.value = t; });
   // the light of the fire reaches further into the haze: one more light without shadow, high in the mouth of the shed
   const glow = o.light(KX + 5.5, 3.2, KZ, [1, .40, .12], 9, 22); W.up.push(t => { glow.intensity = 9 * (.85 + .15 * noise(t * 4, 7)); });
+  // ==== 4c. the middle of the yard (built last, so that every older thing keeps its place and its dice). The porters walk a long ring: down on one side, back on the other, and they turn at z 22 and at z -13.
+  // The things of the work stand inside that ring on the line of the middle, with gaps to cross; the well stands above the ring, beside the straight way from the cold oven. All of it is a wall (solid.js).
+  // Nothing of it lies under z 12: two people talk there, and the first picture of the place looks from there to the fire. Nothing is in the guarded lane
+  if (!SKIP.includes('m')) {
+    const rope = [.42, .36, .24], pail = (x, y, z, r = .16, h = .26) => K.move(x, y, z, R() * 6, () => { o.lo(wd.color(.27, .19, .11), [[r * .84, 0], [r, h], [r * .90, h], [r * .76, .02], [.001, .02]], 10); for (const q of [.28, .78]) o.lo(B.iron.color(.09, .085, .08), [[r * (.845 + .16 * q), h * q - .012], [r * (.853 + .16 * q), h * q + .012]], 10); B.cloth.color(...rope).tube([V(-r * .9, h, 0), V(-r * .5, h + r * .75, 0), V(r * .5, h + r * .75, 0), V(r * .9, h, 0)], .009, 4); });
+    // the well: a rim of stone on a slab, a windlass on two posts, the rope, a pail on the slab
+    K.move(1.75, 0, 26.3, 0, () => { st.color(.31, .30, .285).box(1.9, .07, 1.9, 0, .035, 0, .5); o.lo(st.color(.35, .34, .32), [[.62, .07], [.63, .14], [.58, .50], [.55, .57], [.45, .57], [.42, .50], [.42, .10]], 16); o.lo(B.burnt.color(.02, .025, .03), [[.001, .16], [.42, .16]], 12);
+      for (const s of [-1, 1]) { wd.color(.19, .125, .075).box(.10, 1.50, .10, s * .80, .82, 0, 1); st.color(.31, .30, .285).box(.20, .14, .20, s * .80, .14, 0, .5); }
+      wd.color(.21, .14, .085).tube([V(-.80, 1.24, 0), V(.80, 1.24, 0)], .045, 6).tube([V(-.30, 1.24, 0), V(.30, 1.24, 0)], .095, 8); B.cloth.color(...rope).tube([V(-.24, 1.24, 0), V(.16, 1.24, 0)], .112, 8).tube([V(.06, 1.14, .10), V(.05, .60, .02), V(.05, .17, 0)], .011, 4);
+      wd.color(.17, .11, .07).tube([V(.80, 1.24, 0), V(.97, 1.24, 0), V(.97, 1.03, .05), V(1.15, 1.03, .05)], .020, 5); pail(-.62, .07, .58); });
+    // the pounder for the white stone: a long beam on a pin, one treads on its end and the head falls into a bowl of stone. A bar to hold on, the heap, a basket
+    K.move(0, 0, 18.55, 0, () => { K.move(0, 0, -1.15, 0, () => o.lo(st.color(.33, .32, .30), [[.37, 0], [.41, .20], [.36, .27], [.25, .27], [.11, .09], [.001, .07]], 12)); dome(pn, 0, -1.15, .21, .15, [.64, .62, .57], 5, .08);
+      K.move(0, .61, .15, 0, () => wd.color(.20, .13, .08).box(.13, .13, 2.66, 0, 0, 0, 1), -.146); wd.color(.18, .115, .07).box(.13, .36, .13, 0, .33, -1.15, 1); st.color(.30, .29, .28).box(.15, .12, .15, 0, .16, -1.15, .5);
+      for (const s of [-1, 1]) { wd.color(.19, .125, .075).box(.09, .78, .09, s * .16, .39, .35, 1); wd.box(.07, 1.16, .07, s * .46, .58, 1.0, 1); } wd.tube([V(-.24, .64, .35), V(.24, .64, .35)], .03, 6).tube([V(-.52, 1.10, 1.0), V(.52, 1.10, 1.0)], .028, 6);
+      st.color(.31, .30, .285).box(.46, .15, .30, .44, .075, 1.42, .5); dome(pn, .56, -1.28, .38, .36, [.60, .58, .53], 9); basket(-.62, -.80, .24, .30, [.60, .58, .53]); }, 0);
+    // three vats in a row, where the clay is washed: white in two of them, a paddle, a sieve, a pail
+    { const h = .80; for (const [z, white] of [[15.0, 1], [13.95, 1], [12.9, 0]]) { vat(0, z, h); if (white) pn.color(.66, .64, .60).lathe([[.001, .90 * h], [.325 * h, .90 * h]], 12, 1, 1); }
+      wd.color(.30, .22, .13).tube([V(.06, .60, 15.0), V(.27, 1.40, 15.10)], .017, 5).box(.11, .20, .018, .04, .52, 14.98, 1); K.move(0, h, 13.95, 0, () => o.lo(pn.color(.33, .25, .13), [[.31, 0], [.31, .085], [.29, .085], [.29, .012], [.001, .012]], 12)); pail(.60, 0, 14.45); pail(-.55, 0, 12.45, .17, .28); }
+  }
+  // the face in the mouth of the cold oven, the first picture of the place: a narrow warm beam from the side of the lantern, on the head and the chest only, so that the brick around stays dark. No shadow
+  if (!SKIP.includes('f')) { const s = new T.SpotLight(new T.Color(1, .66, .40), 16, 6.5, .21, 1, 1.6); s.position.set(-.85, 1.62, Y0 - 1.75); s.target.position.set(0, 1.42, Y0 + 1.2); s.castShadow = false; s.userData.look2 = 1; scene.add(s, s.target); }
+  // ==== 7. what it costs. The new set is cut out of the big pieces and sorted in bands across the town (apart). c2=a: it stays in the big pieces, as it was
+  if (!SKIP.includes('a')) { const parts = apart(B, from); for (const q of parts) { const e = q.b.mesh(K.S[q.k], { cast: !['pane', 'lamp'].includes(q.k), receive: q.k !== 'lamp' && q.k !== 'pane' }); e.userData.look2 = 1; scene.add(e); made.push(e); q.m = e; }
+    // the puddles do not draw a band again that lies far from the camera: one could not see it in them
+    const done0 = K.done; K.done = (...a) => { const w = done0(...a), mirror = w.reflect; w.reflect = cam => { const z = cam.position.z, off = parts.filter(q => q.m.visible && (z > q.z1 + FAR || z < q.z0 - FAR)); for (const q of off) q.m.visible = false; try { return mirror(cam); } finally { for (const q of off) q.m.visible = true; } }; return w; }; }
   // after the place is done: the small things and the surfaces of the shared kit
   const done = K.done; K.done = (...a) => { const w = done(...a); try { if (!SKIP.includes('c')) clutter2('china', { scene, W: w }); } catch (e) { console.warn('china2: clutter', e); } w.china2 = made; return w; };
+}
+// ---- a big piece of the town is drawn whole in every picture of the game (the view, the near shadows, the wide shadows, the puddles), also when most of it is behind the camera.
+// So the new set is taken out of the big pieces again and sorted by where it stands, in bands across the town. A band that is not in a picture is not drawn there.
+// Every band keeps the surface of its big piece, throws and takes shadows as before, and is a wall as before. BANDS: where the bands end (z). FAR: the puddles leave out a band this far away
+const BANDS = [24, 4, -20, -45], FAR = 34;
+function apart(B, from) {
+  const out = []; for (const k in B) { const b = B[k], [v0, i0] = from[k] || [0, 0]; if (b.i.length <= i0) continue; const I = b.i.splice(i0), P = b.p.splice(v0 * 3), N = b.n.splice(v0 * 3), U = b.u.splice(v0 * 2), C = b.c.splice(v0 * 3), Q = [];
+    for (let t = 0; t < I.length; t += 3) { const z = (P[(I[t] - v0) * 3 + 2] + P[(I[t + 1] - v0) * 3 + 2] + P[(I[t + 2] - v0) * 3 + 2]) / 3; let n = BANDS.findIndex(e => z >= e); if (n < 0) n = BANDS.length; const q = Q[n] ||= { b: new Build(), at: new Map(), k, z0: 1e9, z1: -1e9 }, e = q.b;
+      for (let j = 0; j < 3; j++) { const v = I[t + j] - v0; let w = q.at.get(v); if (w === undefined) { w = e.p.length / 3; q.at.set(v, w); e.p.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); e.n.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); e.u.push(U[v * 2], U[v * 2 + 1]); e.c.push(C[v * 3], C[v * 3 + 1], C[v * 3 + 2]); q.z0 = Math.min(q.z0, P[v * 3 + 2]); q.z1 = Math.max(q.z1, P[v * 3 + 2]); } e.i.push(w); } }
+    for (const q of Q) if (q) { q.at = null; out.push(q); } }
+  return out;
 }
 // ---- ridges all around: near ones dark with trees on the crest, far ones pale; each one is pale at its foot, where the mist lies. Slopes that face the low sun take its light
 function hills(SUN) {

@@ -15,7 +15,7 @@ export const SKIES = {
   liftoff: { file: 'data/sky2-liftoff.jpg', sunU: .6005, sunEl: 43.0, k: .85, knee: .6, see: .72, halo: .8, tint: [.96, 1, 1.05], low: [.66, .74, .86], env: 'bake', box: 16, amb: .50 },
   darkhome: { file: 'data/sky2-darkhome.jpg', sunU: .61, sunEl: 42, k: .045, knee: .3, see: 1.7, halo: 0, tint: [.74, .82, 1.0], low: [.008, .010, .016], env: 'bake', box: 13, amb: .45 },
   darkhome_am: { file: 'data/sky2-darkhome-am.jpg', sunU: .6119, sunEl: 4.6, k: .55, knee: .5, see: .9, halo: .9, tint: [1.06, .95, .90], low: [.34, .27, .24], env: 'bake', box: 13, amb: .40 },
-  china: { file: 'data/sky2-china.jpg', sunU: .6046, sunEl: 7.4, k: .40, knee: .35, see: 1, halo: .7, tint: [.92, .88, 1.10], low: [.075, .07, .09], env: 'bake', box: 12, amb: .30 },
+  china: { file: 'data/sky2-china.jpg', sunU: .6046, sunEl: 7.4, k: .40, knee: .35, see: 1, halo: .7, tint: [.92, .88, 1.10], low: [.075, .07, .09], env: 'bake', box: 12, amb: .30, turn: 1 },
   // the cell of the dark: the sky is only what one sees through the small window (the night sky of the dark home); the room takes its light from itself
   cell: { file: 'data/sky2-darkhome.jpg', sunU: .61, sunEl: 42, k: .05, knee: .3, see: 2.4, halo: 0, tint: [.70, .82, 1.0], low: [.008, .010, .016], env: 'bake', box: 4.5, amb: .9 },
   mafate: { file: 'data/sky2-reunion.jpg', sunU: .5951, sunEl: 47.9, k: 1.12, knee: .6, see: .68, halo: .8, tint: [.94, 1, 1.08], low: [.58, .68, .80], env: 'bake', box: 15, amb: .50 },
@@ -62,6 +62,8 @@ function nearShadow(W, scene, Q, S, cam) {
     n.target.position.copy(c); n.position.copy(c).addScaledVector(d, 150); n.target.updateMatrixWorld(); n.updateMatrixWorld();
     // the wide old shadow picture is only read far away now: it is drawn again every sixth time (always in the first pictures of a place)
     if (frame++ < 4 || frame % 6 === 0) sun.shadow.needsUpdate = true;
+    // turn (a place may ask for it in its row): while the wide picture is drawn again, the near one waits for the next turn, so no single picture of the game pays for both. Without it nothing changes
+    if (S.turn) { n.shadow.autoUpdate = false; n.shadow.needsUpdate = !(frame > 4 && frame % 6 === 0); }
   };
   return { light: n, place, texel, far };
 }
