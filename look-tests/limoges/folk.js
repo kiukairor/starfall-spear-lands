@@ -8,6 +8,7 @@ const SAME = { 'o2.json': 'o1.json', 'o2_body_c.jpg': 'o1_body_c.jpg', 'o2_body_
 const tl = new T.TextureLoader(), kept = {}, tex = (n, d) => kept[n = real(n)] ||= tl.loadAsync('data/' + n).then(t => { t.anisotropy = 8; if (!d) t.colorSpace = T.SRGBColorSpace; return t; }), read = {}, num = k => read[k] ||= fetch('data/' + real(k + '.json')).then(r => r.json());
 import { newFace, put } from './face.js';
 import { heroKind } from './hero.js';
+import { people2 } from './people2.js';
 // the girl in warm places is the same body in other clothes
 Object.assign(SAME, { 'girlhot.json': 'girl.json', 'girlhot_head_c.jpg': 'girl_head_c.jpg', 'girlhot_head_n.jpg': 'girl_head_n.jpg' });
 // for the wave: swim shorts that somebody has lent him, bare legs, and thin rubber shoes (there are sea urchins). surf.value = 1 puts them on. They are drawn on the same body
@@ -106,6 +107,7 @@ export async function makeBody(kind0) {
   const q1 = new Qn(), one = V(1, 1, 1), mixA = (a, b, t) => { let e = (b - a) % 6.28319; if (e > 3.14159) e -= 6.28319; if (e < -3.14159) e += 6.28319; return a + e * t; };
   out.cloth = (dt, wind) => { for (const c of out.cloths) { const b = g(c.goal), iq = b.pos; if (c.out) { const f = V(0, 0, 1).applyQuaternion(b.D), l = Math.hypot(f.x, f.z); c.cs = f.z / l; c.sn = f.x / l; } c.step(dt, (i, v) => v.copy(c.rest[i]).sub(iq).applyQuaternion(b.D).add(b.P), c.caps.map(([a, e, r]) => ({ a: g(a).P, b: g(e).P, r })), wind); } };
   if (hk.dress) await hk.dress(out, { cloth, tex, swim: () => swim(body, surf, B, ix, hk.legs) });
+  people2(out, { hero, kind });
   out.bone = g; return out;
 }
 export const still = () => ({ x: 0, z: 0, yaw: 0, hipX: 0, hipY: .80, hipZ: 0, hipYaw: 0, hipPitch: 0, hipRoll: 0, spYaw: 0, spPitch: .04, spRoll: 0, headYaw: 0, headPitch: 0, headRoll: 0, kneeOut: .18, feet: { L: { x: .12, y: 0, z: -.24, yaw: .5, pitch: .35 }, R: { x: -.12, y: 0, z: .26, yaw: 0, pitch: 0 } }, hold: { L: 1, R: 1 } });
