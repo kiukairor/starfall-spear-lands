@@ -7,7 +7,7 @@
 // folk.js calls people2(body) once for each body. Clothes that a chapter puts on later (dress.js) are found by themselves, at the next picture.
 import * as T from './lib/three.module.min.js';
 import { LOOK2 } from './look2.js';
-import { hair2, strandMat } from './hair2.js';
+import { hair2, strandMat, H2 } from './hair2.js';
 export const P2 = { on: { value: 0 }, ms: { value: 1 } };
 // strengths, in one place: tune here
 const K = { wrap: .50, red: .10, sheen: .05, shine: .14, hair: .30, hair2: .12, rim: 2.6, eye: 2.3, thru: .26, sky: .75 };
@@ -20,9 +20,10 @@ const K = { wrap: .50, red: .10, sheen: .05, shine: .14, hair: .30, hair2: .12, 
 //   oil: shine on forehead and nose. rimMax: the bright edge never takes more light than this (a lamp close behind a hat)
 //   hair (hair2.js finds where the painted hair of a head is). dull: how much of the smooth shine of a cap goes away. lift: hair in the shade is not a black hole. edge: the hairline fades into the skin, in strokes
 //   band: the light of the sky as a band across the hair, also in the shade. under: shade of the hair on the skin below it. break: how much the band of light on the hair is broken from one lock to the next. soft: the rim of a cut-out card is smoothed
-const F = { eyeRoom: 4, dull: .80, lift: 1.0, band: .80, edge: .55, under: .24, break: .16, soft: .65, fill: .60, form: .30, ao: 1, top: 1, knee: .85, room: .62, grey: .45, oil: .16, rimMax: 4.5, bounce: .10, white: .56, lid: .72, iris: 1.15, ring: .50, blush: 1 };
+//   oldKnee, oldRoom: the same two numbers for the old man (body `p5`: Papi, and the old man of the old town), whose skin is very pale and whose painted hair under the white cards is red-brown: in the full sun of the old town his head was almost white. They work only below `knee` - .01. The hero is never touched: a hood or a hat means no hair2 at all, and the hero grown up (`grown`) keeps the full shine
+const F = { oldKnee: .80, oldRoom: .70, eyeRoom: 4, dull: .80, lift: 1.0, band: .80, edge: .55, under: .24, break: .16, soft: .65, fill: .60, form: .30, ao: 1, top: 1, knee: .85, room: .62, grey: .45, oil: .16, rimMax: 4.5, bounce: .10, white: .56, lid: .72, iris: 1.15, ring: .50, blush: 1 };
 const PARS = `
-uniform float uL2, uL2ms; varying vec3 vL2; float l2skin=0., l2hair=0., l2eye=0., l2ao=1., l2top=0., l2tz=0., l2sh=0.;
+uniform float uL2, uL2ms; varying vec3 vL2; float l2skin=0., l2hair=0., l2eye=0., l2ao=1., l2top=0., l2tz=0., l2sh=0., l2hs=1., l2kn=${F.knee.toFixed(2)}, l2rm=${F.room.toFixed(2)};
 void RE_Direct_L2( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
   if(uL2<.5){ RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); return; }
   IncidentLight l2d=directLight; l2d.color*=1.-l2top*smoothstep(.10,.62,dot(directLight.direction,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)));
@@ -35,7 +36,7 @@ void RE_Direct_L2( const in IncidentLight directLight, const in vec3 geometryPos
     reflectedLight.directDiffuse+=lc*material.diffuseColor*RECIPROCAL_PI*l2skin*pale*((w-lam)*smoothstep(.70,.10,nl)*vec3(1.,.54,.40)*${K.wrap.toFixed(2)}+band*vec3(.62,.10,.04)*${K.red.toFixed(2)});
     float l2nh=clamp(dot(geometryNormal,normalize(directLight.direction+geometryViewDir)),0.,1.); reflectedLight.directSpecular+=lc*l2skin*lam*(pow(l2nh,10.)*${K.sheen.toFixed(3)}+pow(l2nh,46.)*l2tz*${F.oil.toFixed(2)}); }
   if(l2hair>.01){ vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), t=up-geometryNormal*dot(up,geometryNormal); float tl=dot(t,t); if(tl>1e-5){ t*=inversesqrt(tl); vec3 h=normalize(directLight.direction+geometryViewDir); float th=dot(t,h)+l2sh, s=sqrt(max(0.,1.-th*th)), lit=smoothstep(-.15,.35,nl);
-    reflectedLight.directSpecular+=lc*l2hair*lit*(pow(s,140.)*${K.hair.toFixed(2)}*(material.diffuseColor*5.+.04)+pow(s,14.)*${K.hair2.toFixed(2)}*(material.diffuseColor*5.+.015));
+    reflectedLight.directSpecular+=lc*l2hair*l2hs*lit*(pow(s,140.)*${K.hair.toFixed(2)}*(material.diffuseColor*5.+.04)+pow(s,14.)*${K.hair2.toFixed(2)}*(material.diffuseColor*5.+.015));
     reflectedLight.directDiffuse+=lc*material.diffuseColor*RECIPROCAL_PI*l2hair*(clamp((nl+.5)/1.5,0.,1.)-clamp(nl,0.,1.))*${F.lift.toFixed(2)}; } }
   { float back=smoothstep(.25,-.60,dot(geometryViewDir,directLight.direction)), rim=pow(1.-nv,2.4)*back*smoothstep(-.45,.25,nl);
     reflectedLight.directSpecular+=lc*min(1.,${F.rimMax.toFixed(1)}/max(lc.r,max(lc.g,max(lc.b,.001))))*rim*${K.rim.toFixed(2)}*(vec3(.07)+material.diffuseColor*.60);
@@ -50,9 +51,9 @@ const SKY = `
 if(uL2>.5){ float l2f=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),2.6); vec3 l2u=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float l2s=clamp(dot(geometryNormal,l2u)*.55+.60,0.,1.);
   reflectedLight.indirectSpecular+=irradiance*l2f*l2s*${K.sky.toFixed(2)}*(vec3(.05)+material.diffuseColor*.55);
   reflectedLight.indirectDiffuse+=irradiance*material.diffuseColor*RECIPROCAL_PI*l2skin*vec3(.10,.02,.0);
-  if(l2hair>.01){ vec3 l2G=normalize(l2u*.8+vec3(-.25,.24,.50)); float l2w=clamp(dot(geometryNormal,l2G)*.6+.4,0.,1.); reflectedLight.indirectSpecular*=1.-${F.dull.toFixed(2)}*l2hair; reflectedLight.indirectDiffuse*=1.+${F.lift.toFixed(2)}*l2hair*(.5+l2w);
+  if(l2hair>.01){ vec3 l2G=normalize(l2u*.8+vec3(-.25,.24,.50)); float l2w=clamp(dot(geometryNormal,l2G)*.6+.4,0.,1.); reflectedLight.indirectSpecular*=1.-${F.dull.toFixed(2)}*l2hair; reflectedLight.indirectDiffuse*=1.+${F.lift.toFixed(2)}*l2hair*l2hs*(.5+l2w);
     vec3 l2t=l2u-geometryNormal*dot(l2u,geometryNormal); float l2tl=dot(l2t,l2t); if(l2tl>1e-5){ l2t*=inversesqrt(l2tl); float l2th=dot(l2t,normalize(l2G+geometryViewDir))+l2sh, l2ss=sqrt(max(0.,1.-l2th*l2th));
-      reflectedLight.indirectSpecular+=irradiance*l2hair*smoothstep(-.1,.5,dot(geometryNormal,l2G))*(pow(l2ss,80.)+pow(l2ss,10.)*.25)*${F.band.toFixed(2)}*(material.diffuseColor*4.+.05); } }
+      reflectedLight.indirectSpecular+=irradiance*l2hair*l2hs*smoothstep(-.1,.5,dot(geometryNormal,l2G))*(pow(l2ss,80.)+pow(l2ss,10.)*.25)*${F.band.toFixed(2)}*(material.diffuseColor*4.+.05); } }
   float l2k=smoothstep(.0,.35,l2skin), l2m=max(l2k,l2eye);
   if(l2m>.0){ float l2h=dot(geometryNormal,l2u); vec3 l2A=reflectedLight.indirectDiffuse, l2L=normalize(vec3(-.42,.40,.82)); float l2q=clamp(dot(geometryNormal,l2L)*.62+.38,0.,1.); l2q*=l2q;
     vec3 l2B=vec3(0.);
@@ -62,13 +63,16 @@ if(uL2>.5){ float l2f=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),2.
     reflectedLight.indirectDiffuse=mix(l2A,(l2A*(mix(1.-${F.form.toFixed(2)},1.08,l2h*.5+.5)+l2q*${F.fill.toFixed(2)})+l2B)*l2ao,l2m);
     reflectedLight.indirectSpecular*=mix(1.,l2ao,l2m);
     if(l2eye>.5){ float l2i=1.-${F.lid.toFixed(2)}*smoothstep(.02,.42,l2h); reflectedLight.indirectDiffuse*=l2i; reflectedLight.directDiffuse*=l2i; }
-    vec3 l2D=reflectedLight.directDiffuse; float l2x=max(l2D.r,max(l2D.g,l2D.b)), l2o=max(0.,l2x-${F.knee.toFixed(2)}); reflectedLight.directDiffuse=mix(l2D,l2D*((l2x-l2o+l2o/(1.+l2o/${F.room.toFixed(2)}))/max(l2x,1e-4)),l2k); } }
+    vec3 l2D=reflectedLight.directDiffuse; float l2x=max(l2D.r,max(l2D.g,l2D.b)), l2o=max(0.,l2x-l2kn); reflectedLight.directDiffuse=mix(l2D,l2D*((l2x-l2o+l2o/(1.+l2o/l2rm))/max(l2x,1e-4)),l2k); }
+  // repairs: a very pale head (the old man) and short hair get a ceiling for ALL their light, not only for the sun: in the old town most of the light on a head is the stored light of the place
+  if(l2kn<${(F.knee - .01).toFixed(2)}&&l2k>.0){ vec3 l2D=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse; float l2x=max(l2D.r,max(l2D.g,l2D.b)), l2o=max(0.,l2x-l2kn), l2c=mix(1.,(l2x-l2o+l2o/(1.+l2o/l2rm))/max(l2x,1e-4),l2k); reflectedLight.directDiffuse*=l2c; reflectedLight.indirectDiffuse*=l2c; }
+  if(l2hs<.99&&l2hair>.01){ vec3 l2D=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+reflectedLight.directSpecular+reflectedLight.indirectSpecular; float l2x=max(l2D.r,max(l2D.g,l2D.b)), l2o=max(0.,l2x-${H2.knee.toFixed(2)}), l2c=mix(1.,(l2x-l2o+l2o/(1.+l2o/${H2.room.toFixed(2)}))/max(l2x,1e-4),l2hair); reflectedLight.directDiffuse*=l2c; reflectedLight.indirectDiffuse*=l2c; reflectedLight.directSpecular*=l2c; reflectedLight.indirectSpecular*=l2c; } }
 #endif
 `;
 // how[mode]: what is skin, what is hair. Read from the colour after the picture (and after the painting of a chapter): skin is warmer than it is blue; eyes, teeth, brows and cloth are not
 const MASK = {
-  head: f => `if(uL2>.5){ l2skin=smoothstep(.015,.065,diffuseColor.r-diffuseColor.b)*smoothstep(.02,.06,diffuseColor.r); vec3 q=vL2-vec3(0.,${f.ny},${f.nz});
-    ${f.h ? `float l2hb=vL2h, l2st=sin(vL2.x*1300.+sin(vL2.y*170.)*1.6)*sin(vL2.z*1100.+vL2.y*90.)*.5+.5; l2skin*=1.-smoothstep(.55,.95,l2hb); l2hair=smoothstep(.0,.5,l2hb)*(1.-l2skin); l2sh=(l2st-.5)*${(F.break * 2).toFixed(2)};
+  head: f => `if(uL2>.5){ ${f.kn ? `l2kn=${f.kn.toFixed(2)}; l2rm=${f.rm.toFixed(2)};` : ''} l2skin=smoothstep(.015,.065,diffuseColor.r-diffuseColor.b)*smoothstep(.02,.06,diffuseColor.r); vec3 q=vL2-vec3(0.,${f.ny},${f.nz});
+    ${f.h ? `float l2hb=vL2h, l2st=sin(vL2.x*1300.+sin(vL2.y*170.)*1.6)*sin(vL2.z*1100.+vL2.y*90.)*.5+.5; l2skin*=1.-smoothstep(.55,.95,l2hb); l2hair=smoothstep(.0,.5,l2hb)*(1.-l2skin); l2hs=${(f.hs ?? 1).toFixed(2)}; l2sh=(l2st-.5)*${(F.break * 2).toFixed(2)};
     { float l2e=l2skin*smoothstep(.25,1.,l2hb+(l2st-.5)*.7)*${F.edge.toFixed(2)}; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${f.hc}),l2e); l2skin*=1.-l2e; l2hair=max(l2hair,l2e); }` : ''}
     float l2r=length(vMapUv-vec2(.267,.067)); l2eye=1.-smoothstep(.074,.084,l2r);
     if(l2eye>.5){ l2skin=0.; float ir=1.-smoothstep(.016,.021,l2r), rg=smoothstep(.011,.019,l2r)*(1.-smoothstep(.019,.027,l2r)), wh=smoothstep(.020,.028,l2r); vec3 c=diffuseColor.rgb; c=mix(c,max(mix(vec3(dot(c,vec3(.333))),c,${F.iris.toFixed(2)}),0.),ir); c*=(1.-${F.ring.toFixed(2)}*rg)*mix(1.,${F.white.toFixed(2)},wh); diffuseColor.rgb=c; }
@@ -119,7 +123,7 @@ function shells(out) {
 export function people2(out, o = {}) {
   if (!LOOK2 || !out?.parts) return; const B = out.B, ix = out.ix, nose = B[ix.MNose]?.pos, eye = B[ix.LEye]?.pos, lip = B[ix.MBottomLip]?.pos || (nose && { y: nose.y - .045, z: nose.z - .018 }), f = nose && eye ? { ny: nose.y.toFixed(4), nz: nose.z.toFixed(4), brow: (eye.y + .018).toFixed(4), ex: Math.abs(eye.x).toFixed(4), ey: eye.y.toFixed(4), ez: eye.z.toFixed(4), ly: lip.y.toFixed(4), lz: lip.z.toFixed(4), hood: /^(hero|girl)$/.test(o.kind || '') ? 1 : 0, hat: /hot$/.test(o.kind || '') ? 1 : 0 } : null;
   // the hero has a hood or a hat over the hair: nothing to do there
-  const hz = f && !f.hood && !f.hat ? hair2(out, o.kind) : null; if (f) { f.h = hz?.attr ? 1 : 0; f.hc = hz?.attr ? hz.cap.map(v => v.toFixed(4)).join() : 0; }
+  const hz = f && !f.hood && !f.hat ? hair2(out, o.kind) : null; if (f) { f.h = hz?.attr ? 1 : 0; f.hc = hz?.attr ? hz.cap.map(v => v.toFixed(4)).join() : 0; const papi = o.kind === 'p5', grown = /^(elder|a3|tata)$/.test(o.kind || ''); f.hs = hz?.attr && (hz.short || papi) && !grown ? H2.shine : 1; if (papi) { f.kn = F.oldKnee; f.rm = F.oldRoom; } }
   const own = new Set(out.parts.filter(Boolean)); if (f) patch(out.parts[1]?.material, 'head', f); patch(out.parts[0]?.material, 'body'); if (out.parts[2]) patch(out.parts[2].material, 'hair', { cut: 1, k: hz?.tint?.k || 0, m: hz?.tint?.m || 0 });
   if (hz?.mesh) { patch(hz.mesh.material, 'hair', { wisp: 1 }); own.add(hz.mesh); }
   // single hairs: none when a chapter has given the head or the cards another material (white hair), none under a helmet or a scarf, only the low ones under a hat
