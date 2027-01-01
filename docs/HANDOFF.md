@@ -915,6 +915,32 @@ The lengths are measured (until 5% of the peak). The first thuds were too deep f
 - `node tools/quick/look2-view.js PORT PLACE PREFIX look=new 'VIEWS' [hero]`: fixed cameras, also in front of a person by name (`["@rosa", 3, .3, 28]`), with draw calls and triangles. The same views with `look=old` give the pair "old next to new". `TOG=1` takes the same pose with the people look on and off.
 - `node tools/quick/look2-plan.js PORT PLACE PREFIX look=old 'VIEWS'`: plan views from above.
 
+**Measured** (rented machine, software drawing, level Medium, one fixed camera on the way of each place).
+
+| Place | Old look | New look (light, people, things and surfaces together) |
+|---|---|---|
+| Old town | 133 draw calls, 957,000 triangles | 187 draw calls, 1,064,000 triangles |
+| School | 225, 975,000 | 245, 994,000 |
+| New York | 568, 4,079,000 | 588, 4,100,000 |
+
+- **With the old look the three places are as before the pilot:** the same draw calls and triangles to the last one, and the pictures differ only where people sway (less than 1 of 255 on average).
+- **Five other places with the new look switched on** (museum, China, garage, Dakar, Beaubreuil): draw calls and triangles equal to before the pilot.
+- **Walking** (`look2-things.js`): the way through each place is walked to its end with a real W key, old look and new look alike. Then 730 walks into the things of the old town, 286 in the school, 359 in New York: nobody stayed stuck. Two side ways of the test stop at a tree, with the old look too.
+- **The chosen hero:** a girl with the lightest skin in the old town (also the walk), a boy with the lightest skin in the school and in New York, a girl with the darkest skin in New York: pictures looked at, no fault seen.
+
+**Not tested:** by hand; on a real graphics card (speed is unknown); on a phone; the picture levels other than Medium; the fights of the school with the new things in the yard (they stand at the walls, outside the paved middle); the story of each place played to its end with the new things; the dark New York (it gets none of this, by the switch `Night.on`; only read, not opened).
+
+**Weak, said plainly.**
+
+- **People at three metres are still the smallest change.** One sees it from about 1.5 m: eye lights, the shadow edge, an edge of light on hood and hair. Against the strong new sun the edge is clear; in the shade of the old town it is faint.
+- The paper lanterns of the school are plain glowing boxes; they give no light to the ground around them.
+- The washing hangs still. Nothing of the new things moves (no steam, no swinging cloth, the pigeons and cats do not move).
+- Worn paint is a noise pattern: on a big flat door (the gate of the museum) it looks a little like blots.
+- The old town costs 54 draw calls and about 107,000 triangles more (each kind of thing is drawn twice, once for its shadow). The flower pots and the vegetables are the most expensive and could be made of fewer points.
+- Rain streaks do not know where a window sill is: they come from a pattern, not from the shape of the wall.
+- The ground of the three places keeps its own mirror shader: the patina does not touch it. Dirt on the ground is stickers only.
+- All new things are drawn by code. No asset was loaded, so there is nothing to credit.
+
 ## Helper report: the look pilot, light and camera (1 January 2027)
 
 **A proposal, built, the author has not seen it.** A new look, first in three places: the old town of Limoges (`street`), the school in Japan (`school`), New York 1989 (`newyork`). Other places join with a row each (see "To take it to a new place"). One switch turns it on and off, so that old and new can be compared at once. Everything else in the game is as it was.
