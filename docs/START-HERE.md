@@ -52,6 +52,8 @@ To run it: `cd look-tests && python3 -m http.server 8124`, then open `http://loc
 
 **Order of the next tasks (the author, 1 January 2027):** first the new opening with Papi and the enemy cars in the Tokyo race, together; then more realistic fights; then better-looking heroes; then the small repairs in the new places.
 
+**Built (1 January 2027, a proposal, the author has not played it): more realistic fights, part 2.** Behind the look switch, in the school in Tokyo, New York and the tower: a guard with the whole body, waiting between blows, a knee and a hand on the floor after a heavy hit while the other waits, and people who watch and step back (`fight3.js`; numbers in `FEEL` in `fight2.js`). The robot wins and loses as before. See `HANDOFF.md`, "Helper report: the fights, part 2".
+
 Done: the Grand Tour with voices and music; loops, corkscrews, flights and figures in the air; the Bedtime Cup without stunts again, and the Bedtime Cup 2 with them. **Cup 2 and the Grand Tour are a bonus** (the author, 31 December): the menu shows only the Bedtime Cup until one has been first in each of its first three races. In testing mode everything is in the menu.
 
 1. **The fights: done** (the author still has to play them). Everybody bows in the Tokyo school, the first opponent can be won, the hammer stops at the body; La Réunion is readable now. See `HANDOFF.md`, "The fights, reworked".
