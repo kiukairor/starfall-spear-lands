@@ -61,3 +61,4 @@
 27. **Kabylia, in the fog ("Shout, and find the rock"): the author felt stuck.** He shouted, but he could not move. By design the hero only turns here and walks after the right answer, but nobody understands that from the screen.
     - *Bug found:* with "Keys: two hands" the button says "Shout · E", but E belongs to the left half of the keys and only turns him left. Space, Enter or a click shouts. (`mountain-story.js`, `main.js`; look at every other place with `W.two` and a button, too.)
     - *Should be clearer:* keep "Left / right: turn. Space: shout." on the screen the whole time, show the three directions, and say after a wrong answer where he has not tried yet.
+    - *Without sound:* the author played it with the sound off, heard "That's a view" as text, and did not understand that it means "wrong way, turn first". The scene must be clear without sound: near or far must be seen, and a wrong answer must say "Turn, and shout again".
