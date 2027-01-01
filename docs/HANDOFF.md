@@ -1407,15 +1407,18 @@ So the new set costs almost no draw calls (it is merged into the builders of the
 - `open2(K, scene, Q, id)` wraps `K.window` (it writes down where each window is and passes `glass: null`) and `K.done` (just before it the new things go into the merged shapes, just after it the lawn gets its material and the kit lays the small things). Any place built with `site.js` can get rooms behind its windows the same way.
 - **A trap that cost half an hour:** a value that is the same at all corners of a window (its seed) is still not exactly the same in every pixel after it came through a varying. A hash of it gave a pattern of dots. Use whole numbers and round them in the shader (`floor(vS.z+.5)`).
 - `clutter2()` does nothing while `Night.on` is set. `last.js` sets it only for another sun, so `close()` puts it aside for that one call.
+- A group of the crowd is drawn only within about 36 metres of the hero (each body is drawn again for every shadow and for the wet ground: about 10 draw calls and 31,000 triangles a person at High).
 - A new person of the crowd is one row in `CROWD`: `[key, body, clip, x, z, looks at x, z, where in the clip, child]`.
 
-**Numbers** (Medium, software drawing, six fixed cameras): `last` old 104 to 196 draw calls and 1.28 to 1.45 million triangles, new 116 to 263 and 1.32 to 1.62 million (at most 1.33 times the old calls in the same view). `after` new up to 254 calls and 1.59 million. `beaubreuil` new up to 205 calls and 1.38 million.
+**Numbers** (Medium, software drawing, six fixed cameras): `last` old 104 to 196 draw calls and 1.28 to 1.45 million triangles, new 116 to 263 and 1.32 to 1.62 million (at most 1.33 times the old calls in the same view). `after` new up to 254 calls and 1.59 million. `beaubreuil` new up to 205 calls and 1.38 million. At High, from where the chapter starts: old 270 calls and 1.89 million, new 281 and 1.98 million. **The first picture after loading counts one more pass in the new look** (about 120 calls and 470,000 triangles, once): measure the second picture.
 
 **Tested** (rented machine, software drawing): `node --check` on every changed file; `walk-limoges.js last` (into the cellar) and `after` (into Beaublanc) with the new look, no page error, nobody stuck; a real W key along four ways of each place (court, blue door, square, ship) and walking into every new solid thing from all sides (`look2-things.js` with ways of this place: 0 stuck); switch off against the common branch: the same numbers; the dark home: the same draw calls as before.
 
 **Open**
 - Never played by hand, on a phone or on a real graphics card. The later visits of `after` (after Beaublanc, after the football, the goodbye at the blue door) were not played with the new look; they use the same set.
 - The adults of the crowd are second copies of four passers-by (the bodies `p3`, `p4`, `p6`, `p7`): one may meet the same face twice in the quarter.
+- The groups come and go at 36 metres; nobody has looked at that moment while walking.
+- The plain address of `last` on a phone showed an almost white picture right after "Start" (the white of the arrival, we think; `after` draws well). Not compared with the old look at the same second.
 - Nothing new moves: the washing and the towels are stiff, at 4:13 too.
 - Against the sun the haze is strong and the far blocks go pale.
 - The grass blades of the old lawn still stand on the bare earth of the paths.

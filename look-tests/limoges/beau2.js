@@ -227,5 +227,7 @@ const CROWD = [
 ];
 export async function crowd2(Person, c) {
   for (const [k, body, clip] of CROWD) { const p = await Person.make(body), f = clip.slice(0, 2); p.acts({ walk: f + 'walk_neutral_01', run: f + 'run_neutral_01', idle: [clip] }); p.calm = true; p.think = null; p.root.traverse(m => { if (m.material?.isMeshStandardMaterial) m.material.envMapIntensity = 1.1; }); c[k] = p; }
-  return { stand(W, c, frozen) { for (const [k, , clip, x, z, tx, tz, t, kid] of CROWD) { const p = c[k]; if (!p) continue; const q = M.c[clip]; Object.assign(p, { x, z, yaw: Math.atan2(tx - x, tz - z), v: 0, hands: null, think: null, stop: frozen ? 1 : 0 }); if (q) p.now = { c: q, t: t * Math.max(.2, (q.dur || 2) - 1) }; p.was = null; p.root.visible = frozen || !kid; } } };
+  return { stand(W, c, frozen, me) { if (me) globalThis.__beau2me = me; for (const [k, , clip, x, z, tx, tz, t, kid] of CROWD) { const p = c[k]; if (!p) continue; const q = M.c[clip]; Object.assign(p, { x, z, yaw: Math.atan2(tx - x, tz - z), v: 0, hands: null, think: null, stop: frozen ? 1 : 0 }); if (q) p.now = { c: q, t: t * Math.max(.2, (q.dur || 2) - 1) }; p.was = null; p.b2 = frozen || !kid; p.root.visible = false; }
+    // a group is drawn only within 36 metres of the hero (each body is drawn again for every shadow and for the wet ground); it comes and goes in the haze
+    if (!W.beau2crowd) { W.beau2crowd = 1; W.up.push(() => { const me = globalThis.__beau2me; for (const [k, , , x, z] of CROWD) { const p = c[k]; if (!p) continue; const d = me ? Math.hypot(me.x - x, me.z - z) : 0; p.root.visible = !!p.b2 && (p.root.visible ? d < 38 : d < 35); } }); } } };
 }
