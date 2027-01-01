@@ -736,3 +736,54 @@ It was not a pose set too early and nothing left over from an earlier visit.
 - **Things that still show the boy:** the driver in the Tokyo race (`tokyo/cars.js` reads his pictures), the toy hero (`toy-hero.js`), the drawing on the torn page (`data/traveller.jpg`), the photograph with the sixth person, the old photograph of the mountain. The clothes of the shops are cut for his body and were not looked at on hers.
 - **Cameras** are set for a hero of 1.74 m. She is 1.52 m; close-ups of her may sit a little high.
 - The chooser changes the place under it when it is opened from the menu of another place than the museum: it is built again from its beginning.
+
+## Helper report: choose your hero, the repairs of step 1 and the texts (1 January 2027)
+
+**A proposal, built, the author has not seen it.** It goes on from "Helper report: choose your hero, step 1". Where the two disagree, this one is right.
+
+**Repairs of step 1**
+
+- **The girl wears THE hoodie.** It is the boy's own hoodie, cut out of his body and fitted to hers: the hood up around her face, the headphones over the hood, the buttons, the same cloth. "Grey" is the grey of the boy. Her own long-sleeved top is cut away under it. `tools/make/hoodie.py` makes `data/girl_hoodie.json` (which points, which bones, where her top is cut); `hoodie()` in `hero.js` puts it on. Her ponytail is under the hood, as his hair is. In warm places nothing changed: the black shirt with the 10, the hat, the headphones around her neck.
+- **Skin, all five tones, everybody.** The old way made a lighter skin by multiplying the old picture: the light and dark of the photograph (a bright cheek, dark sides, a darker face than the hands) became patches. Now the skin of a picture is taken apart into its soft light and dark and its fine grain (`soft()`, `paint()` in `hero.js`): the lit skin becomes the chosen tone, in a face as on a hand; a lighter skin keeps only a little of the old light and dark, a darker one a little more. Tonton's beard stays white on a lighter skin. The masks were cleaned (`hero-bake.py`): speckles at her hairline, a light rectangle on Tata's neck, six triangles of the boy's shoulders that counted as trousers.
+- **The darkest tone** is a little lighter than before and the head shines a little more, so that a face keeps its shape in a dim room. In the museum it is as bright as the hero always was (measured: the same brightness of the face within one tenth).
+- **The chooser opens on the hero as he always was** (a boy, skin 4 of 5, Grey). "This is me" at once stores nothing (`starfall-hero` stays empty), so he keeps everything as it always was. Only `starfall-hero-asked` is written, so that the question comes once.
+- **Cameras for her height.** The film cameras of the chapters are set for a head at 1.52 m; hers is at 1.32 m. `Hero.eye()` lowers a film camera that looks at her head or stands over her shoulder by that difference (three new lines in `main.js`; for the boy nothing is computed). The walking camera was not changed.
+- **The toy hero follows** (`Hero.toy()` in `hero.js`, three changed lines in `toy-hero.js`): the hoodie in the colour of the style, the skin, the hair; a girl has two bunches with ties that come out of the hood.
+- **The drawing on the torn page follows** (`Hero.picture('traveller')`): `data/traveller-b0.jpg` ... `-g4.jpg`, made by `tools/make/traveller.py` from the old drawing. For a boy the same drawing with a lighter or a heavier pencil on face and hands. For a girl her own face, older, drawn into the same hood with pencil lines; no beard. Without a file the old drawing is shown.
+- **The old photograph of the mountain follows** (`Hero.picture('mountain-photo')`): nine more photographs, taken inside the game with `mountain-photo.js` (`HERO=g00`) and `mountain-photo.py`. After any change of the mountain all ten have to be taken again (the loop stands at the top of `mountain-photo.js`).
+- **Not changed, on purpose:** the driver in the Tokyo race (`look-tests/tokyo/` is not touched). He stays the boy, whoever is chosen.
+
+**The texts (step 2)**
+
+- **One table, `hero-words.js`**: a row is `[who says it, as it is, for a girl]`. 95 rows. No chapter was copied or changed.
+- **How it reaches the player.** `Hero.words(text)` gives the second version when the hero is a girl, else the text itself. It is asked in two places only: where a line is spoken (`snd.say` in `main.js`) and where a text appears on the page (`Hero.show()`: it looks every new text of the page up once, so names, lines, answers, goals, tips, titles and the notes of the case file follow without a change in the chapters). For a boy nothing is looked up.
+- **What changes for a girl:** "my boy" is "my girl" (Papi), "boy" is "girl" (Elie, Tonton, Oda, Madame Sarr), "son" is "kid" (the officer); he, him, his about the hero become she and her (Ibou, Dacoury and Bonato, Momo, ARIA, Nna Ouardia, Bagel); and everything about the hero grown up: "Tonton" is "Tata" as the name of the speaker and in the lines ("Here they call me Tata. It means auntie."), "the man next to me" is "the woman", "the old man" is "the old lady", "a white beard" is "white hair", "a dead man with your face" is "a dead woman", the man who brought the spoon, who sat on Elie's chair and who told Papi about the summer is a woman. "Limougeaud" is "Limougeaude". The chapter "He Laughs First" is "She Laughs First".
+- **What does not change:** every line about somebody else (Mr. Arata, Kaz, Papi, Voss, Modou, the goat), and all lines that say "kid" or "this one".
+- **Elie and Lina** speak Creole: the lines for a girl have their own entries in `KREOL` in `voices.py` ("ti fi", "in fam"; "li" is he and she). To be checked by somebody from the island, like the others.
+- **The race in Tokyo** is a page of its own and plays the boy's recordings. For a girl it is opened without recordings: she reads the lines of that race (ARIA and Kaz are silent there, too). With one changed line in `tokyo/main.js` it could take her pack; that folder was not to be touched.
+- **A new line about the hero** that needs "boy", "he" or "man" gets a row in `hero-words.js`. A line that works without them needs nothing.
+
+**Tested** (rented machine, software drawing)
+
+- Pictures from close, front and side: the boy and the girl in all five tones in the museum; the lightest and the darkest on the roof in Tokyo and on the beach of Ngor; Tonton in three tones and Tata in three. No broken bone in any of them. The hero who was never chosen beside the darkest boy in the museum, in numbers and by eye.
+- The chooser with real keys (`herochoose.js`, and with `SAME=1`): it opens on "A boy / Skin 4 / Grey"; Enter at once: nothing is kept, the old body is in the scene, the story starts.
+- With a girl and real keys: the first chapter to China (`museum3.js good`: her hands take the post and strike); Mr. Kubo's mat to its end (`jiu.js win`); with the robot: the wave, the first lines of the school, La Réunion to the bissap, Dakar and the roof, the cold planet, the last key into the cellar. The pictures of the post, the fight, the mat, the wave and the close shots were looked at.
+- The toy world with a girl (`toys-limoges.js`): the toy hero has her skin and hair; no error.
+- Which files a place asks for: La Réunion takes `traveller-g1.jpg` for a girl of skin 2, `traveller-b0.jpg` for the lightest boy, and the old drawing for the hero who was never chosen and for a boy of skin 4 in another style; the mountain the same with its photograph.
+- The texts with a girl, read on the screen in pictures and in the logs: "Not yet, my girl." (Papi), "The woman next to me.", "Tata" as the speaker, "A woman brought it ... She said", "Show me your hands, girl.", "She left me a glass. A girl will come over the lava, she said.", "So does she.", "The woman" on the record, "a dead woman with your face", "Eleven times she burned her hands there", "An old edition. Show me your hands, girl."
+- Every row of `hero-words.js` was checked against the chapters by a script: the old text stands there exactly, and no other speaker says the same words about somebody else.
+
+**Not tested:** by hand; on a phone or with touch; with a controller; on a real graphics card; any long chapter played to its end with a girl by a person; the basketball evening, the football match, the wrestling, Roubaix and the AI world with a girl (their rows were only checked against the chapters); the case file opened with a girl; the page in La Réunion seen in the game with her face on it (the file it loads was checked, and the drawing was looked at as a picture); her walk over a long time.
+
+**Open**
+
+- **The driver in the Tokyo race** is still the boy, and in that race a girl hears nobody.
+- **Her face from close** is smoother than his: her pictures are a child's face with less grain. It got more relief and a little less shine; it is still the weaker face of the two.
+- **The lightest boy in full sun** (beach): even now, but the mouth is pale, and one sees grain on the cheeks. Tonton in the lightest tone: the same, less.
+- **The drawing of the girl** is a photograph of her face turned into pencil lines by a filter. It reads as the same page, but a hand would draw it better; from close her face is softer than the engraving around it.
+- **The style** (Grey, Night, Sand) is not in the drawing and not in the photograph: both are brown pictures.
+- **`data/friends.jpg`** in the cellar shows the five friends without the hero, so it did not change.
+- **The walking camera** is still set for 1.52 m; behind her it stands 20 cm higher than behind him. Nothing looked wrong.
+- **The toy girl:** her two bunches are very small on the screen.
+- **In the school** a close shot over her shoulder shows the edge of her headphones at the side of the picture.
+- **The five robots of "find the robot that lies"** have no recordings at all (for any hero): `liar.js` is not in the list of files of `voices.py`. Found on the way, not changed.

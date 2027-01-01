@@ -6,6 +6,7 @@
 // Whoever has never chosen gets the hero as he always was: the same body, the same pictures, nothing painted.
 import * as T from './lib/three.module.min.js';
 import { V, clamp, Build } from './kit.js';
+import { HER } from './hero-words.js';
 
 const KEY = 'starfall-hero';
 // five natural tones: the colour of a cheek in daylight. Number 3 is the boy as he always was, number 0 the girl as her pictures are
@@ -16,11 +17,22 @@ const HAIR = [null, [92, 62, 40], [50, 36, 28], [27, 22, 20], [24, 20, 19]];
 const PLAIN = { girl: 0, skin: 3, style: 0 }, ok = c => c && [0, 1].includes(c.girl) && SKINS[c.skin] && STYLES[c.style];
 let mine = null, trial = null; try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (ok(c)) mine = { girl: c.girl, skin: c.skin, style: c.style }; } catch { }
 const now = () => trial || mine || PLAIN, keyOf = c => (c.girl ? 'g' : 'b') + c.skin + c.style;
+// the second versions of texts, for a girl (hero-words.js). A tip may come as "Papi: the line"
+const HERS = new Map(HER.map(r => [r[1], r[2]])); let shown = 0;
+const hers = t => { const u = HERS.get(t); if (u !== undefined) return u; const m = /^([^:]{2,20}): (.+)$/s.exec(t), w = m && HERS.get(m[2]); return m && w !== undefined ? m[1] + ': ' + w : t; };
 export const Hero = {
   get chosen() { return !!mine; }, get now() { return { ...now() }; }, get girl() { return !!now().girl; }, key: () => keyOf(now()),
-  set(c) { if (!ok(c)) return; mine = { girl: c.girl, skin: c.skin, style: c.style }; try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch { } },
+  // the hero as he always was is never written down: whoever takes him has not chosen, and stays with everything as it always was
+  set(c) { if (!ok(c)) return; const plain = keyOf(c) === keyOf(PLAIN); mine = plain ? null : { girl: c.girl, skin: c.skin, style: c.style }; try { if (plain) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify(mine)); localStorage.setItem(KEY + '-asked', '1'); } catch { } },
   // the older hero is called Tonton by everybody; for a girl it is Tata
   name: n => now().girl && n === 'Tonton' ? 'Tata' : n,
+  // a text for this hero: its second version when the hero is a girl, else the text itself. For what is spoken and for what is shown
+  words: t => now().girl && typeof t === 'string' ? hers(t) : t,
+  // the screen follows by itself: every text that appears on the page is looked up once (names, lines, answers, goals, tips, titles, notes in the case file)
+  // The race in Tokyo is a page of its own that plays the recordings of the boy: for a girl it is opened without recordings, so she reads it (never the boy's voice on her)
+  show() { if (shown || typeof MutationObserver === 'undefined') return; shown = 1;
+    const fix = n => { if (n.nodeType === 3) { const t = n.nodeValue, u = hers(t); if (u !== t) n.nodeValue = u; } else if (n.nodeType === 1) { if (n.id === 'race' && /&voice=/.test(n.src)) n.src = n.src.replace(/&voice=[^&]*/, ''); if (!/^(SCRIPT|STYLE|CANVAS|IFRAME)$/.test(n.tagName)) for (const c of n.childNodes) fix(c); } };
+    new MutationObserver(L => { if (!now().girl) return; for (const m of L) { if (m.type === 'characterData') fix(m.target); else for (const n of m.addedNodes) fix(n); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); },
   // whose recording a speaker uses: the girl and Tata have their own (voices.py), never the boy's or Tonton's
   voice: who => !now().girl ? who : who === 'You' ? 'You (girl)' : who === 'Tonton' ? 'Tata' : who === 'The man' ? 'The woman' : who,
 };
@@ -28,14 +40,26 @@ export const Hero = {
 // ---- pictures: skin, hair and cloth are painted over the pictures of the body, once for each choice
 const img = n => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('no picture ' + n)); i.src = 'data/' + n; });
 const kept = {};
-// from the cheek of the pictures (base) to the cheek that was chosen: darker by multiplying, lighter along a soft curve that never burns out
-const lumOf = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
-const tone = (base, to) => { const Lb = lumOf(base), up = lumOf(to) > Lb, g = up ? .5 + .12 * Math.min(1, Lb / lumOf(to) * 1.6) : 1; return (r, gg, b, o) => { const L = (r * .3 + gg * .59 + b * .11) / Lb, k0 = Math.pow(Math.max(L, .02), g), k = up && k0 > 1 ? 1 + (k0 - 1) * .35 : k0, q = 1 / Math.max(L, .05); for (let c = 0; c < 3; c++) { const v = c ? c === 1 ? gg : b : r, d = Math.min(1.6, Math.max(.5, v / base[c] * q)); let x = to[c] * k * Math.pow(d, up ? .28 : .8); if (x > 205) x = 205 + 50 * (1 - Math.exp(-(x - 205) / 50)); o[c] = x; } }; };
+// The pictures of a body carry their own light and dark: a bright cheek, dark sides, a dark neck; and a face is darker than a hand. Painted lighter, that turns into patches.
+// So the skin is taken apart: `soft` is a blurred picture of the skin alone (its light and dark), and what is left is the fine grain (pores, lips, brows).
+// `ref` is how bright the lit skin of this picture is (nine tenths of it are darker): that is what becomes the chosen tone, in a face as on a hand.
+// A lighter skin keeps only a little of the old light and dark (e below 1), a darker one gets more of it (e above 1), so that a dark face still has a shape in a dim room.
+const LEVEL = [.92, .89, .86, .84, .92], WARM = [.86, 1, 1.12];
+const tone = (base, to, up = 1) => { const k = (LEVEL[SKINS.indexOf(to)] || .86) * up, t = to.map(v => v * k); return { to: t, lum: t[0] * .3 + t[1] * .59 + t[2] * .11, head: Math.min(1.2, (255 / Math.max(...t) - 1) * .9 + .05) }; };
+function soft(a, m) { const S = 256, n = S * S, mk = i => { const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, S, S); return g.getImageData(0, 0, S, S).data; }, A = mk(a), M = mk(m), q = [0, 1, 2, 3].map(() => new Float32Array(n)), t = new Float32Array(n), mean = [0, 0, 0]; let all = 0;
+  for (let i = 0; i < n; i++) { const w = M[i * 4] / 255; q[3][i] = w; all += w; for (let c = 0; c < 3; c++) { q[c][i] = A[i * 4 + c] * w; mean[c] += A[i * 4 + c] * w; } } for (let c = 0; c < 3; c++) mean[c] /= all || 1;
+  const R = 5, box = (f, dx) => { for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let v = 0; for (let k = -R; k <= R; k++) { const xx = dx ? Math.min(S - 1, Math.max(0, x + k)) : x, yy = dx ? y : Math.min(S - 1, Math.max(0, y + k)); v += f[yy * S + xx]; } t[y * S + x] = v / (2 * R + 1); } f.set(t); };
+  for (const f of q) { box(f, 1); box(f, 0); box(f, 1); box(f, 0); } const low = new Float32Array(n * 3), lit = []; for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) low[i * 3 + c] = (q[c][i] + .03 * mean[c]) / (q[3][i] + .03); if (M[i * 4] > 127) lit.push(low[i * 3] * .3 + low[i * 3 + 1] * .59 + low[i * 3 + 2] * .11); }
+  lit.sort((x, y) => x - y); return { S, low, ref: lit.length ? lit[Math.floor(lit.length * .9)] : 100 }; }
 async function paint(file, maskFile, o) {
   const [a, m] = await Promise.all([img(file), img(maskFile)]), w = a.naturalWidth, h = a.naturalHeight, cv = document.createElement('canvas'), mv = document.createElement('canvas'); cv.width = mv.width = w; cv.height = mv.height = h;
-  const g = cv.getContext('2d', { willReadFrequently: true }), gm = mv.getContext('2d', { willReadFrequently: true }); g.drawImage(a, 0, 0); gm.drawImage(m, 0, 0, w, h); const im = g.getImageData(0, 0, w, h), d = im.data, k = gm.getImageData(0, 0, w, h).data, f = o.skin, H = o.hair, Z = o.zone, tmp = [0, 0, 0];
+  const g = cv.getContext('2d', { willReadFrequently: true }), gm = mv.getContext('2d', { willReadFrequently: true }); g.drawImage(a, 0, 0); gm.drawImage(m, 0, 0, w, h); const im = g.getImageData(0, 0, w, h), d = im.data, k = gm.getImageData(0, 0, w, h).data, f = o.skin, H = o.hair, Z = o.zone, tmp = [0, 0, 0], sf = f && soft(a, m), S = sf?.S, low = sf?.low, fx = S / w, fy = S / h, far = f ? Math.log(f.lum / sf.ref) : 0, pe = far > 0 ? 1 - .75 * Math.min(1, far / .9) : 1 + .5 * Math.min(1, -far / .9);
   for (let i = 0; i < d.length; i += 4) { const s = k[i] / 255, hr = k[i + 1] / 255, z = k[i + 2]; if (s < .02 && hr < .02 && z < 24) continue; let r = d[i], gg = d[i + 1], b = d[i + 2];
-    if (f && s > .02) { f(r, gg, b, tmp); r += (tmp[0] - r) * s; gg += (tmp[1] - gg) * s; b += (tmp[2] - b) * s; }
+    if (f && s > .02) { const p = i >> 2, X = Math.min(S - 1.001, Math.max(0, (p % w + .5) * fx - .5)), Y = Math.min(S - 1.001, Math.max(0, ((p / w | 0) + .5) * fy - .5)), x0 = X | 0, y0 = Y | 0, u = X - x0, v = Y - y0, j = (y0 * S + x0) * 3, j2 = j + S * 3; let L = 0;
+      for (let c = 0; c < 3; c++) { tmp[c] = Math.max(4, (low[j + c] * (1 - u) + low[j + 3 + c] * u) * (1 - v) + (low[j2 + c] * (1 - u) + low[j2 + 3 + c] * u) * v); L += tmp[c] * (c ? c === 1 ? .59 : .11 : .3); }
+      const rL = Math.min(3.2, Math.max(.12, (r * .3 + gg * .59 + b * .11) / Math.max(4, L))); let Sx = Math.pow(Math.min(1.6, Math.max(.25, L / sf.ref)), pe) * (rL < 1 ? Math.pow(rL, .9) : rL); if (Sx > 1) Sx = 1 + f.head * (1 - Math.exp(-(Sx - 1) / f.head));
+      for (let c = 0; c < 3; c++) { const v0 = c ? c === 1 ? gg : b : r, ch = Math.pow(Math.min(2, Math.max(.5, v0 / tmp[c] / rL)), .8); tmp[c] = Math.min(255, f.to[c] * (Sx < 1 ? Math.pow(Sx, WARM[c]) : Sx) * ch); }
+      r += (tmp[0] - r) * s; gg += (tmp[1] - gg) * s; b += (tmp[2] - b) * s; }
     if (H && hr > .02) { const L = (r * .3 + gg * .59 + b * .11) / (o.hairL || 100), q = Math.min(1.55, L ** .75); r += (H[0] * q - r) * hr; gg += (H[1] * q - gg) * hr; b += (H[2] * q - b) * hr; }
     if (Z && z >= 24) { const j = z > 190 ? 0 : z > 96 ? 1 : 2, c = Z[j]; if (c) { const L = (r * .3 + gg * .59 + b * .11) / (o.zoneL?.[j] || 120), q = Math.min(2.2, .25 + .75 * L), u = j ? clamp((z - (j === 1 ? 96 : 24)) / 30) : clamp((z - 190) / 40); r += (c[0] * q - r) * u; gg += (c[1] * q - gg) * u; b += (c[2] * q - b) * u; } }
     d[i] = r; d[i + 1] = gg; d[i + 2] = b; }
@@ -58,28 +82,39 @@ function summer(out, tools) { const { pos, mat, n } = out.raw, B = out.B, ix = o
   out.stick(h.mesh(tools.cloth(new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide }), '{ float k=texture2D(wv,vB.xy*9.+vB.z*7.).r; diffuseColor.rgb*=.70+.55*k; }')), 'Head');
   const N = B[ix.Neck].pos, b = new Build(), c = new Build(), Y0 = N.y + .012, W = .064, P = Array.from({ length: 27 }, (_, i) => { const a = -2.25 + i / 26 * 4.5; return V(Math.sin(a) * W, Y0 + .012 + .022 * Math.cos(a), N.z + .010 - Math.cos(a) * .070); }); b.tube(P, .0080, 9); for (const s of [-1, 1]) { const e = P[s > 0 ? 26 : 0]; c.at(e.x - s * .004, e.y - .028, e.z + .014, s * .55, Math.PI / 2 - .25, 0).lathe([[.001, .016], [.024, .015], [.033, .009], [.035, -.004], [.031, -.013], [.001, -.014]], 26).at(); }
   const g = new T.Group(); g.add(b.mesh(new T.MeshStandardMaterial({ color: '#15161a', roughness: .5 })), c.mesh(new T.MeshStandardMaterial({ color: '#1b1c20', roughness: .28, metalness: .5 }))); g.traverse(q => { if (q.isMesh) q.castShadow = true; }); out.stick(g, 'Spine2'); }
-// the hood of her hoodie lies on her back: a soft roll of the same cloth around the neck, deeper behind
-function hood(out, tools, col) { const N = out.B[out.ix.Neck].pos, b = new Build(), c = col || [150, 146, 138], lin = v => (v / 255) ** 2.2; b.color(lin(c[0]), lin(c[1]), lin(c[2])).sheet(44, 12, (u, v) => { const a = (u - .5) * 2.9, t = v * 6.28319, back = Math.max(0, Math.cos(a)), R = .058 + .014 * back, rx = .012 + .024 * back, ry = .010 + .046 * back * back, e = Math.min(1, (1 - Math.abs(u - .5) * 2) * 2.2) ** .7, y = N.y + .012 - .052 * back * back + Math.sin(t) * ry * e - .020 * (1 - back); return [Math.sin(a) * (R + Math.cos(t) * rx * e), y, N.z + .012 - Math.cos(a) * (R * 1.05 + Math.cos(t) * rx * e) + .030 * (1 - back)]; }, 5, 2);
-  const m = b.mesh(tools.cloth(new T.MeshStandardMaterial({ vertexColors: true, roughness: .96, side: T.DoubleSide }), '{ float k=texture2D(wv,vB.xy*11.+vB.z*7.).r; diffuseColor.rgb*=.78+.40*k; }')); m.castShadow = true; out.stick(m, 'Spine2'); return m; }
+// her hoodie is THE hoodie of the hero: his cloth and his hood, cut for her body (tools/make/hoodie.py wrote data/girl_hoodie.json).
+// Her own top is not drawn under it, her hair is tucked into the hood. st: the style. It answers how high the hood is
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)); let hoodieFile = null;
+async function hoodie(out, tools, st, si) {
+  const d = await (hoodieFile ||= fetch('data/girl_hoodie.json').then(r => r.json())), F = s => new Float32Array(b64(s).buffer), pos = F(d.pos), cut = b64(d.cut), tk = new Uint16Array(b64(d.tuck).buffer), to = F(d.tuckTo), raw = out.raw;
+  for (let i = 0; i < tk.length; i++) { raw.pos[tk[i] * 3] = to[i * 3]; raw.pos[tk[i] * 3 + 1] = to[i * 3 + 1]; raw.pos[tk[i] * 3 + 2] = to[i * 3 + 2]; }
+  for (const m of out.parts) { if (!m) continue; const p = m.geometry.attributes.position; for (let i = 0; i < tk.length; i++) p.setXYZ(tk[i], to[i * 3], to[i * 3 + 1], to[i * 3 + 2]); p.needsUpdate = true; }
+  const g0 = out.parts[0].geometry, ix = g0.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) if (!(cut[ix[i]] && cut[ix[i + 1]] && cut[ix[i + 2]])) keep.push(ix[i], ix[i + 1], ix[i + 2]); g0.setIndex(keep);
+  const G = new T.BufferGeometry(), sw = b64(d.sw); for (let i = 0; i < d.count; i++) { let t = 0, b = 0; for (let k = 0; k < 4; k++) { t += sw[i * 4 + k]; if (sw[i * 4 + k] > sw[i * 4 + b]) b = k; } sw[i * 4 + b] += 255 - t; }
+  G.setAttribute('position', new T.BufferAttribute(pos, 3)); G.setAttribute('normal', new T.BufferAttribute(new Int8Array(b64(d.nor).buffer), 3, true)); G.setAttribute('uv', new T.BufferAttribute(F(d.uv), 2)); G.setAttribute('skinIndex', new T.BufferAttribute(b64(d.si), 4)); G.setAttribute('skinWeight', new T.BufferAttribute(sw, 4, true)); G.setIndex(new T.BufferAttribute(new Uint16Array(b64(d.idx).buffer), 1));
+  const [c, nm] = await Promise.all([st[1] ? painted('hoodie' + si, 'hero_body_c.jpg', 'hero_body_m.jpg', { zone: [st[1], null, null], zoneL: [150, 30, 60] }) : tools.tex('hero_body_c.jpg'), tools.tex('hero_body_n.jpg', 1)]);
+  out.hoodie = raw.skin(G, tools.cloth(new T.MeshStandardMaterial({ map: c, normalMap: nm, roughness: .86, side: T.DoubleSide }), '{ float k=texture2D(wv,vMapUv*34.).r; diffuseColor.rgb*=(.72+.56*k)*vec3(.93,.96,1.05); }'));
+  let y = 0, w = 0; const e = out.B[out.ix.LEye].pos.y; for (let i = 0; i < d.count; i++) { y = Math.max(y, pos[i * 3 + 1]); if (Math.abs(pos[i * 3 + 1] - e) < .03) w = Math.max(w, Math.abs(pos[i * 3])); } return { top: y, wide: w }; }
 const top = out => { const { pos, n } = out.raw; let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, pos[i * 3 + 1]); return m; };
 
 // bare legs on the surf board: the colour of the skin, as the shader of the shorts wants it (nothing for the hero as he always was)
 const legs = c => !c.girl && c.skin === PLAIN.skin ? undefined : SKINS[c.skin].map(v => ((v / 255) ** 2.2 * .86).toFixed(3)).join(',');
+// a dark face is read by the light that lies on it: it is a little less dull than a light one (roughness of the head, in dress())
 // ---- folk.js asks here before it makes a body. The answer: which file, which pictures (a promise, or nothing for "as it is"), and what to put on afterwards
 export function heroKind(kind) {
   if (kind !== 'hero' && kind !== 'hot' && kind !== 'elder') return { kind }; const c = now(), warm = kind === 'hot', id = keyOf(c), st = STYLES[c.style], plain = c.style === 0;
   if (kind === 'elder') return elder(c, id);
   if (!c.girl) { if (c.skin === PLAIN.skin && plain) return { kind }; const f = c.skin === PLAIN.skin ? null : tone(BASE.boy, SKINS[c.skin]);
-    return { kind, legs: legs(c), bc: painted(id + kind + 'b', kind + '_body_c.jpg', kind + '_body_m.jpg', { skin: f, zone: [warm ? null : st[1], st[2], st[3]], zoneL: warm ? [60, 40, 200] : [150, 30, 60] }), hc: f ? painted('b' + c.skin + kind + 'h', kind + '_head_c.jpg', kind + '_head_m.jpg', { skin: f }) : null }; }
-  const k = warm ? 'girlhot' : 'girl', f = c.skin ? tone(BASE.girl, SKINS[c.skin]) : null, hair = HAIR[c.skin], eye = c.skin ? [530, 1910, 52, c.skin > 1 ? [74, 46, 30] : [104, 74, 44]] : null;
+    return { kind, legs: legs(c), bc: painted(id + kind + 'b', kind + '_body_c.jpg', kind + '_body_m.jpg', { skin: f, zone: [warm ? null : st[1], st[2], st[3]], zoneL: warm ? [60, 40, 200] : [150, 30, 60] }), hc: f ? painted('b' + c.skin + kind + 'h', kind + '_head_c.jpg', kind + '_head_m.jpg', { skin: f }) : null, dress: c.skin > PLAIN.skin ? out => { out.parts[1].material.roughness = .62; } : null }; }
+  const k = warm ? 'girlhot' : 'girl', f = c.skin ? tone(BASE.girl, SKINS[c.skin], c.skin > 2 ? 1.14 : 1) : null, hair = HAIR[c.skin], eye = c.skin ? [530, 1910, 52, c.skin > 1 ? [74, 46, 30] : [104, 74, 44]] : null;
   return { kind: k, girl: 1, legs: legs(c), bc: f || !plain ? painted(id + k + 'b', k + '_body_c.jpg', k + '_body_m.jpg', { skin: f, zone: [warm ? null : st[1], warm && st[2] ? st[2].map(v => v * 1.5) : st[2], st[3]], zoneL: warm ? [30, 190, 75] : [146, 46, 75] }) : null,
     hc: f || !plain ? painted(id + 'gh', 'girl_head_c.jpg', 'girl_head_m.jpg', { skin: f, hair, hairL: 104, zone: [st[3], null, null], zoneL: [200, 1, 1], eye }) : null,
-    dress(out, tools) { const b = out.B[out.ix.LEye].pos, t = top(out); if (warm) { summer(out, tools); tools.swim(); } else { phones(out, { y: b.y - .013, w: .0935, top: t + .003, hz: b.z - .078 }); hood(out, tools, st[1]); } } };
+    async dress(out, tools) { const b = out.B[out.ix.LEye].pos; out.parts[1].material.roughness = c.skin > 2 ? .52 : .70; { const m = out.parts[1].material; if (m.normalScale && !m.userData.deep) { m.userData.deep = 1; m.normalScale.multiplyScalar(1.5); } } if (warm) { summer(out, tools); tools.swim(); } else { const h = await hoodie(out, tools, st, c.style); phones(out, { y: b.y - .013, w: h.wide + .016, top: h.top, hz: b.z - .078, s: 1 }); } } };
 }
 
 // ---- the hero grown up. A man with a white beard, or a woman with white hair: the same sunglasses, long sleeves, and the skin of the hero
 function elder(c, id) {
-  if (!c.girl) { if (c.skin === PLAIN.skin) return { kind: 'a3' }; const f = tone(BASE.man, SKINS[c.skin]); return { kind: 'a3', bc: painted('em' + c.skin + 'b', 'a3_body_c.jpg', 'a3_body_m.jpg', { skin: f }), hc: painted('em' + c.skin + 'h', 'a3_head_c.jpg', 'a3_head_m.jpg', { skin: f }) }; }
+  if (!c.girl) { if (c.skin === PLAIN.skin) return { kind: 'a3' }; const f = tone(BASE.man, SKINS[c.skin]), beard = c.skin < PLAIN.skin ? [216, 214, 208] : null; return { kind: 'a3', bc: painted('em' + c.skin + 'b', 'a3_body_c.jpg', 'a3_body_m.jpg', { skin: f }), hc: painted('em' + c.skin + 'h', 'a3_head_c.jpg', 'a3_head_m.jpg', { skin: f, hair: beard, hairL: 118 }) }; }
   const f = c.skin ? tone(BASE.woman, SKINS[c.skin]) : null;
   return { kind: 'tata', tata: 1, bc: f ? painted('ew' + c.skin + 'b', 'tata_body_c.jpg', 'tata_body_m.jpg', { skin: f }) : null, hc: f ? painted('ew' + c.skin + 'h', 'tata_head_c.jpg', 'tata_head_m.jpg', { skin: f }) : null,
     dress(out) { out.parts[1].material.normalScale?.multiplyScalar(1.9); out.tata = tata(out); } };
@@ -91,6 +126,16 @@ function tata(out) { const e = out.B[out.ix.LEye].pos, t = top(out), g = new T.G
   const s = new Build(), gz = fz + .009, gy = (fn ? fy / fn : e.y) + .002; s.color(.010, .010, .012); for (const k of [-1, 1]) s.sheet(12, 8, (u, v) => { const a = u * 2 - 1, c = v * 2 - 1, x = a * Math.sqrt(1 - c * c * .5) * .0285, y = c * Math.sqrt(1 - a * a * .5) * .0215 + .002; return [k * .031 + x, gy + y - Math.abs(x) * .06, gz - (k * .031 + x) ** 2 * 5.2 + .002]; }, 1, 1); s.tube([V(-.008, gy + .004, gz + .002), V(.008, gy + .004, gz + .002)], .0026, 5); for (const k of [-1, 1]) s.tube([V(k * .056, gy + .008, gz - .014), V(k * .074, gy + .006, gz - .048), V(k * .078, gy, gz - .118)], .0028, 5);
   const gl = s.mesh(new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .06, clearcoat: 1, side: T.DoubleSide })); g.add(gl); out.stick(g, 'Head'); return g; }
 
+// ---- the hero as a toy (toy-hero.js): the same choice in felt and paint. old: the colours as they always were; whoever has not chosen gets exactly those
+const felt = c => c.map(v => +Math.min(.95, (v / 255) ** 2.2 * 1.25).toFixed(3)), TOYSKIN = [[.80, .50, .33], [.62, .34, .18], [.44, .20, .09], null, [.20, .075, .03]], TOYHAIR = [[.72, .50, .20], [.22, .11, .05], [.07, .04, .025], null, null];
+Hero.toy = old => { const c = now(), st = STYLES[c.style]; return { HOOD: st[1] ? felt(st[1]) : old.HOOD, DARK: st[2] ? felt(st[2]) : old.DARK, SHOE: st[3] ? felt(st[3]) : old.SHOE, SKIN: TOYSKIN[c.skin] || old.SKIN, HAIRC: c.girl && TOYHAIR[c.skin] || old.INK, GIRL: !!c.girl, TIE: st[3] ? felt(st[3]) : [.70, .10, .08] }; };
+// ---- pictures of the hero that lie in the story (the drawing on the torn page, the old photograph): 'traveller' -> 'traveller' for the hero as he always was, else 'traveller-g2' (a girl, skin 2). The style is not in them
+Hero.picture = n => { const c = now(); return !c.girl && c.skin === PLAIN.skin ? n : n + '-' + (c.girl ? 'g' : 'b') + c.skin; };
+// ---- film cameras. Every chapter sets its close-ups by numbers for a hero whose head is at 1.52 m. Hers is lower: a shot that looks at her, or over her shoulder, comes down with her.
+// main.js asks here for every picture. out.p, out.q: how much lower the camera and the point it looks at are. Nothing for a boy
+const ramp = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+Hero.eye = (o, me, out) => { out.p = out.q = 0; const d = 1.52 - (me.tall || 1.52); if (!now().girl || d < .02 || !o.p || !o.q || o.alone) return; const y0 = me.root.position.y, hq = Math.hypot(o.q.x - me.x, o.q.z - me.z), hp = Math.hypot(o.p.x - me.x, o.p.z - me.z), yq = o.q.y - y0, yp = o.p.y - y0;
+  const wq = ramp(.9, .5, hq) * ramp(.75, 1.15, yq) * ramp(2.1, 1.8, yq), wp = ramp(1.1, .7, hp) * ramp(1.2, 1.45, yp) * ramp(2.1, 1.9, yp); out.q = d * wq; out.p = d * Math.max(wq * ramp(4.5, 2.5, o.p.distanceTo(o.q)), wp); };
 // ---- the chooser. It opens over the first picture of the game: the camera goes close to the hero, three short rows, arrows or the mouse, Enter
 const CSS = `#hero{position:fixed;inset:0;z-index:7;pointer-events:none;color:#fff;font:500 17px/1.3 system-ui,sans-serif;text-shadow:0 1px 10px rgba(0,0,0,.75);opacity:0;transition:opacity .5s}#hero.on{opacity:1}
 #hero>div{position:absolute;left:max(7vw,28px);top:50%;transform:translateY(-50%);width:min(340px,80vw);pointer-events:auto}#hero h2{font:600 30px/1.1 system-ui,sans-serif;margin:0 0 26px;letter-spacing:.01em}
@@ -99,7 +144,7 @@ const CSS = `#hero{position:fixed;inset:0;z-index:7;pointer-events:none;color:#f
 #hero .s button{padding:0;width:30px;height:30px;border-radius:50%;margin:5px 7px;border:2px solid rgba(255,255,255,.25);opacity:.85;box-shadow:0 1px 8px rgba(0,0,0,.5)}#hero .s button[aria-pressed=true]{border-color:#fff;transform:scale(1.22)}
 #hero .go{opacity:1;font-weight:600;font-size:19px;border-bottom:2px solid rgba(255,255,255,.55);padding:9px 2px;margin:8px 0 0 16px}#hero .r.at .go,#hero .go:hover{border-bottom-color:#fff}#hero p{margin:22px 0 0 16px;font-size:13px;opacity:.6}
 #herobtn{margin-top:8px}body.pick #menu{opacity:0;pointer-events:none;visibility:hidden}@media(max-width:700px),(max-height:520px){#hero>div{top:auto;bottom:max(3vh,12px);transform:none}#hero h2{font-size:22px;margin-bottom:10px}#hero .r{margin-bottom:6px;min-height:38px}#hero p{display:none}}`;
-let open = null, asked = 0; const Q = new URLSearchParams(location.search), auto = (Q.has('test') || navigator.webdriver) && Q.get('hero') !== 'ask';
+let open = null, asked = 0; try { asked = localStorage.getItem(KEY + '-asked') ? 1 : 0; } catch { } const Q = new URLSearchParams(location.search), auto = (Q.has('test') || navigator.webdriver) && Q.get('hero') !== 'ask';
 // for tools and for a look without choosing: ...?hero=g20 in the address is a girl with skin 2 and style 0, for this visit only (nothing is kept)
 { const u = Q.get('hero') || ''; if (/^[gb]\d\d$/.test(u)) { const c = { girl: u[0] === 'g' ? 1 : 0, skin: +u[1], style: +u[2] }; if (ok(c)) mine = c; } }
 // stage: what main.js lends for it { scene, me, here, make() }. then(same): called when the player has said "This is me"; same = nothing has to be built again

@@ -105,7 +105,7 @@ export async function makeBody(kind0) {
   const finish = () => { B.forEach((b, i) => { bones[i].matrixWorld.compose(b.P, q1.copy(b.D).multiply(b.q), one); }); for (const a of out.att) if (a.on) { const b = B[a.b]; a.o.matrix.compose(base.copy(b.pos).negate().applyQuaternion(b.D).add(b.P), b.D, one); a.o.matrixWorldNeedsUpdate = true; } };
   const q1 = new Qn(), one = V(1, 1, 1), mixA = (a, b, t) => { let e = (b - a) % 6.28319; if (e > 3.14159) e -= 6.28319; if (e < -3.14159) e += 6.28319; return a + e * t; };
   out.cloth = (dt, wind) => { for (const c of out.cloths) { const b = g(c.goal), iq = b.pos; if (c.out) { const f = V(0, 0, 1).applyQuaternion(b.D), l = Math.hypot(f.x, f.z); c.cs = f.z / l; c.sn = f.x / l; } c.step(dt, (i, v) => v.copy(c.rest[i]).sub(iq).applyQuaternion(b.D).add(b.P), c.caps.map(([a, e, r]) => ({ a: g(a).P, b: g(e).P, r })), wind); } };
-  if (hk.dress) hk.dress(out, { cloth, swim: () => swim(body, surf, B, ix, hk.legs) });
+  if (hk.dress) await hk.dress(out, { cloth, tex, swim: () => swim(body, surf, B, ix, hk.legs) });
   out.bone = g; return out;
 }
 export const still = () => ({ x: 0, z: 0, yaw: 0, hipX: 0, hipY: .80, hipZ: 0, hipYaw: 0, hipPitch: 0, hipRoll: 0, spYaw: 0, spPitch: .04, spRoll: 0, headYaw: 0, headPitch: 0, headRoll: 0, kneeOut: .18, feet: { L: { x: .12, y: 0, z: -.24, yaw: .5, pitch: .35 }, R: { x: -.12, y: 0, z: .26, yaw: 0, pitch: 0 } }, hold: { L: 1, R: 1 } });

@@ -805,6 +805,16 @@ What this means for everything built from now on:
 
 **Decided by the helper, to be confirmed by the author:** (1) the name stays open, as today; (2) the older self keeps the same lines: only "Tonton" becomes "Tata", and he/him/his become she/her; (3) the girl is smaller than the boy; (4) the three styles are colours of the same clothes.
 
+**Steps 2 and 3, the texts and the voices (1 January 2027): a proposal, built, the author has not seen it.** A girl wears the same grey hoodie with the hood up and the headphones over it. Everybody speaks to her and about her as to a girl, and she and Tata have voices of their own. The list of all second versions is `look-tests/limoges/hero-words.js`; the chapters are not changed. See `HANDOFF.md`, "Helper report: choose your hero, the repairs of step 1 and the texts".
+
+**Decided by the helper for a girl, to be confirmed by the author:**
+- Papi says "my girl". Elie, Tata, Oda and Madame Sarr say "girl" where they said "boy" ("Show me your hands, girl."). The officer says "kid" for "son".
+- Tata: "Here they call me Tata. It means auntie. It's lighter than a name."
+- The hero grown up is a woman in every line: "The woman next to me.", "With white hair!", "Did the old lady send you?", "a dead woman with your face", "An old woman who won't die". A woman brought the spoon, sat on Elie's chair and told Papi about the summer. On the record of the cold planet the speaker is "The woman".
+- In Beaublanc: "She's a real Limougeaude."
+- The chapter in Senegal is called "She Laughs First".
+- The drawing on the torn page shows her own face, older, in the same hood, without a beard.
+
 ## The end as it is built now (30 December 2026). It replaces what "Step 11" and "The end" say about the five locks
 
 `last` (Voss gives up his watch, the fifth key; Papi's last hand points at the house) → `cellar` (the door was never locked, the sign "PAS ENCORE"; the porcelain clock that Papi baked for Voss, stopped at 4:12; five friends, five locks, five keys of iron, paper, wood, clay and gold; with each key somebody comes back; Papi forms again out of the dust: "This time you didn't ask."; the lever: 4:13; ARIA: "Four thirteen ... I've never seen it.") → `after` (pigeons, Inès's message, the soup, the goodbye at the blue door, the very last question, and ARIA laughs for the first time) → home → end card.

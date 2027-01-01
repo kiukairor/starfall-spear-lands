@@ -1,13 +1,17 @@
 // The hero as a toy. In the toy world he is not the boy from outside: he is small, his head is too big, and he is made of felt and paint, like everybody there. Same signs as always: beige hood, headphones, dark trousers, white shoes
 import * as T from './lib/three.module.min.js'; import { clamp, mix, smooth, Build } from './kit.js';
+import { Hero } from './hero.js';
 const TAU = 6.28319, ball = (b, x, y, z, rx, ry = rx, rz = rx, n = 26, m = 16) => b.sheet(n, m, (u, v) => { const a = u * TAU, e = v * 3.14159; return [x + Math.sin(e) * Math.cos(a) * rx, y + Math.cos(e) * ry, z + Math.sin(e) * Math.sin(a) * rz]; }, 1, 1);
 const HOOD = [.66, .45, .22], DARK = [.030, .040, .085], SKIN = [.30, .115, .042], INK = [.012, .010, .018];
+// the toy follows the hero that the player chose (Hero.toy in hero.js). OLD: the toy as it always was
+const OLD = { HOOD, DARK, SKIN, INK, SHOE: [.92, .91, .88] };
 // he looks to +z and is 1.66 high; the head alone is half of it
 export function makeToyHero(M) {
+  const { HOOD, DARK, SKIN, SHOE, HAIRC, GIRL, TIE } = Hero.toy(OLD);
   const g = new T.Group(), body = new T.Group(), head = new T.Group(), put = (to, L) => { for (const k in L) { const m = L[k].mesh(M[k]); m.castShadow = m.receiveShadow = true; to.add(m); } }; g.add(body);
   // ---- legs: they turn at the hip
   const legs = [-1, 1].map(s => { const o = new T.Group(), f = new Build(), p = new Build(); f.color(...DARK).sheet(16, 10, (u, v) => { const a = u * TAU, r = .105 + .012 * v; return [Math.cos(a) * r, .02 - .34 * v, Math.sin(a) * r]; }, 1, 1);
-    p.color(.92, .91, .88); ball(p, 0, -.375, .055, .118, .085, .185, 20, 12); p.color(.70, .69, .66); ball(p, 0, -.425, .055, .126, .036, .196, 22, 8); p.color(.10, .42, .62).box(.05, .018, .06, 0, -.315, .15, 1); o.position.set(s * .120, .46, 0); put(o, { felt: f, paint: p }); g.add(o); return o; });
+    p.color(...SHOE); ball(p, 0, -.375, .055, .118, .085, .185, 20, 12); p.color(.70, .69, .66); ball(p, 0, -.425, .055, .126, .036, .196, 22, 8); p.color(.10, .42, .62).box(.05, .018, .06, 0, -.315, .15, 1); o.position.set(s * .120, .46, 0); put(o, { felt: f, paint: p }); g.add(o); return o; });
   // ---- the hoodie
   { const f = new Build(), p = new Build(); f.color(...HOOD).turn([[.001, 0], [.235, 0], [.268, .05], [.262, .12], [.250, .26], [.215, .40], [.130, .47], [.001, .48]], 32, 1, 1); f.color(HOOD[0] * .72, HOOD[1] * .72, HOOD[2] * .72).turn([[.262, -.012], [.276, .02], [.270, .062]], 32, 1, 1); f.sheet(14, 6, (u, v) => { const x = (u - .5) * .30, y = .08 + v * .13, r = .275 - v * .008; return [x * (1 - v * .22), y, Math.sqrt(r * r - x * x)]; }, 1, 1);
     for (const s of [-1, 1]) { p.color(.93, .92, .88).tube([{ x: s * .055, y: .43, z: .165 }, { x: s * .062, y: .36, z: .232 }, { x: s * .060, y: .26, z: .262 }].map(q => new T.Vector3(q.x, q.y, q.z)), .012, 6); ball(p, s * .060, .25, .264, .019, .024, .019, 10, 6); } put(body, { felt: f, paint: p }); body.position.y = .43; }
@@ -19,7 +23,9 @@ export function makeToyHero(M) {
     f.color(HOOD[0] * .74, HOOD[1] * .74, HOOD[2] * .74).tube(Array.from({ length: 37 }, (_, i) => { const a = i / 36 * TAU; return new T.Vector3(Math.cos(a) * Math.sin(open) * R, Y + Math.sin(a) * Math.sin(open) * R * .985, Math.cos(open) * R * .96); }), .030, 8);
     const k = new Build(); k.color(...SKIN); ball(k, 0, Y - .01, .02, .375, .365, .350, 32, 20); k.color(SKIN[0] * 1.2, SKIN[1] * 1.15, SKIN[2] * 1.1); ball(k, 0, Y - .055, .368, .034, .028, .030, 12, 8); 
     // short black curls under the hood
-    p.color(...INK); k.color(...INK); for (let r = 0; r < 2; r++) for (let i = 0; i < 9 - r; i++) { const a = .50 + (i + r * .5) * .268, q = .298 - r * .058, x = Math.cos(a) * q, y = Math.sin(a) * q; ball(k, x, Y + y, .02 + .35 * Math.sqrt(Math.max(.02, 1 - (x / .375) ** 2 - (y / .365) ** 2)), .050, .046, .040, 12, 8); } for (const s of [-1, 1]) p.tube([[.044, .080, .350], [.095, .100, .342], [.150, .117, .324], [.196, .108, .300]].map(q => new T.Vector3(s * q[0], Y + q[1], q[2])), [.017, .021, .018, .009], 7);
+    p.color(...INK); k.color(...HAIRC); for (let r = 0; r < 2; r++) for (let i = 0; i < 9 - r; i++) { const a = .50 + (i + r * .5) * .268, q = .298 - r * .058, x = Math.cos(a) * q, y = Math.sin(a) * q; ball(k, x, Y + y, .02 + .35 * Math.sqrt(Math.max(.02, 1 - (x / .375) ** 2 - (y / .365) ** 2)), .050, .046, .040, 12, 8); } for (const s of [-1, 1]) p.tube([[.044, .080, .350], [.095, .100, .342], [.150, .117, .324], [.196, .108, .300]].map(q => new T.Vector3(s * q[0], Y + q[1], q[2])), [.017, .021, .018, .009], 7);
+    // a girl: her hair comes out of the hood in two bunches, each with a tie
+    if (GIRL) for (const s of [-1, 1]) { k.color(...HAIRC).tube([[.275, .02, .300], [.335, -.10, .305], [.350, -.24, .300], [.325, -.37, .290]].map(q => new T.Vector3(s * q[0], Y + q[1], q[2])), [.050, .066, .060, .022], 10); p.color(...TIE).tube([[.296, -.035, .302], [.318, -.075, .304]].map(q => new T.Vector3(s * q[0], Y + q[1], q[2])), .064, 10); p.color(...INK); }
     // headphones: over the hood, as always
     p.color(.030, .032, .045).tube(Array.from({ length: 21 }, (_, i) => { const a = mix(-.10, 3.24, i / 20); return new T.Vector3(Math.cos(a) * .455, Y + .015 + Math.sin(a) * .475, -.02); }), .036, 8); for (const s of [-1, 1]) { p.at(s * .425, Y - .01, -.02, 0, 0, -s * Math.PI / 2).turn([[.001, .105], [.110, .100], [.150, .070], [.165, .02], [.150, -.03]], 26, 1, 1).at(); }
     put(head, { felt: f, paint: p, card: k }); const gl = new Build(); for (const s of [-1, 1]) gl.color(.12, .85, 1.0).at(s * .531, Y - .01, -.02, 0, 0, -s * Math.PI / 2).turn([[.055, .003], [.085, .004], [.094, -.004]], 24, 1, 1).at(); head.add(gl.mesh(M.glow));
