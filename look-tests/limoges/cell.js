@@ -1,6 +1,7 @@
 // The dark, four: a cell. There is one thing to do in here.
 import * as T from './lib/three.module.min.js'; import { makeSite } from './site.js'; import { V, clamp, mix, smooth, noise, canvas, pic } from './kit.js'; import { modern } from './wear.js'; import { floor } from './floor.js';
 import { Jiu } from './jiu.js';
+import { look2For } from './look2.js';
 import { Dark, colour, phones, film, keyLight, hum, pushup, upright, seventh } from './darkkit.js';
 const X0 = -1.75, X1 = 1.75, Z0 = -2.5, Z1 = 2.0, H = 2.9, k = Math.PI, SUN = V(-.35, .52, -.78).normalize(), BED = V(-1.25, 0, -.9);
 let people = null;
@@ -8,6 +9,8 @@ export default { name: 'One Thing to Do', line: 'A cell. A bed, a small window, 
   start: { x: .35, z: -.5, yaw: 0 }, pitch: .02, goalAt: () => null, goalR: 1, title(t) { return { p: V(1.45, 1.5, 1.7 + Math.sin(t * .05) * .1), q: V(-.7, .8, -1.8), f: 58, ap: .010, focus: 3 }; },
   async cast(Person, loadMoves) { if (people) return people; await loadMoves('moves2'); const p = await Person.make('o1'); p.acts({ walk: 'm_walk_neutral_01', idle: ['m_sit_table_idle_neutral_01'] }); return people = { o1: p }; }, free(p) { p.x = clamp(p.x, X0 + .35, X1 - .35); p.z = clamp(p.z, Z0 + .35, Z1 - .35); }, eye(w) { w.x = clamp(w.x, X0 + .12, X1 - .12); w.z = clamp(w.z, Z0 + .12, Z1 + 1); w.y = Math.min(w.y, H - .2); },
   async make(renderer, scene, Q) { const K = await makeSite(renderer, scene, Q, { sun: SUN, sunC: [.50, .64, 1], sunK: .25, skyK: .16, cloud: .4, mid: V(0, 1, 0), size: 5, seed: 71, sky: ['vec3(.40,.50,.72)', 'vec3(.06,.10,.24)', 'vec3(.2,.2,.3),vec3(.6,.6,.8)'] }), { B, R, W, S } = K, ir = B.iron; W.beds = []; W.soft = []; W.S = S; S.room = modern({}); S.lampglass = new T.MeshBasicMaterial({ vertexColors: true }); const wl = [.36, .37, .36], low = [.17, .215, .20];
+    // the new look (look2.js): cell2.js builds the room again once the old one stands, and hides what it replaces
+    if (look2For('cell')) { const C2 = await import('./cell2.js'), done = K.done; K.done = (...a) => C2.build2(done(...a), K, scene, renderer, Q); }
     // four walls. The lower half was painted green a long time ago
     const wall = (x, z, ry, L, holes = []) => { K.spot(x, 0, z, ry); B.plaster.color(...low); K.wall(B.plaster, 0, L, 0, 1.25, 0, holes, .5, .3); B.plaster.color(...wl); K.wall(B.plaster, 0, L, 1.25, H, 0, holes, .5, .3); B.paint.color(.07, .085, .08).box(L, .025, .008, L / 2, 1.25, .004, 1); B.stone.color(.10, .10, .10).box(L, .09, .02, L / 2, .045, .01, 1); K.spot(0, 0, 0, 0); };
     wall(X0, Z0, 0, X1 - X0, [{ x: 2.35, w: .62, y: 2.02, h: .46 }]); wall(X0, Z1, k / 2, Z1 - Z0); wall(X1, Z0, -k / 2, Z1 - Z0); { const b = B.plaster.color(.22, .225, .22); b.quad(b.v(X0, H, Z0, 0, -1, 0, 0, 0), b.v(X1, H, Z0, 0, -1, 0, 2, 0), b.v(X1, H, Z1, 0, -1, 0, 2, 2), b.v(X0, H, Z1, 0, -1, 0, 0, 2)); } { const s = B.burnt.color(.05, .05, .05), q = Z0 - .36; for (const x of [-1, 1]) s.box(.1, 4, 14, x * (X1 + .07), 2, 2.4); s.box(5, .1, 14, 0, H + .07, 2.4).box(5, 2.0, .08, 0, 1.0, q).box(5, .7, .08, 0, 2.84, q).box(2.8, 3, .08, .28 - 1.4, 1.5, q).box(1.8, 3, .08, .92 + .9, 1.5, q); }
