@@ -849,6 +849,8 @@ What this means for everything built from now on:
 
 A race on foot through the old cellars under Limoges, up into the gardens, to the door of the clock tower of the station. **It is not in the order of the story**: a place of its own in the menu.
 
+**Decided by the author (31 December 2026): "You can add this new race to the grand tour."** So it is part of the Grand Tour: it stands on the shelf after the last tin, and one reaches it from every other race. It is the only race of the Tour that is run on foot and in a real place; it is not a tin, it has no lid, and it does not take part in the mystery of the tins (the hero says nothing about it on the shelf). The rest of this section is still a proposal.
+
 - **Who races whom:** the hero against **Kenza, Momo and Titouan**, the kids of Beaubreuil from the football match for the ship. Under one cellar door the tunnels "go on and on, under the whole old town", and the kids race in them. "Is that allowed?" "It's not forbidden if nobody knows." The first hand on the door of the clock tower wins.
 - **Where it could sit:** after the football match in the yard of the school (they are friends then, and they look after the ship), before the goodbye at the blue door. Or only as a thing to come back for after the end, like the Grand Tour. Nothing in the story needs it.
 - **The jokes:** Kenza, when she loses: "The clock up there is two minutes fast. So really I won, two minutes ago." Momo, when the hero is third: "The small hole is faster. If nobody is in front of you." "Now you tell me."
