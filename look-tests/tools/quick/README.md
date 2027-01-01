@@ -23,5 +23,6 @@ These are the tools that were used every day for the chapters in `limoges/`. The
 | `LV=1 node look2-shot.js 8124 look=new street pre '["title","front"]' 960 540` | The look pilot (`look2.js`): the same cameras with `look=old` and `look=new`. `AB=bold,near,contact` adds the same picture with one part of the new look switched off |
 | `node look2-key.js 8124` | The switch "Look: new / old" with a real key L and a real click: same place after the reload, nothing during a fight or in a text field |
 | `node look2-motion.js 8124 street pre` | The new look in motion: blur while the camera turns, the hand-held sway, draw calls of eight pictures in a row at three picture levels (old and new), and walking from a pilot place into other places and back |
+| `node look2-guard.js 8124 shader street pre` | Breaks one shader of the new look on purpose (`throw`: its drawing): the page must load again by itself with the old look. That is the guard for phones that cannot do the new look |
 
 Run every new chapter with `film.js`, then look at the pictures from close: hands, feet, faces, what stands in front of the camera.

@@ -76,15 +76,15 @@ export function look2Post(post) {
       void main(){ vec4 c=texture2D(tC,v); vec3 P=vpos(v); if(-P.z<nearZ){ gl_FragColor=c; return; } vec4 q=pVP*camW*vec4(P,1.); vec2 u=(v-(q.xy/q.w*.5+.5))*k; float l=length(u); u*=min(1.,.045/max(l,1e-5)); if(l<.0012||q.w<=0.){ gl_FragColor=c; return; }
         vec4 s=vec4(c.rgb,1.)*.5; float j=ign(gl_FragCoord.xy); for(int i=0;i<11;i++){ vec2 w=v-u*((float(i)+j)/11.-.5); float o=step(0.,w.x)*step(w.x,1.)*step(0.,w.y)*step(w.y,1.)*step(nearZ,lin(texture2D(tDepth,w).x)); s+=vec4(min(texture2D(tC,w).rgb,vec3(24.)),1.)*o; } gl_FragColor=vec4(s.rgb/s.a,1.); }`, { ...s, tC: U(null), camW: U(new T.Matrix4()), pVP: U(new T.Matrix4()), k: U(1), nearZ: U(3.3) });
     // 5. the eye: how bright is the picture (a small picture of it, then one point that follows slowly)
-    X.lumA = M(`varying vec2 v; uniform sampler2D tC; uniform vec2 px; void main(){ float s=0.; for(int y=0;y<4;y++)for(int x=0;x<4;x++){ vec3 c=min(texture2D(tC,v+(vec2(x,y)-1.5)*px).rgb,vec3(16.)); s+=log(max(dot(c,vec3(.2126,.7152,.0722)),.003)); } gl_FragColor=vec4(s/16.); }`, { tC: U(null), px: U(new T.Vector2(1 / 128, 1 / 72)) });
+    X.lumA = M(`varying vec2 v; uniform sampler2D tC; uniform vec2 px; void main(){ float s=0.; for(int y=0;y<4;y++)for(int x=0;x<4;x++){ vec3 c=min(texture2D(tC,v+(vec2(x,y)-1.5)*px).rgb,vec3(16.)); float l=dot(c,vec3(.2126,.7152,.0722)); if(!(l>=0.&&l<=64.)) l=.1; s+=log(max(l,.003)); } gl_FragColor=vec4(s/16.); }`, { tC: U(null), px: U(new T.Vector2(1 / 128, 1 / 72)) });
     X.lumB = M(`varying vec2 v; uniform sampler2D tL,tP; uniform float up,down,first,key,amt,lo,hi; void main(){ float s=0.,w=0.; for(int y=0;y<18;y++)for(int x=0;x<32;x++){ vec2 u=(vec2(x,y)+.5)/vec2(32.,18.); float k=1.-.7*length(u-.5); s+=texture2D(tL,u).r*k; w+=k; }
-        float avg=exp(s/w), e=clamp(pow(key/avg,amt),lo,hi), p=texture2D(tP,vec2(.5)).r; gl_FragColor=vec4(first>.5?e:mix(p,e,e<p?up:down),avg,0.,1.); }`, { tL: U(null), tP: U(null), up: U(.1), down: U(.03), first: U(1), key: U(.4), amt: U(.5), lo: U(.7), hi: U(1.5) });
+        float avg=exp(s/w); if(!(avg>0.&&avg<64.)) avg=key; float e=clamp(pow(key/avg,amt),lo,hi), p=texture2D(tP,vec2(.5)).r; if(!(e>=lo&&e<=hi)) e=1.; if(!(p>=lo&&p<=hi)) p=e; gl_FragColor=vec4(first>.5?e:mix(p,e,e<p?up:down),avg,0.,1.); }`, { tL: U(null), tP: U(null), up: U(.1), down: U(.03), first: U(1), key: U(.4), amt: U(.5), lo: U(.7), hi: U(1.5) });
     const ft = { type: T.HalfFloatType, depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter }; X.lumT = new T.WebGLRenderTarget(32, 18, ft); X.adA = new T.WebGLRenderTarget(1, 1, ft); X.adB = new T.WebGLRenderTarget(1, 1, ft);
     // 6. the last pass: the exposure follows the eye, and the colour table of the place comes after the film curve
     let f = post.fin.fragmentShader;
     f = swap(f, 'uniform float t,fade,expo,flash,sat,aspect;', `uniform float t,fade,expo,flash,sat,aspect,lutK,roll; uniform vec3 glowC; uniform sampler2D tAd,tLut;
       vec3 lut(vec3 c){ c=clamp(c,0.,1.); float b=c.b*31., b0=floor(b); vec2 u=vec2((c.r*31.+.5)/1024.,(c.g*31.+.5)/32.); return mix(texture2D(tLut,u+vec2(b0/32.,0.)).rgb,texture2D(tLut,u+vec2(min(b0+1.,31.)/32.,0.)).rgb,b-b0); }`);
-    f = swap(f, 'c+=texture2D(tB,v).rgb*.06;', 'c+=texture2D(tB,v).rgb*glowC;'); f = swap(f, 'c*=expo;', 'c*=expo*texture2D(tAd,vec2(.5)).r; { float m=max(c.r,max(c.g,c.b)); c*=(1.+m*roll*.15)/(1.+m*roll); }'); f = swap(f, 'c=pow(max(c,0.),vec3(1./2.2));', 'c=pow(max(c,0.),vec3(1./2.2)); c=mix(c,lut(c),lutK);');
+    f = swap(f, 'c+=texture2D(tB,v).rgb*.06;', 'c+=texture2D(tB,v).rgb*glowC;'); f = swap(f, 'c*=expo;', '{ float ad=texture2D(tAd,vec2(.5)).r; c*=expo*((ad>.3&&ad<4.)?ad:1.); } { float m=max(c.r,max(c.g,c.b)); c*=(1.+m*roll*.15)/(1.+m*roll); }'); f = swap(f, 'c=pow(max(c,0.),vec3(1./2.2));', 'c=pow(max(c,0.),vec3(1./2.2)); c=mix(c,lut(c),lutK);');
     X.fin = M(f, { ...post.fin.uniforms, lutK: U(1), roll: U(0), glowC: U(new T.Vector3(.06, .06, .06)), tAd: U(null), tLut: U(null) });
     // the glow begins later than in the old picture: the sun, lamps, signs and wet ground shine, a white wall in the sun does not
     X.down = M(swap(swap(post.down.fragmentShader, 'uniform float first;', 'uniform float first; uniform vec2 th;'), 'c*=smoothstep(.75,2.2,l);', 'c*=smoothstep(th.x,th.y,l);'), { tC: U(null), px: U(new T.Vector2()), first: U(0), th: U(new T.Vector2(.75, 2.2)) });
@@ -92,7 +92,14 @@ export function look2Post(post) {
   // for tests: what the eye does now ({ e: exposure factor, avg: mean brightness of the picture })
   X.probe = () => { try { const b = new Uint16Array(4); post.r.readRenderTargetPixels(X.adA, 0, 0, 1, 1, b); return { e: +T.DataUtils.fromHalfFloat(b[0]).toFixed(3), avg: +T.DataUtils.fromHalfFloat(b[1]).toFixed(3) }; } catch (e) { return { err: e.message }; } };
   const old = post.render.bind(post);
-  post.render = (scene, cam, sunDir, t) => { const L = scene.userData.look2; if (!L || X.off) { X.first = true; return old(scene, cam, sunDir, t); } try { draw(post, X, L, scene, cam, sunDir, t); } catch (e) { console.warn('look2: drawing failed, back to the old picture', e); X.off = true; old(scene, cam, sunDir, t); } };
+  // A guard for a device that cannot do it (a phone): when drawing throws, or a shader did not link in the first pictures, the new look goes off, the old picture is drawn,
+  // and the page loads again once with the old look, at the same place. Not in the mode of the test tools: there the error is only printed.
+  const bad = (why, id) => { console.error('look2: ' + why + '. The new look is switched off.'); X.off = true; X.failed = why;
+    try { if (typeof location === 'undefined' || /[?&]test\b/.test(location.search) || sessionStorage.getItem('starfall-look2-fail')) return; sessionStorage.setItem('starfall-look2-fail', why); localStorage.setItem('starfall-look2', '0'); const u = new URL(location.href); u.searchParams.set('look', 'old'); if (id) u.hash = '#' + id; history.replaceState(null, '', u); location.reload(); } catch { } };
+  const broken = () => { try { const p = post.r.info.programs || []; for (const g of p) if (g.diagnostics && g.diagnostics.runnable === false) return (g.diagnostics.programLog || 'a shader did not link').slice(0, 160); } catch { } return ''; };
+  X.n = 0;
+  post.render = (scene, cam, sunDir, t) => { const L = scene.userData.look2; if (!L || X.off) { X.first = true; return old(scene, cam, sunDir, t); }
+    try { draw(post, X, L, scene, cam, sunDir, t); X.n++; if (X.n === 3 || X.n === 40) { const w = broken(); if (w) bad('a shader failed on this device (' + w + ')', L.id); } } catch (e) { bad('drawing failed (' + e.message + ')', L.id); old(scene, cam, sunDir, t); } };
   return X;
 }
 const v3 = new T.Vector3(), v4 = new T.Vector3();

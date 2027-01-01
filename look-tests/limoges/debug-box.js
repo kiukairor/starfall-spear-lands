@@ -74,6 +74,8 @@
       if (p && p.main) out.push('picture chain: ' + p.main.width + 'x' + p.main.height + ', ' + (TYPES[p.main.texture.type] || p.main.texture.type) + ', ' + p.main.samples + ' samples, depth picture ' + (p.main.depthTexture ? 'yes' : 'no') + (p.set ? ' | fade ' + (+p.set.fade).toFixed(2) + ' exposure ' + p.set.exposure : ''));
       var look = null; try { look = localStorage.getItem('starfall-look2'); } catch (e) { }
       out.push('place: ' + (location.hash || '(none)') + ' | new look in this place: ' + (sc && sc.userData && sc.userData.look2 ? 'ON' : 'off') + ' (stored: ' + look + ') | touch: ' + matchMedia('(pointer:coarse)').matches);
+      var fail = null; try { fail = sessionStorage.getItem('starfall-look2-fail'); } catch (e) { }
+      if (fail) out.push('!! THE NEW LOOK SWITCHED ITSELF OFF on this device: ' + fail);
       if (pix) out.push('the picture itself, 3 points (0 0 0 = black): ' + pix);
     } catch (e) { out.push('box: ' + e.message); }
     return out;
