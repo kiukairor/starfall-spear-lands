@@ -138,7 +138,8 @@ export function look2Post(post) {
     try { if (typeof location === 'undefined' || /[?&]test\b/.test(location.search) || sessionStorage.getItem('starfall-look2-fail')) return; sessionStorage.setItem('starfall-look2-fail', why); localStorage.setItem('starfall-look2', '0'); const u = new URL(location.href); u.searchParams.set('look', 'old'); if (id) u.hash = '#' + id; history.replaceState(null, '', u); location.reload(); } catch { } };
   const broken = () => { try { const p = post.r.info.programs || []; for (const g of p) if (g.diagnostics && g.diagnostics.runnable === false) return (g.diagnostics.programLog || 'a shader did not link').slice(0, 160); } catch { } return ''; };
   X.n = 0;
-  post.render = (scene, cam, sunDir, t) => { const L = scene.userData.look2; if (!L || X.off) { X.first = true; return old(scene, cam, sunDir, t); }
+  // !L.W: while a place is being built, clutter2() has already marked the scene (look2 = 1) and dress() has not made the record yet. A picture drawn in that moment failed and switched the new look off for good (seen: the walk with Papi opened after another place)
+  post.render = (scene, cam, sunDir, t) => { const L = scene.userData.look2; if (!L || !L.W || X.off) { X.first = true; return old(scene, cam, sunDir, t); }
     try { draw(post, X, L, scene, cam, sunDir, t); X.n++; if (X.n === 3 || X.n === 40) { const w = broken(); if (w) bad('a shader failed on this device (' + w + ')', L.id); } } catch (e) { bad('drawing failed (' + e.message + ')', L.id); old(scene, cam, sunDir, t); } };
   return X;
 }
