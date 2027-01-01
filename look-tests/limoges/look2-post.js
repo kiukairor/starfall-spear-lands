@@ -7,7 +7,7 @@ import * as T from './lib/three.module.min.js';
 // cs: strength of the shadows at the feet, len: their length in metres. blur: blur of a fast camera (0 = none). grade: the colour table, see table().
 export const LOOKS = {
   street: { key: .15, amt: .5, lo: .78, hi: 1.30, cs: .9, len: .30, blur: .55, grade: { lift: [.000, .002, .008], gain: [1.012, 1.000, .985], gamma: [1, 1, 1], sat: 1.04, con: 1.04, lo: [.95, 1.0, 1.06], hi: [1.02, 1.0, .97] } },
-  school: { key: .12, amt: .45, lo: .80, hi: 1.30, cs: .9, len: .26, blur: .55, grade: { lift: [.004, .002, .010], gain: [1.025, .995, .955], gamma: [1.02, 1, .97], sat: 1.06, con: 1.05, lo: [.92, 1.0, 1.08], hi: [1.05, 1.0, .93] } },
+  school: { key: .12, amt: .45, lo: .88, hi: 1.30, cs: .9, len: .26, blur: .55, grade: { lift: [.004, .002, .010], gain: [1.025, .995, .955], gamma: [1.02, 1, .97], sat: 1.06, con: 1.05, lo: [.92, 1.0, 1.08], hi: [1.05, 1.0, .93] } },
   newyork: { key: .16, amt: .5, lo: .78, hi: 1.30, cs: .9, len: .30, blur: .55, grade: { lift: [.004, .005, .010], gain: [1.012, 1.000, .980], gamma: [1, 1, 1], sat: 1.02, con: 1.05, lo: [.94, 1.0, 1.07], hi: [1.03, 1.0, .95] } },
 };
 // a colour table as a picture: 32 small squares side by side, red to the right, green up, blue from square to square. Made once for each place from a few numbers;
