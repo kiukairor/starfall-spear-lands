@@ -50,8 +50,8 @@ export const LOOKS = {
   wish_am: { key: .150, amt: .45, lo: .85, hi: 1.35, cs: .9, len: .30, blur: .5, glow: [.22, .20, .16], th: [1.3, 4.5], roll: .12, deep: .8, deepC: [.10, .12, .17], split: 1, sunC: [1.05, 1.0, .93], shadeC: [.90, .95, 1.03], air: 1.2, halo: .5, rays: 1.5,
     grade: { lift: [.001, .003, .007], gain: [1.01, 1.0, .985], gamma: [1, 1, 1], sat: 1.05, con: 1.08, toe: .16, fade: 0, lo: [.90, .98, 1.08], hi: [1.03, 1.0, .95], skin: .6 } },
   // wave 2, the home in London: a grey morning with rain. Cool, soft, a little flat outside; inside one warm lamp. The eye follows a little (kitchen, then the darker room upstairs); no sun, so no halo and no shafts
-  london: { key: .105, amt: .35, lo: .85, hi: 1.35, cs: .45, len: .22, blur: .4, glow: [.20, .17, .13], th: [1.15, 4], roll: .12, deep: .4, deepC: [.07, .08, .10], split: 1, sunC: [.97, 1.0, 1.04], shadeC: [1.02, 1.0, .98], air: 2.4, halo: 0, rays: 0,
-    grade: { lift: [.002, .004, .008], gain: [1.02, 1.0, .98], gamma: [1, 1, 1], sat: 1.0, con: 1.08, toe: .16, fade: .004, lo: [.90, .98, 1.08], hi: [1.06, 1.0, .92], skin: .6 } },
+  london: { key: .108, amt: .35, lo: .85, hi: 1.35, cs: .45, len: .22, blur: .4, glow: [.20, .17, .13], th: [1.15, 4], roll: .12, deep: .15, deepC: [.07, .08, .10], split: 1, sunC: [.97, 1.0, 1.04], shadeC: [1.02, 1.0, .98], air: 2.4, halo: 0, rays: 0,
+    grade: { lift: [.002, .004, .008], gain: [1.02, 1.0, .98], gamma: [1, 1, 1], sat: 1.0, con: 1.08, toe: .16, fade: .004, lo: [.96, .99, 1.04], hi: [1.04, 1.0, .95], skin: .6 } },
 };
 // wave 2, Beaubreuil by day (beau2.js): a late afternoon in summer. Warm low sun on pale concrete, cool blue shade between the blocks, haze toward the far towers
 LOOKS.beaubreuil = { key: .155, amt: .5, lo: .80, hi: 1.35, cs: .7, len: .30, blur: .55, glow: [.18, .15, .11], th: [1.5, 5], roll: .10, deep: .6, deepC: [.16, .17, .21], split: 1, sunC: [1.11, 1.0, .85], shadeC: [.90, .94, 1.02], air: .95, halo: .36, rays: 1.3,

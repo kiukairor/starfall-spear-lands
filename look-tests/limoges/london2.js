@@ -15,15 +15,16 @@ const X0 = -4.6, X1 = 3.4, Z0 = -3.4, Z1 = 3.6, H = 2.75, TB = V(-1.5, 0, -.4), 
 const E = X0 + 5.14, WZ = Z0 + .31, WY = .885, TY = .7535;   // the end of the worktop, its middle line and its top; the top of the table
 // numbers to tune, in one place
 export const C2 = {
-  sky: [.80, .87, 1.0], skyK: 2.6, skyEl: .46,      // the grey light that falls in through the windows (a soft shadow), and how steep it comes
-  win: 7, winC: [.76, .84, .98],                    // the glow of the big window into the room (no shadow)
-  side: 3, door: 3,                                // the side window and the glass of the garden door
-  lamp: 16, lampC: [1, .66, .36], fill: 1.0,          // the lamp over the table: the cone with a shadow, and what leaves the shade sideways
-  hemi: 2.6, flat: .34, env: .55,                    // the open sky (it lights the gardens), how much of it is left in a room, and the light the place takes from itself
-  vol: 1.0, nook: .5,                                // how strongly the stored light of the room shapes it; how dark the corners go
-  room: 5, desk: 5.5, deskC: [1, .70, .40],          // upstairs: the window, the desk lamp
-  key: 4.5,                                          // the small lamp of the story for close pictures
-  rain: 1, mist: .55 };
+  sky: [.90, .94, 1.0], skyK: 1.7, skyEl: .46,       // the grey light that falls in through the windows (a soft shadow), and how steep it comes
+  win: 4, winC: [.90, .94, 1.0],                    // the glow of the big window into the room (no shadow)
+  side: 3, door: 3,                                  // the side window and the glass of the garden door
+  lamp: 2.4, lampC: [1, .70, .42], fill: 0,            // the lamp over the table: the cone with a shadow. The old point lamp beside it is off (it mirrored itself in the window as a star)
+  back: .8, backC: [1, .95, .86],                   // what the room gives back to the wall with the window and to whoever stands at it: a soft light without a shadow, from the floor of the room upwards
+  hemi: 2.3, out: 2.0, env: .75,                     // the soft light from all sides as it is in the rooms (people get it as it is; walls and things take the share that the stored light gives them); how much stronger it is out of doors; the light the place takes from itself
+  vol: 1.0, nook: .3,                                // how strongly the stored light of the room shapes it; how dark the corners go
+  room: 5, desk: 4, deskC: [1, .70, .40],            // upstairs: the window, the desk lamp
+  key: 2.5,                                          // the small lamp of the story for close pictures
+  rain: 1, mist: .45 };
 
 const R = rng(1013);
 // builders of our own (they do not belong to the place): LIT for everything that shines by itself, DEC for everything printed. mine() gives them the place that K.move has set
@@ -149,7 +150,7 @@ function atlas(K) {
     ['crumbs', 1720, 1400, 300, 300, (g, w, h) => { for (let i = 0; i < 150; i++) { const a = R() * 6.28, d = Math.pow(R(), .6) * 140, v = 150 + R() * 70 | 0; g.fillStyle = `rgba(${v},${v * .78 | 0},${v * .45 | 0},${.6 + R() * .4})`; g.fillRect(150 + Math.cos(a) * d, 150 + Math.sin(a) * d, 2 + R() * 4, 2 + R() * 3); } }],
     ['ring', 1320, 1600, 200, 200, (g, w, h) => { g.strokeStyle = 'rgba(70,46,24,.34)'; g.lineWidth = 7; g.beginPath(); g.arc(100, 100, 74, .3, 5.6); g.stroke(); g.strokeStyle = 'rgba(70,46,24,.16)'; g.lineWidth = 3; g.beginPath(); g.arc(112, 96, 70, 0, 7); g.stroke(); }],
   ];
-  const c = canvas(AW, AW, g => { for (const [n, , , , , f] of rows) { const [x, y, w, h] = RECT[n]; g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); f(g, w, h); g.restore(); } }), t = pic(c, { clamp: 1 }); t.anisotropy = 8; return t;
+  const c = canvas(AW, AW, g => { for (const [n, , , , , f] of rows) { const [x, y, w, h] = RECT[n]; g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.globalAlpha = /^(scuff|hand|drip|damp)$/.test(n) ? .42 : 1; f(g, w, h); g.restore(); } }), t = pic(c, { clamp: 1 }); t.anisotropy = 8; return t;
 }
 const RECT = { cal: [0, 0, 420, 600], letter: [420, 0, 420, 600], menu: [840, 0, 300, 600], draw1: [1140, 0, 420, 300], draw2: [1140, 300, 420, 300], photo1: [1560, 0, 240, 300], photo2: [1800, 0, 240, 300], list: [1560, 300, 160, 300], note: [1720, 300, 160, 160], note2: [1880, 300, 160, 160], bins: [1720, 460, 320, 140], clock: [0, 600, 400, 400], socket: [400, 600, 300, 180], switch: [700, 600, 180, 180], micro: [880, 600, 460, 270], cereal1: [0, 1000, 380, 560], cereal2: [380, 1000, 380, 560], env1: [760, 1000, 440, 220], env2: [760, 1220, 440, 220], scuff: [1200, 1000, 400, 200], hand: [1600, 1000, 200, 200], drip: [1800, 1000, 200, 400], height: [1200, 1200, 120, 700], damp: [1320, 1200, 400, 400], crumbs: [1720, 1400, 300, 300], ring: [1320, 1600, 200, 200] };
 // one printed thing: it stands in the plane of the builders, looks along their z, and is w wide and h high. k: how bright
@@ -229,7 +230,6 @@ export function set2(K, scene, Q) {
     'HELLO'.split('').forEach((_, i) => pl.color(...[[.62, .12, .10], [.74, .58, .10], [.12, .30, .56], [.16, .42, .22], [.56, .26, .50]][i]).box(.026, .034, .007, -.22 + i * .046 + (i % 2) * .004, .55 + (i % 3) * .012, .318));
     M(-.14, 1.74, .10, .25, () => { pl.color(.70, .56, .18).box(.19, .28, .065, 0, .14, 0); M(0, .14, .0335, 0, () => dec(K, 'cereal1', .19, .28)); }); M(.06, 1.74, .06, -.1, () => { pl.color(.80, .77, .68).box(.19, .28, .065, 0, .14, 0); M(0, .14, .0335, 0, () => dec(K, 'cereal2', .19, .28)); });
     M(.22, 1.74, -.08, .2, () => { wd.color(.46, .34, .20).box(.20, .11, .30, 0, .055, 0, 1); cl.color(.56, .54, .46).box(.18, .04, .28, 0, .12, 0); }); pl.color(.24, .40, .50).box(.22, .06, .15, -.16, 1.77, -.16).color(.55, .30, .22).box(.20, .055, .14, -.16, 1.83, -.16); });
-  onWall(K, 'hand', X0 + .36 + .3165, 1.05, .08, PI / 2, .22, .3);
   // ---- at the garden door: the mat, boots, the umbrella, the ball; the bin, the recycling, and the bag that has to go out before twelve
   cl.color(.20, .15, .10).box(.80, .014, .46, 2.3, .007, Z0 + .27);
   for (const [x, z, a, c, s] of [[2.86, Z0 + .19, .1, [.14, .22, .14], 1], [2.98, Z0 + .18, -.12, [.14, .22, .14], 1], [3.14, Z0 + .16, .2, [.10, .13, .26], .78], [3.24, Z0 + .18, .45, [.10, .13, .26], .78]]) M(x, 0, z, a, () => { pl.color(...c).turn([[.052 * s, .36 * s], [.045 * s, .10 * s], [.046 * s, 0]], 9, 1, 1).box(.085 * s, .075 * s, .20 * s, 0, .038 * s, .06 * s); bu.color(.02, .02, .02).box(.09 * s, .012, .27 * s, 0, .006, .035 * s); });
@@ -238,7 +238,7 @@ export function set2(K, scene, Q) {
   M(.80, 0, Z0 + .26, 0, () => { ir.color(.42, .43, .44).turn([[.155, .60], [.15, .03], [.001, .03]], 16, 1, 1); ir.color(.50, .51, .52).turn([[.001, .655], [.10, .65], [.158, .60]], 16, 1, 1); bu.color(.03, .03, .03).box(.12, .025, .07, 0, .015, .17).turn([[.16, .04], [.16, 0]], 16, 1, 1); });
   M(1.22, 0, Z0 + .24, .06, () => { pl.color(.16, .34, .30).box(.46, .30, .33, 0, .15, 0); bu.color(.02, .02, .02).box(.42, .01, .29, 0, .301, 0); pl.color(.62, .50, .30).box(.30, .24, .012, -.04, .33, -.06).box(.26, .20, .012, .03, .31, -.02); for (const [x, z, c] of [[.12, .08, [.25, .42, .30]], [.02, .09, [.66, .68, .70]], [-.13, .07, [.30, .34, .40]]]) M(x, .24, z, 0, () => can(lg.color(...c), .033, .03, .17, 8)); });
   M(1.62, 0, Z0 + .30, 0, () => { cl.color(.60, .61, .62).sheet(12, 9, (u, v) => { const a = u * 6.28319, t = v * PI, k = v > .86 ? 1 - (v - .86) * 5.4 : 1, r = Math.sin(Math.min(t, 2.2) * .86 + .25) * .21 * k * (1 + .08 * Math.sin(a * 5 + v * 9)); return [Math.cos(a) * r, .015 + v * .50, Math.sin(a) * r * .85]; }, 2, 2); cl.color(.55, .56, .57).tube([V(0, .50, 0), V(.03, .57, .01), V(-.03, .60, -.02)], [.03, .02, .012], 5); });
-  onWall(K, 'scuff', 1.3, .36, Z0 + .008, 0, .9, .4); onWall(K, 'damp', 1.9, .2, Z0 + .007, 0, .6, .5); lay(K, 'damp', 2.3, .013, Z0 + 1.0, 0, 1.0, .8, .9);
+  onWall(K, 'scuff', 1.3, .36, Z0 + .008, 0, .9, .4); lay(K, 'damp', 2.3, .013, Z0 + 1.0, 0, 1.0, .8, .9);
   // ---- the east wall: shelves with the things of three people, the board with everything one must not forget, shoes in a row
   M(X1 - .004, 0, -1.82, -PI / 2, () => { wd.color(.44, .31, .19); for (const s of [-1, 1]) wd.box(.03, 1.86, .27, s * .46, .93, .135, 1); for (let j = 0; j < 6; j++) wd.box(.89, .024, .27, 0, .08 + j * .355, .135, 1); wd.color(.30, .21, .13).box(.89, 1.80, .012, 0, .95, .008);
     const row = (y, x0, x1, h0, h1, lean) => { let x = x0; while (x < x1) { const w = .018 + R() * .03, h = h0 + R() * (h1 - h0), v = .6 + R() * .7, c = [[.42, .13, .10], [.13, .22, .34], [.50, .44, .30], [.16, .30, .22], [.60, .58, .52], [.50, .30, .12], [.10, .10, .12]][R() * 7 | 0]; pl.color(c[0] * v, c[1] * v, c[2] * v).box(w, h, .16 + R() * .05, x + w / 2, y + h / 2, .13); x += w + .002; } };
@@ -255,7 +255,7 @@ export function set2(K, scene, Q) {
     M(-.24, .985, .19, 0, () => drape(cl, .42, .50, .46, [.62, .60, .54], { t: .016, out: .03 })); M(.27, .985, .19, 0, () => drape(cl, .36, .40, .36, [.22, .30, .40], { t: .016, out: .03 })); M(-.30, .785, .232, 0, () => drape(cl, .30, .30, .10, [.50, .22, .18], { t: .006, out: .1 })); M(.12, .785, .232, 0, () => drape(cl, .34, .34, .10, [.18, .20, .24], { t: .006, out: .1 })); for (const [x, c] of [[-.10, [.66, .66, .64]], [.02, [.66, .66, .64]], [.36, [.14, .16, .20]]]) M(x, .585, .262, 0, () => drape(cl, .075, .16, .13, c, { t: .006, out: .12 })); });
   M(X0 + .02, 0, Z1 - 4.4, PI / 2, () => { for (const [x, c, f] of [[-.30, [.66, .66, .64], .17], [-.19, [.66, .66, .64], .15], [.05, [.14, .16, .20], .18], [.16, [.14, .16, .20], .16]]) M(x, .68, .07, 0, () => drape(cl, .085, f, .12, c, { t: .034 })); });
   M(X0 - .09, .95, -.42, 0, () => { can(lg.color(.80, .74, .60), .035, .035, .08, 10); ch.color(.70, .66, .50).turn([[.001, .05], [.03, .05]], 8, 1, 1); }); M(X0 - .09, .95, -1.15, .6, () => { ch.color(.30, .40, .50).turn([[.001, .01], [.04, .01], [.075, .04], [.078, .04], [.04, 0]], 12, 1, 1); ir.color(.62, .60, .50).box(.05, .004, .01, 0, .016, 0).box(.01, .004, .04, .02, .018, 0); });
-  onWall(K, 'scuff', X0 + .007, .55, 1.1, PI / 2, .9, .4); onWall(K, 'damp', X0 + .007, 2.5, 3.2, PI / 2, .8, .5, 0, .8);
+  onWall(K, 'scuff', X0 + .007, .55, 1.1, PI / 2, .9, .4);
   // ---- the south wall: Dad's bag under the coats, the marks of the chairs
   M(-2.75, 0, Z1 - .17, .12, () => { cl.color(.08, .09, .11).box(.42, .30, .13, 0, .16, 0); cl.color(.12, .13, .15).box(.30, .16, .02, 0, .15, .075); cl.tube([V(-.14, .31, 0), V(-.10, .42, .03), V(.10, .42, .03), V(.14, .31, 0)], .012, 5); });
   onWall(K, 'scuff', -1.4, .72, Z1 - .007, PI, 1.0, .36); onWall(K, 'scuff', 1.9, .30, Z1 - .007, PI, .9, .4, 0, .8);
@@ -274,11 +274,11 @@ export function set2(K, scene, Q) {
     M(37.80, 0, z0 + .17, 0, () => ball(pl.color(.66, .66, .62), .11, 12));
     for (const [x, a] of [[38.62, .2], [38.78, -.3]]) M(x, 0, z0 + .18, a, () => { pl.color(.62, .62, .58).box(.095, .07, .27, 0, .05, 0); bu.color(.03, .03, .03).box(.10, .016, .28, 0, .008, 0); });
     // on the wall over the bed end: what he drew when he was small, a photograph
-    onWall(K, 'draw1', 39.25, 1.52, z1 - .008, PI, .40, .285, .03); onWall(K, 'photo1', 39.78, 1.44, z1 - .008, PI, .13, .162, -.05); onWall(K, 'note2', 39.80, 1.66, z1 - .008, PI, .075, .075, .1); onWall(K, 'scuff', 38.6, .5, z1 - .007, PI, .9, .4, 0, .8); onWall(K, 'hand', x1 - .007, 1.25, 1.2, -PI / 2, .3, .36);
+    onWall(K, 'draw1', 39.25, 1.52, z1 - .008, PI, .40, .285, .03); onWall(K, 'photo1', 39.78, 1.44, z1 - .008, PI, .13, .162, -.05); onWall(K, 'note2', 39.80, 1.66, z1 - .008, PI, .075, .075, .1); onWall(K, 'scuff', 38.6, .5, z1 - .007, PI, .9, .4, 0, .8);
     M(x0 + .52, 0, .75, 0, () => M(.18, .60, -.45, .5, () => { pl.color(.42, .13, .10).box(.15, .022, .21, 0, .011, 0); pl.color(.80, .78, .72).box(.14, .016, .20, .004, .011, 0); })); }
   // crumbs under the table; the lamp over it glows through its cloth
   lay(K, 'crumbs', TB.x - .3, .024, TB.z + .5, 1, .5, .5, .8); lay(K, 'crumbs', TB.x + .5, .024, TB.z - .2, 3, .4, .4, .8);
-  M(TB.x, 0, TB.z, 0, () => { const b = mine(K, LIT); for (let j = 0; j < 5; j++) { const k = .55 + .9 * Math.sin((j + .5) / 5 * PI) ** 1.5 + j * .12; b.color(1.25 * k, .60 * k, .20 * k); b.sheet(24, 1, (u, v) => { const a = u * 6.28319, w = (j + v) / 5, r = .064 + .17 * Math.sin(w * 1.5); return [Math.sin(a) * r, 1.98 - w * .20, Math.cos(a) * r]; }); } b.color(3.2, 2.2, 1.1); M(0, 1.80, 0, 0, () => ball(b, .03, 8)); });
+  M(TB.x, 0, TB.z, 0, () => { const b = mine(K, LIT); for (let j = 0; j < 5; j++) { const k = (.55 + .9 * Math.sin((j + .5) / 5 * PI) ** 1.5 + j * .12) * .42; b.color(1.25 * k, .66 * k, .26 * k); b.sheet(24, 1, (u, v) => { const a = u * 6.28319, w = (j + v) / 5, r = .064 + .17 * Math.sin(w * 1.5); return [Math.sin(a) * r, 1.98 - w * .20, Math.cos(a) * r]; }); } b.color(1.6, 1.15, .6); M(0, 1.80, 0, 0, () => ball(b, .03, 8)); });
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -327,18 +327,18 @@ function rainFall(W) {
 // The shade where walls, floor and ceiling meet is worked out in the shader, so it is as fine as the picture on the screen.
 function stored(box, o, at) {
   const I = inside2({ box, bounce: .9, ...o, corner: 0 }), [x0, x1, y0, y1, z0, z1] = box, nx = Math.round((x1 - x0) / .25), ny = Math.round((y1 - y0) / .23), nz = Math.round((z1 - z0) / .25), d = new Uint16Array(nx * ny * nz * 4), ref = I.light(at, null), rl = Math.max(1e-4, ref[0] * .3 + ref[1] * .5 + ref[2] * .2), h = T.DataUtils.toHalfFloat;
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const L = I.light([mix(x0, x1, (i + .5) / nx), mix(y0, y1, (j + .5) / ny), mix(z0, z1, (k + .5) / nz)], null), q = (i + nx * (j + ny * k)) * 4; for (let c = 0; c < 3; c++) d[q + c] = h(clamp(L[c] / rl, .30, 1.6)); d[q + 3] = h(1); }
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const L = I.light([mix(x0, x1, (i + .5) / nx), mix(y0, y1, (j + .5) / ny), mix(z0, z1, (k + .5) / nz)], null), q = (i + nx * (j + ny * k)) * 4; for (let c = 0; c < 3; c++) d[q + c] = h(clamp(L[c] / rl, .55, 1.5)); d[q + 3] = h(1); }
   const t = new T.Data3DTexture(d, nx, ny, nz); t.format = T.RGBAFormat; t.type = T.HalfFloatType; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
-const U = { l2VA: { value: null }, l2VB: { value: null }, l2A0: { value: V(X0, 0, Z0) }, l2A1: { value: V(X1, H, Z1) }, l2B0: { value: V(RM.x0, 0, RM.z0) }, l2B1: { value: V(RM.x1, H, RM.z1) }, l2K: { value: V(0, 0, 1) } };
-const VOL_P = `uniform highp sampler3D l2VA, l2VB; uniform vec3 l2A0, l2A1, l2B0, l2B1; uniform vec3 l2K; varying vec3 vL2w;\n`;
+const U = { l2VA: { value: null }, l2VB: { value: null }, l2A0: { value: V(X0, 0, Z0) }, l2A1: { value: V(X1, H, Z1) }, l2B0: { value: V(RM.x0, 0, RM.z0) }, l2B1: { value: V(RM.x1, H, RM.z1) }, l2K: { value: V(0, 0, 1) }, l2O: { value: 1 } };
+const VOL_P = `uniform highp sampler3D l2VA, l2VB; uniform vec3 l2A0, l2A1, l2B0, l2B1; uniform vec3 l2K; uniform float l2O; varying vec3 vL2w;\n`;
 const VOL_F = `{ vec3 l2n = inverseTransformDirection( normal, viewMatrix ), l2q = vL2w + l2n * .10; bool l2u = l2q.x > 20.; vec3 l2lo = l2u ? l2B0 : l2A0, l2hi = l2u ? l2B1 : l2A1, l2t = ( l2q - l2lo ) / ( l2hi - l2lo );
   if ( min( min( l2t.x, l2t.y ), l2t.z ) > -.03 && max( max( l2t.x, l2t.y ), l2t.z ) < 1.03 ) { l2t = clamp( l2t, 0., 1. ); vec3 l2v = l2u ? texture( l2VB, l2t ).rgb : texture( l2VA, l2t ).rgb;
     vec3 l2a = max( l2q - l2lo, 0. ), l2b = max( l2hi - l2q, 0. ); float l2s = 1.;
     l2s *= 1. - l2K.y * exp( -l2a.x / .30 ) * ( 1. - smoothstep( .4, .8, l2n.x ) ); l2s *= 1. - l2K.y * exp( -l2b.x / .30 ) * ( 1. - smoothstep( .4, .8, -l2n.x ) );
     l2s *= 1. - l2K.y * exp( -l2a.y / .30 ) * ( 1. - smoothstep( .4, .8, l2n.y ) ); l2s *= 1. - l2K.y * exp( -l2b.y / .30 ) * ( 1. - smoothstep( .4, .8, -l2n.y ) );
     l2s *= 1. - l2K.y * exp( -l2a.z / .30 ) * ( 1. - smoothstep( .4, .8, l2n.z ) ); l2s *= 1. - l2K.y * exp( -l2b.z / .30 ) * ( 1. - smoothstep( .4, .8, -l2n.z ) );
-    l2v = mix( vec3( 1. ), l2v, l2K.x ) * l2s * l2K.z; reflectedLight.indirectDiffuse *= l2v; reflectedLight.indirectSpecular *= mix( vec3( 1. ), l2v, .7 ); } }\n`;
+    l2v = mix( vec3( 1. ), l2v, l2K.x ) * l2s * l2K.z; reflectedLight.indirectDiffuse *= l2v; reflectedLight.indirectSpecular *= mix( vec3( 1. ), l2v, .7 ); } else reflectedLight.indirectDiffuse *= l2O; }\n`;
 function reads(m) {
   if (!m || !m.isMeshStandardMaterial || m.userData.l2v) return 0; const old = m.onBeforeCompile, k0 = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => { old?.call(m, s, r); if (!s.fragmentShader.includes('#include <aomap_fragment>') || !/}\s*$/.test(s.vertexShader)) return; Object.assign(s.uniforms, U);
@@ -359,12 +359,14 @@ export function build2(W, K, scene, renderer, Q) {
   const D = new T.Vector3(-.34, C2.skyEl, -.82).normalize(), sun = W.sun, mid = sun.target.position.clone(); W.SUN = D;
   sun.color.setRGB(...C2.sky); sun.position.copy(D).multiplyScalar(150).add(mid); sun.shadow.mapSize.set(512, 512); sun.shadow.normalBias = .07; sun.shadow.bias = -.0012; sun.shadow.radius = 4;
   let l1 = null, l2 = null, s2 = null, hemi = null; scene.traverse(o => { if (o.isPointLight && o !== W.key) { if (o.position.x > 20) l2 = o; else l1 = o; } else if (o.isDirectionalLight && o !== sun) s2 = o; else if (o.isHemisphereLight) hemi = o; });
-  if (hemi) { hemi.color.setRGB(.80, .87, 1); hemi.groundColor.setRGB(.50, .50, .47); }
+  if (hemi) { hemi.color.setRGB(.90, .94, 1); hemi.groundColor.setRGB(.66, .62, .54); }
   if (s2) { s2.color.setRGB(...C2.sky); s2.position.copy(D).multiplyScalar(30).add(V(BX, 0, 0)); s2.shadow.mapSize.set(512, 512); s2.shadow.normalBias = .06; s2.shadow.bias = -.0015; }
   const spot = (p, q, c, k, ang, dist = 9, decay = 0) => { const s = new T.SpotLight(new T.Color(...c), k, dist, ang, 1, decay); s.position.set(...p); s.target.position.set(...q); scene.add(s, s.target); return s; };
+  // The lamp of the side window is aimed away from the big window and has a narrow cone: inside its cone the glass of the big window mirrored it as a white star.
   // the glow of the windows into the room. A window is a wide source: right at it the light must not be stronger than in the middle of the room, so these lamps do not get weaker with the distance (decay 0); the stored light does that. No shadow. The lamp over the table has one
-  const sw = spot([-1.8, 1.8, Z0 + .02], [-1.4, .5, 1.5], C2.winC, C2.win, 1.35, 11), ss = spot([X0 + .02, 1.7, -.8], [0, .7, -.2], C2.winC, C2.side, 1.3, 8), sd = spot([2.3, 1.5, Z0 + .02], [2.3, .2, -1.0], C2.winC, C2.door, 1.1, 5, .5), sr = spot([39.15, 1.7, RM.z0 + .02], [39.5, .5, .8], C2.winC, C2.room, 1.35, 8);
+  const sw = spot([-1.8, 1.8, Z0 + .02], [-1.4, .5, 1.5], C2.winC, C2.win, 1.35, 11), ss = spot([X0 + .02, 1.7, -.8], [0, .7, .6], C2.winC, C2.side, .9, 8), sd = spot([2.3, 1.5, Z0 + .02], [2.3, .2, -1.0], C2.winC, C2.door, 1.1, 5, .5), sr = spot([39.15, 1.7, RM.z0 + .02], [39.5, .5, .8], C2.winC, C2.room, 1.35, 8);
   const lamp = spot([TB.x, 1.80, TB.z], [TB.x, 0, TB.z], C2.lampC, C2.lamp, 1.12, 6, 1.7); lamp.castShadow = true; lamp.shadow.mapSize.set(512, 512); lamp.shadow.bias = -.003; lamp.shadow.normalBias = .03; lamp.shadow.camera.near = .12; lamp.shadow.camera.far = 5; lamp.shadow.radius = 3;
+  const back = new T.DirectionalLight(new T.Color(...C2.backC), 0); back.position.set(0, -.38, 1); back.target.position.set(0, 0, 0); scene.add(back, back.target);
   const desk = new T.PointLight(new T.Color(...C2.deskC), 0, 3.4, 1.6); desk.position.set(41.24, 1.12, -.83); scene.add(desk);
   if (l1) { l1.color.setRGB(...C2.lampC); l1.distance = 5; l1.position.set(TB.x, 1.90, TB.z); }
   if (l2) { l2.color.setRGB(...C2.winC); l2.distance = 7; l2.decay = .4; l2.position.set(39.15, 1.7, RM.z0 + .3); }
@@ -378,17 +380,19 @@ export function build2(W, K, scene, renderer, Q) {
   const wall = [.50, .50, .43]; U.l2VA.value = stored([X0, X1, 0, H, Z0, Z1], { lamps: [{ p: [TB.x, 1.78, TB.z], c: C2.lampC, k: .30, up: .15, side: .5 }], windows: [{ p: [-1.8, 1.7, Z0], n: [0, 0, 1], w: 2.5, h: 1.25, c: C2.winC, k: 2.4 }, { p: [X0, 1.65, -.8], n: [1, 0, 0], w: 1.5, h: 1.4, c: C2.winC, k: 1.5 }, { p: [2.3, 1.47, Z0], n: [0, 0, 1], w: .74, h: 1.0, c: C2.winC, k: 1.0 }], floor: [.26, .17, .10], wall, ceil: [.68, .67, .64], amb: [.075, .080, .088], blocks: [{ x0: TB.x - .875, x1: TB.x + .875, z0: TB.z - .45, z1: TB.z + .45, y: .74 }] }, [-.6, 1.5, .8]);
   U.l2VB.value = stored([RM.x0, RM.x1, 0, H, RM.z0, RM.z1], { lamps: [{ p: [41.25, 1.15, -.83], c: C2.deskC, k: .16, up: .1, side: .4 }], windows: [{ p: [39.15, 1.62, RM.z0], n: [0, 0, 1], w: 1.45, h: 1.35, c: C2.winC, k: 2.0 }], floor: [.26, .17, .10], wall: [.30, .38, .46], ceil: [.68, .67, .64], amb: [.075, .080, .088] }, [RM.x0 + 1.9, 1.5, .6]);
   // wet slate mirrored the grey light as a white bar in the window upstairs: the roofs are dull here
+  // something glossy at the big window (the brass tap, the paint of the bars) caught the light as a white star: brushed brass and eggshell paint here
+  for (const k of ['gold', 'paint']) if (K.S[k]) { K.S[k].roughness = Math.max(K.S[k].roughness, k === 'gold' ? .55 : .72); K.S[k].needsUpdate = true; }
   if (K.S.slate) { K.S.slate.roughness = 1; K.S.slate.roughnessMap = null; K.S.slate.metalness = 0; K.S.slate.needsUpdate = true; }
   clutter2('london', { scene, W });
   const skip = new Set(W.hide || []), seen = new WeakSet(), wrap = () => scene.traverse(o => { if (!o.isMesh || seen.has(o)) return; seen.add(o); if (o.isInstancedMesh || o.userData.look2 || skip.has(o)) return; for (const m of [].concat(o.material)) reads(m); }); wrap();
   // ---- the sky is a lid of cloud: no disc of a sun in it. And the light the place takes from itself is lower: the rooms are lit by their windows, not by the air
   scene.traverse(o => { if (o.isMesh && o.material?.uniforms?.disc && o.material.uniforms.sun) o.material.uniforms.sun = { value: new T.Vector3(0, -1, 0) }; });
   const glass = scene.children.find(o => o.material?.uniforms?.mist);
-  const apply = () => { sun.intensity = C2.skyK; if (hemi) hemi.intensity = C2.hemi; if (s2) s2.intensity = C2.room * .6; sw.intensity = C2.win; ss.intensity = C2.side; sd.intensity = C2.door; lamp.intensity = C2.lamp; desk.intensity = C2.desk * .2; if (l1) l1.intensity = C2.fill; sr.intensity = C2.room * 1.2; if (l2) l2.intensity = 0; U.l2K.value.set(C2.vol, C2.nook, C2.flat); scene.environmentIntensity = C2.env; if (glass) { glass.material.uniforms.k.value = C2.rain; glass.material.uniforms.mist.value = C2.mist; } };
+  const apply = () => { sun.intensity = C2.skyK; if (hemi) hemi.intensity = C2.hemi; if (s2) s2.intensity = C2.room * .25; sw.intensity = C2.win; ss.intensity = C2.side; sd.intensity = C2.door; lamp.intensity = C2.lamp; back.intensity = C2.back; desk.intensity = C2.desk * .2; if (l1) l1.intensity = C2.fill; sr.intensity = C2.room * 1.2; if (l2) l2.intensity = 0; U.l2K.value.set(C2.vol, C2.nook, 1); U.l2O.value = C2.out; scene.environmentIntensity = C2.env; if (glass) { glass.material.uniforms.k.value = C2.rain; glass.material.uniforms.mist.value = C2.mist; } };
   const bake = W.bake; W.bake = () => { bake(); scene.environmentIntensity = C2.env; }; apply();
   // people keep their materials when they leave: they read the stored light while they are here, and nothing of it afterwards
   { let n = 0; W.up.push(() => { if (n++ % 20 === 0) wrap(); }); }
-  { const drop = W.S.drop; W.S.drop = () => { U.l2K.value.set(0, 0, 1); U.l2VA.value?.dispose(); U.l2VB.value?.dispose(); drop?.(); }; }
+  { const drop = W.S.drop; W.S.drop = () => { U.l2K.value.set(0, 0, 1); U.l2O.value = 1; U.l2VA.value?.dispose(); U.l2VB.value?.dispose(); drop?.(); }; }
   W.look2 = { C2, apply };
   return W;
 }
