@@ -24,7 +24,7 @@ export const LOOKS = {
 // a table from a grading program (32 x 32 x 32) can be loaded into the same picture instead.
 const TABLES = {};
 export function table(id) {
-  if (TABLES[id]) return TABLES[id]; const G = LOOKS[id].grade, N = 32, d = new Uint8Array(N * N * N * 4), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  if (TABLES[id]) return TABLES[id]; const G = rowOf(id).grade, N = 32, d = new Uint8Array(N * N * N * 4), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   for (let b = 0; b < N; b++) for (let g = 0; g < N; g++) for (let r = 0; r < N; r++) {
     let c = [r / 31, g / 31, b / 31]; const l0 = c[0] * .2126 + c[1] * .7152 + c[2] * .0722, lo = 1 - sm(0, .45, l0), hi = sm(.55, 1, l0);
     const c0 = c.slice(), mx = Math.max(...c), mn = Math.min(...c), ch = mx - mn, hue = ch < 1e-4 ? 0 : (mx === c[0] ? ((c[1] - c[2]) / ch + 6) % 6 : mx === c[1] ? (c[2] - c[0]) / ch + 2 : (c[0] - c[1]) / ch + 4) * 60, st = mx < 1e-4 ? 0 : ch / mx;
@@ -44,6 +44,8 @@ const DEPTH = `uniform sampler2D tDepth; uniform mat4 iP; uniform float near,far
 float lin(float d){ return near*far/(far-d*(far-near)); }
 vec3 vpos(vec2 u){ float d=texture2D(tDepth,u).x; vec4 p=iP*vec4(vec3(u,d)*2.-1.,1.); return p.xyz/p.w; }`;
 const swap = (src, a, b) => { if (!src.includes(a)) throw new Error('look2: post.js has changed near "' + a.slice(0, 40) + '"'); return src.replace(a, b); };
+// A row of LOOKS with numbers missing (a place added later) takes them from the row of the old town: a missing number must never break the picture.
+const ROWS = {}, rowOf = id => ROWS[id] || (ROWS[id] = { ...LOOKS.street, ...(LOOKS[id] || {}), grade: { ...LOOKS.street.grade, ...((LOOKS[id] || {}).grade || {}) } });
 export function look2Post(post) {
   if (post.look2) return post.look2; const U = x => ({ value: x }), M = (f, u, o = {}) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, ...o }), s = post.shared, X = post.look2 = { prev: new T.Matrix4(), VP: new T.Matrix4(), first: true, lastT: 0, lastPos: new T.Vector3(), lastDir: new T.Vector3(), dbg: {} };
   try {
@@ -105,7 +107,7 @@ export function look2Post(post) {
 const v3 = new T.Vector3(), v4 = new T.Vector3();
 // the drawing itself: post.js render(), with the new passes in it. Keep the two in step when post.js changes
 function draw(post, X, L, scene, cam, sunDir, t) {
-  const r = post.r, S = post.set, s = post.shared, ac = r.autoClear, K = LOOKS[L.id], Q = L.q || {}, on = n => Q[n] !== false; if (L.near) L.near.light.shadow.intensity = on('near') ? 2 : 0; r.setRenderTarget(post.main); r.clear(); r.render(scene, cam);
+  const r = post.r, S = post.set, s = post.shared, ac = r.autoClear, K = rowOf(L.id), Q = L.q || {}, on = n => Q[n] !== false; if (L.near) L.near.light.shadow.intensity = on('near') ? 2 : 0; r.setRenderTarget(post.main); r.clear(); r.render(scene, cam);
   s.tDepth.value = post.main.depthTexture; s.iP.value.copy(cam.projectionMatrixInverse); s.near.value = cam.near; s.far.value = cam.far; const w = post.w, h = post.h; r.autoClear = false;
   if (post.q.ao) { const a = X.ao.uniforms; a.proj.value = .5 * cam.projectionMatrix.elements[5]; a.px.value.set(1 / w, 1 / h); a.csLen.value = on('contact') ? K.len : 0; a.sunV.value.copy(sunDir).transformDirection(cam.matrixWorldInverse); a.pM.value.copy(cam.projectionMatrix); post.pass(X.ao, post.aoT); }
   const p = sunDir.clone().multiplyScalar(300).add(cam.position).project(cam), f = new T.Vector3(); cam.getWorldDirection(f); const facing = f.dot(sunDir); post.rays.uniforms.sun.value.set(p.x * .5 + .5, p.y * .5 + .5); post.rays.uniforms.on.value = T.MathUtils.smoothstep(facing, .35, .7); post.rays.uniforms.tC.value = post.main.texture; post.pass(post.rays, post.rayT);
