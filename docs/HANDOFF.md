@@ -1233,3 +1233,53 @@ So the new set costs almost no draw calls (it is merged into the builders of the
 - The sails are smooth cloth; the light behind them is a glow of the whole cloth, not light through it.
 - From the start one sees the far hill crest with a hard, even tree line.
 - The middle of the yard is clear on purpose (the porters walk there), so it still reads as empty ground from the cold oven.
+
+## Wave 2 of the new look: the cell of the dark (`cell`) (1 January 2027)
+
+**A proposal, built. The author has not seen it.** Only with the new look (`?look=new`, key L, the button). With the old look the place is as it was: same draw calls (148), same triangles (187,251), the same picture, and real keys play it to the same end.
+
+**The idea.** The room is bare on purpose, so the light does the work: one hard lamp in the corridor shines through the bars. Nothing in it is cruel; a child plays.
+
+**Files.** `cell2.js` is new and holds the whole new set, its three materials and its lights. `cell.js` has three new lines: the import of `look2For`, a comment, and one line before the walls that lets `cell2.js` build after the old place stands (`K.done` is wrapped). Rows on lines of their own: `PILOT` (`look2.js`), `SKIES` (`look2-world.js`: the night sky of the dark home, seen only through the small window; no new file), `LOOKS` (`look2-post.js`), `PLACES` (`clutter.js`: stains only), `PLACE` (`patina.js`). No new data, nothing downloaded. New test tool: `tools/quick/cell-keys.js`.
+
+**What stands behind the switch**
+- **The lamp**: a real spot light with a shadow (2048), in a dish with a wire cage on the corridor wall, aimed through the bars. The bars throw their shadows on the floor, the walls, the bed and on whoever stands there. The old desk lamp no longer throws the big shadow of the officer's hat on the wall (it was a point light with six shadow pictures: that is why the new place needs fewer draw calls than the old one).
+- **Dust in the beam**: one box that is marched through in 32 steps and reads the shadow of the lamp, so one sees the shafts between the bars. Just before it is drawn, the room is drawn once more, depth only (`vol.onBeforeRender`), and the dust stops at what stands in it: it never lies over the hero. 420 single motes drift in it.
+- **The moon**: the old cold light, lower now, so that the patch of the small window lies on the right wall, beside the marks of other people.
+- **Walls** (`wallM()`, drawn by numbers, no pictures): two old coats of paint (pale above, dark green below, a painted line between), small flakes in groups with a soft edge and a thin lip of shade, more of them where the wall is damp; damp that rises from the floor with a tide line; streaks from the ceiling and one under the window; fine cracks that branch and break off; rings of old water on the ceiling.
+- **Iron** (`ironM()`): paint with small chips and dark brown rust under them, dull steel on the bars where hands hold them.
+- **The floor** (`FLOOR`, with `floor.js`): a cement screed with joints, damp places that mirror the lamp, a worn way from the bed to the bars, a drain, a steel sill under the bars.
+- **Things**: an iron bed with bows at head and foot, a thin striped mattress that sags, a pillow with a hollow, a grey wool blanket with folds, a roll where it was pushed back and pleats where it hangs down; its band is ochre (never red: in the dark red could read as blood). A basin with a pipe, a shelf with a cup. The corridor runs left and right now and is closed: the desk, the chair, the tray with the shoelaces and the broken umbrella, a ledger, a mug, a key board, a clock, a sand bucket, pipes, a bench, a steel door with a lit pane.
+- **The close pictures**: the small lamp of the story for close pictures (`W.key`) stood beside the camera and made a face flat. With the new look it comes from the side of the corridor lamp and has its colour: a lit cheek and a dark one.
+
+**What was kept for play.** Every place of the story is where it was: the hero's spots, the bed he sits on, the desk and the officer, the gate group that the story turns (`W.gate`: its old bars are hidden and new ones hang in the same group), the chalk marks (`W.chalk`), the headphones with their light, the clock face, all cameras and all words. Two things moved on purpose: the bars of the gate stand 4.5 cm further to the hinge, so that no bar crosses the eyes or the mouth in the picture through the bars; and the old scratches with "I STARTED IT" are the same drawing with more chalk in it, so that one can read them in the hard light.
+
+**How to tune.** `C2` at the top of `cell2.js`: `lamp` (strength), `angle`, `moon`, `win` (cold light below the window), `desk`, `spill`, `fill` (a soft light everywhere, for small screens in daylight), `key` (the close-up lamp), `dust`, `motes`. In a test page `dbg.W.cell2` holds the lamp, the dust box and its numbers. The place is at `LAMP` and `AIM`.
+
+**Traps**
+- Value noise cut at a threshold gives square flakes ("cut-out pixels"). Flakes and chips use gradient noise (`gn3`) and an edge as wide as a pixel (`fwidth`).
+- The dust box has no depth test of its own. Whoever adds a see-through thing to this room must put it into `W.hide`, or it is drawn into the depth picture as a wall.
+- `K.hang` sheets (the scratches) are meshes of their own in the scene: hiding `W.plaster` and the others does not hide them.
+- With Tab and then Enter a key test presses a button of the menu and the chapter begins again. That is the menu of the game, in the old look too; `cell-keys.js` leaves Tab out unless `TAB=1`.
+
+**Numbers** (software drawing, 960 x 540): old 148 draw calls and 187,251 triangles. New: 92 to 119 draw calls and 170 to 250 thousand triangles, depending on the frame (shadow, mirror). No new data files.
+
+**Tested** (rented machine, software drawing)
+- Switch off, next to `origin/wouahhh`, same cameras: the same draw calls and triangles (148 and 187,251 with eight cameras, 138 and 182,304 with two), and the pictures differ by less than one step of 255 (grain).
+- The robot (`tools/walk-limoges.js cell`) plays both ends with the new look: "Listen" goes on to the dark home and from there to the cold planet; three times no is the game over. No line without a voice.
+- Real keys, badly (`tools/quick/cell-keys.js`): `mash` (every key, W held down, turned at the bed, the bars, the basin and every corner), `listen`, `refuse`, `idle` (40 seconds of nothing first), and `listen` with a girl (`HERO=g00`). All come to the right end, no page error, nobody stuck, nobody outside the cell before the gate opens. `listen` was also played with the old look: the same lines in the same order.
+- The plain address `/limoges/#cell` without `?test`, in a phone-sized window (upright and wide) and a laptop-sized one: it draws before and after "Start", no page error.
+- Pictures on High, Medium, Low and Very low, and in an upright phone window: the bar shadows and the beam are there on all of them.
+- The close picture of the face was looked at with the boy and with a girl.
+
+**Not tested:** by hand; on a real phone or with touch; with a controller; on a real graphics card (the beam is 32 steps for every pixel of the cell, and the room is drawn once more for its depth: measure it there first); sound; other skins and styles of the hero.
+
+**Weak, said plainly**
+- Once, on a machine that was busy with four other tests, a phone picture showed the floor black and the bars pale for a moment after the quality had dropped to "Very low". Two more runs on a quiet machine were right, with the old and the new look. Not explained.
+- The officer sits in the haze of the lamp and is rather dim from the first camera; his face is not lit by anything of its own.
+- The bars are smooth, clean tubes with a few chips; from very close they look new.
+- The upper walls are nearly bare. That is wanted, but it is also the cheapest part of the picture.
+- The blanket is a bent sheet: its folds are right from the story's cameras, and stiff from directly above.
+- "I STARTED IT" can be read from two metres; in the wide opening picture it is only a line of marks.
+- The light of the desk lamp throws no shadow any more.
+- The dust is the same everywhere in the beam; it does not stir when somebody walks through it.
