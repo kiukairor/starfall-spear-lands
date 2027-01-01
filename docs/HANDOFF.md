@@ -806,3 +806,32 @@ It was not a pose set too early and nothing left over from an earlier visit.
 - **The toy girl:** her two bunches are very small on the screen.
 - **In the school** a close shot over her shoulder shows the edge of her headphones at the side of the picture.
 - **The five robots of "find the robot that lies"** have no recordings at all (for any hero): `liar.js` is not in the list of files of `voices.py`. Found on the way, not changed.
+
+## Helper report: the talk of the four seconds, and talk on a black picture (1 January 2027)
+
+**Why.** The author played the dark home and saw its last talk ("There you are. You took them off." ... "Four seconds.") on a black screen. It was written so: `fourSeconds()` in `darkkit.js` faded to black and then said everything. To a player it looks broken.
+
+**What is built (a proposal, the author has not seen it).**
+- `fourSeconds()` now only ends the darkness: black in 0.8 s, then the new small place **`four`** (`four.js`, "Four Seconds"). It is not in the menu "Places"; the address `#four` opens it.
+- `four.js` is the cabin of the Lumen in space, the one of `orbit.js` (without the flying spoon and olives). That is where the hero is: he got into the Lumen at the end of the AI world, and there he took the headphones off. The hero sits in the seat. The headphones float next to the shoulder and turn slowly (nothing has a weight up there): a copy of the hero's own pair, the real pair is hidden with `phones(me, false)`.
+- Three quiet pictures: over the shoulder (hood, headphones in the air, the desk, the blue world in the window), the face from the aisle, the face from the window side. At the end a cut: the headphones are back on (`phones(me, true)`), 1.5 s, black, and on to `glacius` as before.
+- **No word, no voice and no order changed.** The lines moved from the inside of `fourSeconds()` into `fourLines()` in the same file `darkkit.js`, because `voices.py` files recordings under the name of the file a line stands in. `four.js` holds no line and is not in the list of `voices.py`; it calls `snd.chapter('darkkit')`.
+- Cost: one more small place is loaded on black (about 150 to 190 draw calls, 0.33 million triangles), between the dark home and the cold planet. That load is the "short black".
+
+**Every talk on black in the game** (every `fade(1`, `post.set.fade = 1` in `limoges/` read; the darkness, the cell and the cold planet also played by a robot that prints the fade at each line, `tools/quick/black.js`):
+
+| Where | Lines on black | Kept or repaired |
+|---|---|---|
+| End of the darkness (`darkkit.js`, from the dark home by night and in the morning) | 7 to 10, the whole talk | **Repaired:** `four.js` |
+| La Réunion, after a fall or a lost fight (`reunion.js`, `lose()`) | 1 dry remark of ARIA each time. At the third fall 3 more lines ("Shall I count for you?") | The one remark is **kept**: black means "that was the lava", it is short and on purpose. The 3 lines are **repaired**: they come when the picture is back |
+| First moment of the darkness (`dark.js`) | 1 line of ARIA, then the button "Take off the headphones"; black until the player presses | **Kept**, on purpose: one line, and the button is on the screen. Open idea: play it in the cabin of `four.js` too, then one sees the headphones come off and finds them in the air four seconds later (one more small load) |
+| Leaving the shops from the menu (`shop.js`) | the question "Which shop?" with its buttons | **Kept**: a menu, not a talk |
+| The cell, "no" three times (`cell.js`) | none: the end card of the game lies over the black | nothing to do |
+| Tower (each new floor), school (between the fights), the fights of Voss's people, the keys in the cellar, the toy races, the morning in the dark home | none: the place is set up on black, the picture comes back, and the first line starts during a fade of 0.3 to 0.9 s | nothing to do |
+| The race page (`tokyo/`) | no fade to black at all | nothing to do |
+
+**How to test.** `node tools/quick/black.js darkhome out/x-` plays a place with the robot and prints every line with the fade when it comes and 0.6 s later (`BLACK` = both above 0.85). `FOLLOW=2` goes on into the next places, `SHOT=1` takes a picture per line, `PICK=2` answers, `NOACT=Throw` leaves a button alone, `LS='{"starfall-dark":"{\"sorry\":1,\"hits\":[\"papi\"]}"}'` starts in the morning, `LOOK=new`, `PORT`.
+
+**Tested:** from a fresh start by night (turn round, nobody thrown: the three lines "Somebody shouted at you"), from the cell through the morning (the lines about push-ups), a girl, `#four` opened directly, with the old look and merged with `look-pilot` with `?look=new`; the plain address in a laptop-sized and a phone-sized window.
+
+**Open.** In the picture over the shoulder a girl sits lower, and the yoke of the desk is in the lower edge of her face pictures. The new look has no row for `four` (it looks the same with the switch on or off, like `ship` and `orbit`). Nobody has heard whether the first line still starts at a good moment on a real machine: the talk begins about 2 s after the cabin is built.
