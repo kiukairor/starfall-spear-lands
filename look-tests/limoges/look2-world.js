@@ -9,6 +9,7 @@ import { look2Post } from './look2-post.js';
 export const SKIES = {
   street: { file: 'data/sky2-street.jpg', sunU: .5995, sunEl: 37.8, k: .80, knee: .6, see: .62, halo: .8, tint: [.96, 1, 1.06], low: [.52, .55, .60], env: 'bake', box: 13, amb: .55 },
   school: { file: 'data/sky2-school.jpg', sunU: .6, sunEl: 6.0, k: .42, knee: .5, see: 1, halo: 1, tint: [1.10, .90, .84], low: [.10, .075, .06], env: 'sky', box: 11, amb: .30 },
+  roof: { file: 'data/sky2-roof.jpg', sunU: .5885, sunEl: 33.46, k: .125, knee: .25, see: 1, halo: 0, tint: [.96, 1.05, .90], low: [.105, .072, .056], env: 'bake', box: 13, amb: .6 },
   newyork: { file: 'data/sky2-newyork.jpg', sunU: .6, sunEl: 11.4, k: .85, knee: .6, see: .75, halo: .8, tint: [.90, .98, 1.12], low: [.62, .60, .58], env: 'bake', box: 14, amb: .50 },
 };
 const load = url => new Promise((ok, no) => new T.TextureLoader().load(url, ok, undefined, no));

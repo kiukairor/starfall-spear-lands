@@ -147,6 +147,22 @@ const PLACES = {
     for (const [x, z, n] of [[11.85, -5.3, 3], [11.85, -32.4, 2], [-11.85, -12, 2]]) for (let j = 0; j < n; j++) K.thing('crate', x, z + (j === 2 ? .56 : 0), Math.sign(-x) * Math.PI / 2 + (R() - .5) * .25, { y: KY + (j === 1 ? .305 : 0), c: j ? [.20, .30, .55] : [.75, .16, .10] });
     K.thing('carton', 11.8, -6.4, -1.3, { y: KY }).thing('carton', 11.75, -33.3, -1.8, { y: KY, s: .85 }).thing('carton', -11.8, -13, 1.5, { y: KY });
     K.thing('cone', 9.15, -2.7, 0, { y: KY }).thing('cone', 10.1, -3.45, 1, { y: KY }).thing('cone', 9.3, -3.75, 2, { y: KY + .10, rx: 1.45 }); },
+  // wave 1, the roof of the tower in Tokyo after the rain (the big things are in roof2.js): everything stands at the walls, the way from the stairs to the white machine stays free
+  roof(K) { const R = K.R, E = 12.85, RUST = [.62, .34, .18], wall = [[0, -1, 0], [Math.PI, 1, 0], [-Math.PI / 2, 0, 1], [Math.PI / 2, 0, -1]];
+    for (const [ry, sz, sx] of wall) for (let q = -11.9; q < 12; q += 2.17) { const x = sx ? sx * (E - .01) : q, z = sz ? sz * (E - .01) : q; if (x < -7.6 && z < -8.5) continue; if (R() < .75) K.stain('streak', x, z, 1, { wall: ry, y: .52, sx: .5 + R() * .4, sz: .85, c: RUST, k: .55 + R() * .4 }); K.stain('damp', x - sx * .45 + (sx ? 0 : (R() - .5)), z - sz * .45 + (sz ? 0 : (R() - .5)), 1, { ry: sx ? 1.57 : 0, sx: 2.2 + R() * 1.2, sz: .9 + R() * .5, k: .75 }); if (R() < .4) K.stain('moss', x - sx * .2, z - sz * .2, .7 + R() * .6, { ry: sx ? 1.57 : 0, c: [.55, .62, .40], k: .7 }); }
+    for (const [x, z] of [[-3.2, 11.2], [11.2, -1.2], [-11.0, -1.6], [4.2, -10.6]]) K.flat('grate', x, z, .46, { ry: 0 }).stain('damp', x, z, 2.2, { k: .85 }).stain('oil', x + .3, z - .2, 1.2, { k: .5, ry: R() * 6 });
+    K.scatter(26, R => { const a = R() * 6.28, d = 8.9 + R() * 3.4, x = Math.sin(a) * d, z = 1.6 + Math.cos(a) * d; if (Math.abs(x) > 12.3 || Math.abs(z) > 12.3 || x < -5 && z < -6) return; K.stain('crack', x, z, 1 + R() * 1.4, { ry: R() * 6, k: .6 }); });
+    for (const [x, z, s] of [[9.6, -8.0, 2.2], [10.2, -4.2, 1.6], [-9.0, 9.8, 2.0], [6.9, -2.4, 1.1], [-6.4, 12.0, 1.6], [12.0, 0, 1.4], [-12.0, -1.5, 1.5], [9.6, 9.4, 2.4]]) K.stain('oil', x, z, s, { ry: R() * 6, k: .6 });
+    // goods of the people who work up here: crates and boxes at the south wall, cones and a barrier at the east wall, a bucket with a broom, bags
+    for (let j = 0; j < 5; j++) K.thing('crate', 2.6 + (j % 2) * .58 + (j > 3 ? .3 : 0), -11.1 - (R() - .5) * .06, (R() - .5) * .2, { y: (j / 2 | 0) * .305, c: j % 2 ? [.20, .30, .55] : [.75, .55, .10] });
+    K.thing('carton', 4.5, -11.15, .2).thing('carton', 4.55, -11.1, -.1, { y: .30, s: .85 }).thing('carton', 5.3, -11.2, 1.2, { s: .9 }).thing('bag', 6.2, -11.2, .5, { s: .8 }).thing('bag', 6.75, -11.0, 2, { s: .7 });
+    K.thing('barrier', 6.6, 12.35, .08, { y: 0 }).thing('cone', 5.6, 12.2, 0).thing('cone', 5.95, 12.25, 1).thing('cone', 12.2, 7.1, 2).thing('bucket', 12.25, 6.3, 1).thing('broom', 12.55, 6.45, 0, { rx: -.16 }).thing('can', 12.2, 8.1, .4).thing('lid', 11.75, 8.3, 1, { y: .0 }).thing('pipe', -12.5, 3.0, 1.57).thing('pipe', -12.5, 3.25, 1.57);
+    K.thing('bucket', -2.1, 11.1, 2).thing('crate', -12.3, 8.05, 1.5, { c: [.75, .16, .10] });
+    // pigeons that sleep on the wall, paper that the wind has pushed into the corners
+    for (const [x, z, ry] of [[12.95, -1.8, -1.2], [12.95, -1.45, -1.8], [12.95, -.7, -1.5], [3.2, 13.0, 3.3], [3.7, 13.0, 2.9], [-5.1, 13.0, 3.1], [-13.0, 3.6, 1.6], [8.2, -13.0, .2]]) K.thing('pigeon', x, z, ry, { y: 1.0, soft: 1 });
+    K.scatter(14, R => { const c = R() * 4 | 0, x = (c & 1 ? 1 : -1) * (12.2 - R() * 1.2), z = (c & 2 ? 1 : -1) * (12.2 - R() * 1.2); if (x < -7 && z < -8) return; K.flat(R() < .6 ? 'paper' : 'leaves', x, z, .22 + R() * .2, { ry: R() * 6, c: [.62, .60, .56] }); });
+    // cables through the air: from the mast to the corners, and one long one to the machines
+    const top = V(-11.2, 8.4, -11.5); K.wire(top, V(-12.9, 1.02, -7.4), .06, .006).wire(top, V(-6.2, 1.02, -12.9), .06, .006).wire(V(-8.1, 3.2, -12.2), V(8.2, 1.95, -10.6), .55, .011).wire(V(-8.0, 3.2, -9.3), V(-8.0, 4.05, -9.0), .02, .01); },
 };
 // ---- second pass: groups of bigger things, within a few metres of the way one really walks. The middle of every way stays free
 const MORE = {

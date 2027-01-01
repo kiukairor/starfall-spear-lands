@@ -11,6 +11,7 @@ import * as T from './lib/three.module.min.js';
 const PLACE = {
   street: { a: [.30, .60, .95, 1.5], b: [0, 1, 1, .5], keys: ['stone', 'rubble', 'brick', 'plaster', 'wood', 'paint', 'slate'], chip: { paint: .85, wood: .30 } },
   school: { a: [.28, .60, .95, 1.3], b: [0, 1, 1.4, .3], scene: 1 },
+  roof: { a: [.24, .60, .90, 1.3], b: [0, 1, .5, .35], keys: ['room', 'paint', 'iron'], chip: { paint: .55 } },
   newyork: { a: [.17, .55, .85, 1.3], b: [.14, 1, .3, .6], keys: ['stone', 'rubble', 'brick', 'plaster', 'wood', 'paint', 'slate'] },
 };
 const PARS = `
