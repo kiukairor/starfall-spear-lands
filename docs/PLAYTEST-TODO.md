@@ -31,6 +31,8 @@
 13. The uncle looks as old as the lady in the printing room.
 14. The canoe is too slow, and the picture still blinks at the end. (Repair.)
 15. The river ends with a big fall. When the hero stands up, he is in New York.
+    - **The joke at the end (the author, 1 January 2027), on top of the other changes:** when the hero feels that he has escaped them, he says "Oh, my liberty is back!" Then comes the big fall, and he wakes up in front of the Statue of Liberty.
+    - *To solve when it is built:* today the chapter ends quietly on the bank: the printed page fills the picture and becomes a newspaper, and behind it is New York (`rapids.js`). The fall takes the place of that, or the page comes before it. The statue stands on an island, so he can wake up on the shore of the city with the statue across the water, close and large. (Suggestions, not decided.)
 
 ## New York
 16. He can buy clothes there (optional) with some gold that the lady gave him before he had to flee.
