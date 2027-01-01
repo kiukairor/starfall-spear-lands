@@ -723,6 +723,8 @@ It was not a pose set too early and nothing left over from an earlier visit.
 - "Enter at once" in the chooser: the hero as he always was is back in the scene, and the story starts.
 - The hero who was never chosen, against the common branch, in the museum, in Dakar and in Limoges: the same by eye. (Two pictures of the same code are never equal here, because people sway at random; my branch differs from the common branch about as much as the common branch differs from itself.)
 
+- After merging the jiu-jitsu in the darkness, with a girl and real keys (`jiu.js` with `LS`): Mr. Kubo's mat played well to its end, and one throw in the street; the four dark places opened with her, and the chooser once more. Her body is smaller than the one the holds were measured for: they are readable in the pictures, nobody has looked at each hold from close.
+
 **Not tested:** by hand; on a phone or with touch; with a controller (the chooser has no controller keys); on a real graphics card; any chapter played to its end with a girl, so no cut scene was seen with her; the wave with her (opened only: the shorts and her bare legs are there, but nobody has surfed); Tata in the arena, on the roof and on the bench in Limoges (only opened, not played); sound.
 
 **Open**
