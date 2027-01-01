@@ -70,6 +70,7 @@ Done: the Grand Tour with voices and music; loops, corkscrews, flights and figur
 8. **No longer parked: the author said "go parked ideas" (31 December, late evening), all three are being built now.** They were: a race through the old tunnels under Limoges and past its famous station (not urgent; look at real photographs first), choose your hero (girl or boy, skin, style; then Tonton changes too), jiu-jitsu in the darkness.
 
    **Built (31 December, night, a proposal):** the race through the tunnels, on foot, against three kids of Beaubreuil, from a cellar to the door of the clock tower of the station (`tunnels.js`, menu "The tunnels race"; not in the order of the story). See `HANDOFF.md`, "Helper report: the tunnels race".
+   **Decided by the author (31 December): "You can add this new race to the grand tour."** Done: it stands on the shelf of the Grand Tour after the last tin (an arch of toy blocks with a lamp, label "The Tunnels, on foot", no lid), it is in the menu from each race to every other one (`ways()` in `tour.js`), and from its end one goes back to the shelf. It stays in the menu "Places", and it is still not in the order of the story.
 
 **Questions the author has not answered yet:** the rap with the voice or without words? Émile (19, carried the coal) as the first person who disappeared? The new fights in the school: right, too easy or too hard? Is Lille right after Kabylia, for everybody?
 

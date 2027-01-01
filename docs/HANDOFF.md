@@ -584,11 +584,47 @@ Seven places got Voss's people on one day, and nobody had played them by hand. T
 **Open.**
 - Never played by hand, on a phone or on a real graphics card; only with keys pressed by a tool, in software drawing. Not tried: touch, a controller, the keys W A D without the assist.
 - No music of its own (the place is `quiet`).
-- The fork in the big room has no sign. Momo says before the start that the small hole is short; a child may still not see it.
 - The rivals do not see each other well in the narrow hole: they push each other a little.
 - The walls underground are not in the wall map of `solid.js` (the place keeps its own list); people of the station never come down, and the camera is held by `eye`.
-- **Whether a child can win is not shown.** The speed of the three (`v` in `RUN`: .92, .89, .86 of his own speed) and how much they wait are first values. The test tool steers well but never steers round a person, so it stays behind whoever is in front of it: it came in second by the hole (68 s) and third by the wide way (71 s), never first. In the narrow parts nobody can pass; one passes in the rooms and in the gardens. Nobody has judged it by hand.
-- In the small hole the picture is very dark for a moment, and the hero is hard to see there.
-- A passer-by of the station can stand in the way in the gardens; then the button "Answer" of the street appears in the middle of the race.
-- Voices: the 16 lines are recorded (Kenza, Momo, Titouan and the hero with their old voices; no new speaker) and were never heard.
+- Whether a child can win, the dark hole, the fork without a sign and the passers-by: repaired, see "The tunnels race: second pass" below.
+- Voices: the 17 lines are recorded (Kenza, Momo, Titouan and the hero with their old voices; no new speaker) and were never heard.
 - The fire at the city hall is not shown and not spoken of.
+
+## The tunnels race: second pass, and the Grand Tour (31 December, night)
+
+**Decided by the author (31 December): "You can add this new race to the grand tour."** The rest of this section repairs the faults that the first report had named. No new scenes.
+
+**Part of the Grand Tour.**
+- **On the shelf** (`tour.js`): after the last tin stands an arch of toy blocks with one red brick, a small stair and a warm lamp, with its own label, "The Tunnels, on foot". It is not a tin and has no lid: it is always open on the shelf (the shelf itself is the bonus). Left and right choose it like a tin, Space starts it. `FOOT` in `tour.js` is its name and its place; in `W.tins` it is one more entry with `foot: 1`. The six races, `GRAND`, `TOURS` and how the cars drive are not touched.
+- **From every other race:** `ways()` has one more line, "The Tunnels, on foot", under the same rule as the shelf with the tins (only when the bonus is open, or in testing mode).
+- **Back:** who came from the shelf or from `ways()` (`globalThis.__foot = 'tour'`) gets other answers at the end: "Race again", "Back to the shelf with the tins", "Other races". Back on the shelf he stands in front of the arch again. Who came from the menu "Places" keeps "Stay at the station", and gets "Other races" only when the bonus is open.
+- **Buttons** as in the other races of the Tour: 15, 10, 6 for the first three places, a better place later pays the difference (`Tour.done('tunnels', place)`; it is kept in `starfall-tour` like the tins). It opens no lid.
+- **Old lines touched in `tour.js`** (they are long; everything else is new lines): the clamp of the choice (`N - 1` became `N`), the label (`TOURS[GRAND[sel]] || FOOT`), the end of `go()` (one `if` before the cup is set), the line that puts him in front of a tin when he comes back (one `if`), and two small insertions in `ways()`.
+- **Our choices, not the author's:** that the arch has no lid; the label; that the hero says nothing about it on the shelf.
+
+**A child can win now.** What was wrong: under the ground the three ran in the middle of the passage, and somebody who ran into a back pushed that rival forward. Now:
+- Under the ground all three **keep to the same side** of a passage (`keep` in `RUN`), so the other side is always free. Even in the small hole (1.5 m) there is room to pass.
+- They **give way**: 10% slower while he is right behind them (up to 3 m). They **wait** 3% for each metre that he is behind, 25% at most, and they never run harder than their own speed (.92, .89, .86 of his).
+- Nobody pushes a rival forward any more.
+- Measured with `tools/quick/tunnels.js`, real keys, assist on (places of single races, 1 = first of four):
+
+| Player | What it does | Places |
+|---|---|---|
+| `hole` | steers sensibly, round people, takes the small hole | 10 races: first in all (66 to 69 s) |
+| `wide` | the same by the wide way | 6 races: first in all (70 to 71 s) |
+| `late` | stands still for 9 seconds at the start, so it has to pass all three | 5 races: first in all (70 to 72 s) |
+| `plain`, `plainw` | only follows the middle of the way (hole, wide), never steers round anybody | 9 races: first in all |
+| `clumsy` | as `plain`, decides twice a second, one key in eight is wrong | 8 races: first 4 times, second 3 times, third once |
+| `bad` | decides every three quarters of a second, three keys in ten are wrong | 3 races: fourth, third, fourth (82 to 111 s) |
+
+  So one can still lose (`bad`), and the one who holds on is not stuck behind anybody. **It may be too easy now** for somebody who plays well: that is for the author to judge, the values are `v` and `keep` in `RUN` and the line with `gap` in `think`.
+
+**The small hole** has a warm lamp at the foot of the wall at each of its bends and a bulb just inside its mouth: the runner always stands against lit rock.
+
+**The fork** has three signs: chalk on the floor of the big room (a short arrow with a flash into the hole, a long arrow with a snail straight on), the bulb that glows in the mouth of the hole, and one line of the hero the first time he comes there: "Left! The small hole is the short way!"
+
+**The people of the station** (`people()` in `tunnels.js`) keep off both ways of the race: the two walkers only go up and down the kerbs of the basin, the third only the east half of the square, the two with the ball stand further east. All of them are `calm`: they say nothing when somebody runs past, so the button "Answer" of the street cannot come; the race also takes it away if it ever does.
+
+**Test:** `tools/quick/tunnels.js` has new players (`plain`, `plainw`, `clumsy`, `bad`), `RACES=3` for several races in a row, and `tour`: it starts on the shelf, walks to the arch with the arrow keys, starts the race with Space, runs it, takes "Back to the shelf", and starts another race there.
+
+**Open:** never played by hand, on a phone, with touch or a controller. Voices never heard. At the place where the second piece of the small hole meets the third, a dark corner of rock hangs from the roof (a piece of wall that was not cut away); it was there before. The arch on the shelf is smaller than the tins. The chalk snail is small.
