@@ -23,6 +23,7 @@ const PLACE = {
   cell: { a: [.22, .0, .0, 1.2], b: [0, 1, 0, 9], keys: ['wood', 'cloth'] },
   // Mafate: no key. The path climbs and falls by sixteen metres, and this wear knows only one height of the ground; mafate2.js paints the wear of its ground itself
   mafate: { a: [.22, .50, .70, 1.2], b: [0, 1, .6, .5], keys: [] },
+  wish: { a: [.26, .55, .90, 1.3], b: [0, 1, 1.2, .4], keys: ['plaster', 'brick', 'wood', 'paint', 'slate', 'stone'], chip: { paint: .6, wood: .25 } },
 };
 const PARS = `
 uniform vec4 uH2, uH2b; uniform float uH2c; varying vec3 vH2, vH2n;

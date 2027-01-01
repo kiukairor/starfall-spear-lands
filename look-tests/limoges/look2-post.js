@@ -43,6 +43,12 @@ export const LOOKS = {
   // Mafate, a hole in the mountains at noon: hard sun on green walls, blue air in the depth, white cloud below. The cloud and the far haze are drawn by mafate2.js, so the air of the picture is off
   mafate: { key: .16, amt: .45, lo: .80, hi: 1.30, cs: .9, len: .30, blur: .5, glow: [.17, .15, .12], th: [1.6, 5], roll: .10, deep: .8, deepC: [.09, .13, .19], split: 1, sunC: [1.09, 1.0, .88], shadeC: [.84, .92, 1.06], air: 0, halo: .4, rays: 1.2,
     grade: { lift: [.000, .002, .006], gain: [1.03, 1.0, .96], gamma: [1, 1, 1], sat: 1.08, con: 1.10, toe: .16, fade: 0, lo: [.90, .98, 1.10], hi: [1.05, 1.01, .93], skin: .6 } },
+  // wave 2, the city that waits. First the morning is held back: cool and dim, the lights of the robots and the lamp at the bench are the warm and the bright things
+  wish: { key: .105, amt: .4, lo: .85, hi: 1.3, cs: .8, len: .26, blur: .5, glow: [.20, .20, .24], th: [1.2, 4.5], roll: .12, deep: .7, deepC: [.07, .09, .15], split: 1, sunC: [.98, 1.0, 1.05], shadeC: [.90, .95, 1.04], air: 1.0, halo: .3, rays: 1.2,
+    grade: { lift: [.002, .004, .010], gain: [1.0, 1.0, 1.0], gamma: [1, 1, 1.01], sat: 1.04, con: 1.10, toe: .16, fade: 0, lo: [.86, .97, 1.10], hi: [1.06, 1.0, .92], skin: .6 } },
+  // then the sun comes: low, warm, long shadows over polished stone (wish2.js switches to this row when W.dawn passes one half)
+  wish_am: { key: .150, amt: .45, lo: .85, hi: 1.35, cs: .9, len: .30, blur: .5, glow: [.24, .19, .12], th: [1.3, 4.5], roll: .12, deep: .8, deepC: [.10, .12, .18], split: 1, sunC: [1.11, .99, .84], shadeC: [.84, .91, 1.03], air: 1.2, halo: .5, rays: 1.5,
+    grade: { lift: [.001, .003, .008], gain: [1.03, 1.0, .96], gamma: [1.01, 1, .98], sat: 1.08, con: 1.08, toe: .16, fade: 0, lo: [.86, .98, 1.10], hi: [1.07, 1.0, .88], skin: .6 } },
 };
 // a colour table as a picture: 32 small squares side by side, red to the right, green up, blue from square to square. Made once for each place from a few numbers;
 // a table from a grading program (32 x 32 x 32) can be loaded into the same picture instead.

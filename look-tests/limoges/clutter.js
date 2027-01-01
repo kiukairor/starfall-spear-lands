@@ -204,6 +204,10 @@ const PLACES = {
     for (const [x, z, s] of [[1.3, -2.0, 1.5], [-1.4, 1.5, 1.1], [1.45, 1.6, .9], [-.6, -2.2, 1.2], [.2, 3.3, 1.8], [-2.8, 5.4, 1.6], [2.9, 2.6, 1.4]]) K.stain('damp', x, z, s, { k: .7, ry: R() * 6 }); for (const [x, z, s] of [[-.5, .6, 1.1], [.9, -.6, .9], [.4, 4.6, 1.3], [-3, 3.6, 1.2]]) K.stain('crack', x, z, s, { ry: R() * 6, k: .55 }); K.stain('oil', -.35, 4.0, .5, { k: .35 }); },
   // Mafate (wave 2): the big things of the new set are in mafate2.js, which also lays the small things of the path
   mafate(K, o) { o.small?.(K); },
+  // wave 2, the city that waits (wish2.js): the city is clean, nobody has wished for dust. Only the crooked garden has some: leaves under its tree and along its fence. They are flat, so they cost one draw call and block nobody
+  wish(K) { const R = K.R, G = [[.50, .56, .20], [.62, .55, .18], [.42, .50, .18], [.66, .44, .16]];
+    K.scatter(150, R => { const a = R() * 6.28, d = .4 + Math.pow(R(), .7) * 4.6, x = -8.0 + Math.cos(a) * d, z = -18.2 + Math.sin(a) * d; if (Math.hypot(x, z + 16.2) > 11) return; K.flat(R() < .5 ? 'leafA' : 'leafB', x, z, .07 + R() * .05, { y: .034, ry: R() * 6.28, c: G[R() * 4 | 0] }); });
+    K.scatter(46, R => K.flat(R() < .5 ? 'leafA' : 'leafB', -9.5 + R() * 15, -5.75 + Math.pow(R(), 2) * 1.0, .06 + R() * .05, { ry: R() * 6.28, c: G[R() * 4 | 0] })); },
 };
 // ---- second pass: groups of bigger things, within a few metres of the way one really walks. The middle of every way stays free
 const MORE = {

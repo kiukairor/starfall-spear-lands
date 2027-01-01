@@ -11,6 +11,7 @@ PILOT.push('darkhome');   // The Dark, Home: Beaubreuil by night, and again in t
 PILOT.push('china');   // wave 1: the kiln town of 1650, rebuilt (china2.js)
 PILOT.push('cell');   // wave 2: the cell of the dark, rebuilt (cell2.js)
 PILOT.push('mafate');   // wave 2: Mafate, the hole in the mountains of La Réunion, rebuilt (mafate2.js)
+PILOT.push('wish');   // wave 2: the city that waits, rebuilt (wish2.js)
 let on = true;
 try { const s = localStorage.getItem(KEY); if (s === '0') on = false; } catch { }
 try { const q = new URLSearchParams(location.search).get('look'); if (q === 'old') on = false; else if (q === 'new') on = true; } catch { }
