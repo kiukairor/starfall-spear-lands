@@ -653,3 +653,28 @@ It was not a pose set too early and nothing left over from an earlier visit.
 - `node tools/quick/heroview.js PLACE HERO PREFIX [tonton]`: the hero from the front, whole and close (`g00` = girl, skin 0, style 0; `b40` = boy, darkest skin; `-` = nobody has chosen).
 - `node tools/quick/heroall.js HERO PREFIX PLACE PLACE`: opens places with that hero, counts errors and broken bones, one picture each.
 - By hand: open the game in a private window, "Walk here". Without the chooser: add `?hero=ask` only for tools; tools (`?test`) never see the chooser by themselves, so no robot of another helper waits for it.
+
+**What a second voice needs (counted with `voices.py`, nothing recorded yet)**
+
+- The hero speaks **1106 lines, 1805 seconds, 19.6 MB** in the voice packs (all packs together are 83 MB). A girl's voice for all of them is about 20 MB more, loaded only for a girl.
+- The older hero (Tonton, and "The man" on the record of the cold planet) speaks 47 lines, 120 seconds, about 1.3 MB.
+- Texts (step 2): 20 lines of other speakers say "boy" or "son" (Papi 4, Elie 6, Tonton 6, Madame Sarr, Oda, the officer, and one of Dda Meziane that is about Fibonacci and stays). About 280 more lines of other speakers hold "he", "him", "his" or "man"; most are about other people and have to be read one by one. "Tonton" stands in one spoken line and is the speaker's name in 42 places of five files.
+
+**Tested** (rented machine, software drawing)
+
+- The chooser with real keys and the mouse, also badly (keys that mean nothing, Escape, a click beside the buttons, many quick clicks, Enter twice): it stays open, the choice is kept, the story starts with the chosen body. The same from the menu button: the place stands at its title again with the new hero.
+- Pictures from close: girl and boy in three tones in the museum, on the roof in Tokyo and on the beach of Ngor; Tonton and Tata in Dakar in five versions.
+- With a girl (skin 3): scene 3 of the museum with real keys (`museum3.js good`: her hands take the post and strike), the first fight of the school (`fightrun.js`: won), walking into everybody in the museum (`stuck.js`: 937 walks, nobody stuck).
+- Every place opened once with a girl of the lightest skin, a girl of the darkest skin and a boy of the lightest skin (`heroall.js`): see the list of faults below for what the pictures showed.
+
+**Not tested:** by hand; on a phone or with touch; with a controller (the chooser has no controller keys); on a real graphics card; any chapter played to its end with a girl, so no cut scene was seen with her; the wave with her (the surf shorts are painted by a shader that was made for the boy's legs); Tata in the arena, on the roof and on the bench in Limoges (only opened, not played); sound.
+
+**Open**
+
+- **Texts and voices** (steps 2 and 3). Today a girl reads "boy" and "Tonton" on the screen, and she and Tata are silent.
+- **Her hoodie** is the body's own long-sleeved top, painted grey, with a hood of our own on the back. From the front it reads as a sweatshirt. A hood that is up needs a new shape for her head.
+- **Light skin on the boy and on Tonton** is painted over photographs of dark skin. From close the face is a little uneven (the shade around the eyes stays dark, Tonton's beard turns grey-brown). The girl's and Tata's pictures are light, so their dark tones are cleaner than his light ones.
+- **She walks with the boy's moves** (`HERO` in `main.js`). Nothing looked wrong in the pictures, but nobody has watched her walk for long.
+- **Things that still show the boy:** the driver in the Tokyo race (`tokyo/cars.js` reads his pictures), the toy hero (`toy-hero.js`), the drawing on the torn page (`data/traveller.jpg`), the photograph with the sixth person, the old photograph of the mountain. The clothes of the shops are cut for his body and were not looked at on hers.
+- **Cameras** are set for a hero of 1.74 m. She is 1.52 m; close-ups of her may sit a little high.
+- The chooser changes the place under it when it is opened from the menu of another place than the museum: it is built again from its beginning.

@@ -98,7 +98,7 @@ const CSS = `#hero{position:fixed;inset:0;z-index:7;pointer-events:none;color:#f
 #hero button{all:unset;cursor:pointer;padding:9px 12px;font:inherit;opacity:.5;border-bottom:2px solid transparent;transition:opacity .2s}#hero button:hover{opacity:.8}#hero button[aria-pressed=true]{opacity:1;border-bottom-color:#fff}
 #hero .s button{padding:0;width:30px;height:30px;border-radius:50%;margin:5px 7px;border:2px solid rgba(255,255,255,.25);opacity:.85;box-shadow:0 1px 8px rgba(0,0,0,.5)}#hero .s button[aria-pressed=true]{border-color:#fff;transform:scale(1.22)}
 #hero .go{opacity:1;font-weight:600;font-size:19px;border-bottom:2px solid rgba(255,255,255,.55);padding:9px 2px;margin:8px 0 0 16px}#hero .r.at .go,#hero .go:hover{border-bottom-color:#fff}#hero p{margin:22px 0 0 16px;font-size:13px;opacity:.6}
-#herobtn{margin-top:8px}body.pick #menu{opacity:0;pointer-events:none}@media(max-width:700px),(max-height:520px){#hero>div{top:auto;bottom:max(3vh,12px);transform:none}#hero h2{font-size:22px;margin-bottom:10px}#hero .r{margin-bottom:6px;min-height:38px}#hero p{display:none}}`;
+#herobtn{margin-top:8px}body.pick #menu{opacity:0;pointer-events:none;visibility:hidden}@media(max-width:700px),(max-height:520px){#hero>div{top:auto;bottom:max(3vh,12px);transform:none}#hero h2{font-size:22px;margin-bottom:10px}#hero .r{margin-bottom:6px;min-height:38px}#hero p{display:none}}`;
 let open = null, asked = 0; const Q = new URLSearchParams(location.search), auto = (Q.has('test') || navigator.webdriver) && Q.get('hero') !== 'ask';
 // for tools and for a look without choosing: ...?hero=g20 in the address is a girl with skin 2 and style 0, for this visit only (nothing is kept)
 { const u = Q.get('hero') || ''; if (/^[gb]\d\d$/.test(u)) { const c = { girl: u[0] === 'g' ? 1 : 0, skin: +u[1], style: +u[2] }; if (ok(c)) mine = c; } }
@@ -110,7 +110,7 @@ function choose(stage, then) {
   if (!document.getElementById('herocss')) { const s = document.createElement('style'); s.id = 'herocss'; s.textContent = CSS; document.head.append(s); }
   const el = document.createElement('section'); el.id = 'hero'; el.setAttribute('aria-label', 'Choose your hero');
   el.innerHTML = `<div><h2>Who are you?</h2><div class="r" data-k="girl"><button data-v="1">A girl</button><button data-v="0">A boy</button></div><div class="r s" data-k="skin">${SKINS.map((s, i) => `<button data-v="${i}" aria-label="Skin ${i + 1}" style="background:rgb(${s})"></button>`).join('')}</div><div class="r" data-k="style">${STYLES.map((s, i) => `<button data-v="${i}">${s[0]}</button>`).join('')}</div><div class="r"><button class="go">This is me</button></div><p>Arrows or mouse. Enter starts.</p></div>`;
-  document.body.append(el); document.body.classList.add('pick'); const rows = [...el.querySelectorAll('.r')], KEYS = ['girl', 'skin', 'style'], N = [2, SKINS.length, STYLES.length];
+  document.body.append(el); document.body.classList.add('pick'); document.activeElement?.blur?.(); const rows = [...el.querySelectorAll('.r')], KEYS = ['girl', 'skin', 'style'], N = [2, SKINS.length, STYLES.length];
   const paintUI = () => { rows.forEach((r, i) => { r.classList.toggle('at', i === row); const k = r.dataset.k; if (k) for (const b of r.children) b.setAttribute('aria-pressed', +b.dataset.v === c[k]); }); };
   // the body that is shown: one for each choice that was looked at, made when it is needed
   const show = async () => { const k = keyOf(c); if (busy) { busy = 2; return; } busy = 1; trial = c; let p = people.get(k); if (!p) { try { p = await stage.make(); } catch (e) { console.error(e); } if (p) { people.set(k, p); Object.assign(p, { x: me.x, z: me.z, yaw: me.yaw, base: me.base || 0, foot: me.foot, loud: () => 0, v: 0, w: 0, look: 0, lookY: 0, nod: 0, lean: 0, mode: 'stand', gaze: 0, gazeY: 0 }); } }
@@ -126,5 +126,5 @@ function choose(stage, then) {
   open = { el, done, set, get c() { return { ...c }; } }; paintUI(); show(); requestAnimationFrame(() => el.classList.add('on')); requestAnimationFrame(loop);
 }
 // the button in the menu, to change the hero later
-Hero.menu = (stage, then) => { const m = document.getElementById('menu'); if (!m || document.getElementById('herobtn')) return; const b = document.createElement('button'); b.id = 'herobtn'; b.textContent = 'Change the hero'; b.onclick = () => { b.blur(); Hero.ask(stage(), then, 1); }; m.append(b); };
+Hero.menu = (stage, then) => { const m = document.getElementById('menu'); if (!m || document.getElementById('herobtn')) return; const b = document.createElement('button'); b.id = 'herobtn'; b.textContent = 'Change the hero'; b.onclick = () => { b.blur(); if (m.classList.contains('off')) return; Hero.ask(stage(), then, 1); }; m.append(b); };
 Hero.test = () => open;
