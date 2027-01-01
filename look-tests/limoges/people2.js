@@ -9,7 +9,7 @@ import * as T from './lib/three.module.min.js';
 import { LOOK2 } from './look2.js';
 export const P2 = { on: { value: 0 } };
 // strengths, in one place: tune here
-const K = { wrap: .42, red: .09, sheen: .035, shine: .10, hair: .10, hair2: .05, rim: .85, eye: 1.3 };
+const K = { wrap: .50, red: .10, sheen: .05, shine: .14, hair: .30, hair2: .12, rim: 2.6, eye: 2.3, thru: 1.1, sky: .75 };
 const PARS = `
 uniform float uL2; varying vec3 vL2; float l2skin=0., l2hair=0.;
 void RE_Direct_L2( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
@@ -21,11 +21,20 @@ void RE_Direct_L2( const in IncidentLight directLight, const in vec3 geometryPos
     reflectedLight.directSpecular+=lc*l2skin*lam*pow(clamp(dot(geometryNormal,normalize(directLight.direction+geometryViewDir)),0.,1.),10.)*${K.sheen.toFixed(3)}; }
   if(l2hair>.01){ vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), t=up-geometryNormal*dot(up,geometryNormal); float tl=dot(t,t); if(tl>1e-5){ t*=inversesqrt(tl); vec3 h=normalize(directLight.direction+geometryViewDir); float th=dot(t,h), s=sqrt(max(0.,1.-th*th)), lit=smoothstep(-.15,.35,nl);
     reflectedLight.directSpecular+=lc*l2hair*lit*(pow(s,140.)*${K.hair.toFixed(2)}*(material.diffuseColor*5.+.04)+pow(s,14.)*${K.hair2.toFixed(2)}*(material.diffuseColor*5.+.015)); } }
-  { float rim=pow(1.-nv,3.)*smoothstep(.25,-.60,dot(geometryViewDir,directLight.direction))*smoothstep(-.30,.30,nl);
-    reflectedLight.directSpecular+=lc*rim*${K.rim.toFixed(2)}*(vec3(.06)+material.diffuseColor*.55); }
+  { float back=smoothstep(.25,-.60,dot(geometryViewDir,directLight.direction)), rim=pow(1.-nv,2.4)*back*smoothstep(-.45,.25,nl);
+    reflectedLight.directSpecular+=lc*rim*${K.rim.toFixed(2)}*(vec3(.07)+material.diffuseColor*.60);
+    if(l2skin>.01) reflectedLight.directDiffuse+=lc*material.diffuseColor*l2skin*pow(1.-nv,1.6)*back*smoothstep(.35,-.35,nl)*vec3(1.,.26,.12)*${K.thru.toFixed(2)}; }
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_L2
+`;
+// the sky lights the upper edges of everybody, also in the shade (the sun does not reach there)
+const SKY = `
+#if defined( RE_IndirectDiffuse )
+if(uL2>.5){ float l2f=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),2.6); vec3 l2u=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float l2s=clamp(dot(geometryNormal,l2u)*.55+.60,0.,1.);
+  reflectedLight.indirectSpecular+=irradiance*l2f*l2s*${K.sky.toFixed(2)}*(vec3(.05)+material.diffuseColor*.55);
+  reflectedLight.indirectDiffuse+=irradiance*material.diffuseColor*RECIPROCAL_PI*l2skin*vec3(.10,.02,.0); }
+#endif
 `;
 // how[mode]: what is skin, what is hair. Read from the colour after the picture (and after the painting of a chapter): skin is warmer than it is blue; eyes, teeth, brows and cloth are not
 const MASK = {
@@ -37,15 +46,15 @@ function patch(m, mode, f) {
   const old = m.onBeforeCompile, k0 = m.customProgramCacheKey.call(m), or = m.onBeforeRender;
   m.onBeforeCompile = (s, r) => { old.call(m, s, r); if (!s.fragmentShader.includes('#include <lights_physical_pars_fragment>') || !s.fragmentShader.includes('#include <roughnessmap_fragment>') || !s.vertexShader.includes('#include <begin_vertex>')) return; s.uniforms.uL2 = P2.on;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL2=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + MASK[mode](f)); };
-  m.customProgramCacheKey = () => k0 + '|l2' + mode + (f ? f.ny + f.nz + f.brow : '');
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + MASK[mode](f)).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SKY); };
+  m.customProgramCacheKey = () => k0 + '|l2b' + mode + (f ? f.ny + f.nz + f.brow : '');
   m.onBeforeRender = function (r, scene, ...a) { P2.on.value = scene?.userData?.look2 ? 1 : 0; return or?.call(this, r, scene, ...a); };
   m.needsUpdate = true;
 }
 // the clear shell of an eye: only its point of light is drawn, added to the picture
 const shellM = () => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { on: P2.on, lid: { value: 0 } },
   vertexShader: `varying vec3 vN,vV; varying vec2 vU; void main(){ vU=uv*2.-1.; vec4 p=modelViewMatrix*vec4(position,1.); vN=normalMatrix*normal; vV=-p.xyz; gl_Position=projectionMatrix*p; }`,
-  fragmentShader: `varying vec3 vN,vV; varying vec2 vU; uniform float on,lid; void main(){ vec3 n=normalize(vN), v=normalize(vV); float s=pow(max(dot(n,normalize(normalize(vec3(-.34,.50,.80))+v)),0.),300.), wet=pow(max(dot(n,normalize(vec3(.1,.7,.7)+v)),0.),14.)*.006, e=smoothstep(1.,.70,length(vU)), open=1.-smoothstep(.22,.65,lid), far=smoothstep(.0,.25,dot(n,v)); gl_FragColor=vec4(vec3(1.,.97,.93)*(s*${K.eye.toFixed(2)}+wet)*e*open*far*on,1.); }` });
+  fragmentShader: `varying vec3 vN,vV; varying vec2 vU; uniform float on,lid; void main(){ vec3 n=normalize(vN), v=normalize(vV); float s=pow(max(dot(n,normalize(normalize(vec3(-.34,.50,.80))+v)),0.),150.), wet=pow(max(dot(n,normalize(vec3(.1,.7,.7)+v)),0.),14.)*.010+smoothstep(.16,.0,abs(vU.y+.66))*smoothstep(1.,.5,abs(vU.x))*.05, e=smoothstep(1.,.70,length(vU)), open=1.-smoothstep(.22,.65,lid), far=smoothstep(.0,.25,dot(n,v)); gl_FragColor=vec4(vec3(1.,.97,.93)*(s*${K.eye.toFixed(2)}+wet)*e*open*far*on,1.); }` });
 function shells(out) {
   const { pos, mat, n } = out.raw, L = out.B[out.ix.LEye], R = out.B[out.ix.REye]; if (!L || !R || !out.parts?.[1]) return null; const g = new T.Group(), F = out.face, m = shellM(), Rs = .0125, P = [], N = [], U = [], I = [];
   for (const E of [L, R]) { const e = E.pos; let z = -9; for (let i = 0; i < n; i++) { if (mat[i] !== 1) continue; const x = pos[i * 3] - e.x, y = pos[i * 3 + 1] - e.y; if (x * x / 49e-6 + y * y / 16e-6 < 1 && pos[i * 3 + 2] > z) z = pos[i * 3 + 2]; } if (z < e.z - .004 || z > e.z + .03) z = e.z + .012;
