@@ -103,13 +103,16 @@ export default function china2(K, scene, o) {
       wd.color(.21, .14, .085).tube([V(-.80, 1.24, 0), V(.80, 1.24, 0)], .045, 6).tube([V(-.30, 1.24, 0), V(.30, 1.24, 0)], .095, 8); B.cloth.color(...rope).tube([V(-.24, 1.24, 0), V(.16, 1.24, 0)], .112, 8).tube([V(.06, 1.14, .10), V(.05, .60, .02), V(.05, .17, 0)], .011, 4);
       wd.color(.17, .11, .07).tube([V(.80, 1.24, 0), V(.97, 1.24, 0), V(.97, 1.03, .05), V(1.15, 1.03, .05)], .020, 5); pail(-.62, .07, .58); });
     // the pounder for the white stone: a long beam on a pin, one treads on its end and the head falls into a bowl of stone. A bar to hold on, the heap, a basket
-    K.move(0, 0, 18.55, 0, () => { K.move(0, 0, -1.15, 0, () => o.lo(st.color(.33, .32, .30), [[.37, 0], [.41, .20], [.36, .27], [.25, .27], [.11, .09], [.001, .07]], 12)); dome(pn, 0, -1.15, .21, .15, [.64, .62, .57], 5, .08);
+    // repairs: the pounder and the vats stood exactly on the line of the middle, and whoever held "forward" from the cold oven walked into the pounder after 15 m.
+    // They stand MID to the west now (between the middle and the west lane of the porters), and what lay beside them (heap, basket, step, pails) lies in their row: the straight way is free
+    const MID = -.85;
+    K.move(MID, 0, 18.55, 0, () => { K.move(0, 0, -1.15, 0, () => o.lo(st.color(.33, .32, .30), [[.37, 0], [.41, .20], [.36, .27], [.25, .27], [.11, .09], [.001, .07]], 12)); dome(pn, 0, -1.15, .21, .15, [.64, .62, .57], 5, .08);
       K.move(0, .61, .15, 0, () => wd.color(.20, .13, .08).box(.13, .13, 2.66, 0, 0, 0, 1), -.146); wd.color(.18, .115, .07).box(.13, .36, .13, 0, .33, -1.15, 1); st.color(.30, .29, .28).box(.15, .12, .15, 0, .16, -1.15, .5);
       for (const s of [-1, 1]) { wd.color(.19, .125, .075).box(.09, .78, .09, s * .16, .39, .35, 1); wd.box(.07, 1.16, .07, s * .46, .58, 1.0, 1); } wd.tube([V(-.24, .64, .35), V(.24, .64, .35)], .03, 6).tube([V(-.52, 1.10, 1.0), V(.52, 1.10, 1.0)], .028, 6);
-      st.color(.31, .30, .285).box(.46, .15, .30, .44, .075, 1.42, .5); dome(pn, .56, -1.28, .38, .36, [.60, .58, .53], 9); basket(-.62, -.80, .24, .30, [.60, .58, .53]); }, 0);
+      st.color(.31, .30, .285).box(.46, .15, .30, .20, .075, 1.42, .5); dome(pn, .04, -2.02, .38, .36, [.60, .58, .53], 9); basket(-.04, 2.12, .24, .30, [.60, .58, .53]); }, 0);
     // three vats in a row, where the clay is washed: white in two of them, a paddle, a sieve, a pail
-    { const h = .80; for (const [z, white] of [[15.0, 1], [13.95, 1], [12.9, 0]]) { vat(0, z, h); if (white) pn.color(.66, .64, .60).lathe([[.001, .90 * h], [.325 * h, .90 * h]], 12, 1, 1); }
-      wd.color(.30, .22, .13).tube([V(.06, .60, 15.0), V(.27, 1.40, 15.10)], .017, 5).box(.11, .20, .018, .04, .52, 14.98, 1); K.move(0, h, 13.95, 0, () => o.lo(pn.color(.33, .25, .13), [[.31, 0], [.31, .085], [.29, .085], [.29, .012], [.001, .012]], 12)); pail(.60, 0, 14.45); pail(-.55, 0, 12.45, .17, .28); }
+    K.move(MID, 0, 0, 0, () => { const h = .80; for (const [z, white] of [[15.0, 1], [13.95, 1], [12.9, 0]]) { vat(0, z, h); if (white) pn.color(.66, .64, .60).lathe([[.001, .90 * h], [.325 * h, .90 * h]], 12, 1, 1); }
+      wd.color(.30, .22, .13).tube([V(.06, .60, 15.0), V(.27, 1.40, 15.10)], .017, 5).box(.11, .20, .018, .04, .52, 14.98, 1); K.move(0, h, 13.95, 0, () => o.lo(pn.color(.33, .25, .13), [[.31, 0], [.31, .085], [.29, .085], [.29, .012], [.001, .012]], 12)); pail(.16, 0, 14.47, .15, .26); pail(-.04, 0, 12.22, .17, .28); }, 0);
   }
   // the face in the mouth of the cold oven, the first picture of the place: a narrow warm beam from the side of the lantern, on the head and the chest only, so that the brick around stays dark. No shadow
   if (!SKIP.includes('f')) { const s = new T.SpotLight(new T.Color(1, .66, .40), 16, 6.5, .21, 1, 1.6); s.position.set(-.85, 1.62, Y0 - 1.75); s.target.position.set(0, 1.42, Y0 + 1.2); s.castShadow = false; s.userData.look2 = 1; scene.add(s, s.target); }
