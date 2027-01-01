@@ -7,6 +7,7 @@ export const PILOT = ['street', 'school', 'newyork'];   // Old town of Limoges, 
 PILOT.push('roof');   // wave 1: the roof of the tower in Tokyo (roof2.js)
 PILOT.push('reunion');   // La Réunion: the beach, the lava, the old man's house
 PILOT.push('liftoff');   // wave 1: the take-off in Kabylia, built again (liftoff2.js)
+PILOT.push('darkhome');   // The Dark, Home: Beaubreuil by night, and again in the morning
 let on = true;
 try { const s = localStorage.getItem(KEY); if (s === '0') on = false; } catch { }
 try { const q = new URLSearchParams(location.search).get('look'); if (q === 'old') on = false; else if (q === 'new') on = true; } catch { }

@@ -173,6 +173,18 @@ const PLACES = {
   // La Réunion: little. A bucket and a basket at the fire place, pots at the porch, a crate at the gate; each stands against something one cannot walk through anyway
   reunion(K, { o, H }) { const X = o.HOUSE.x, Z = o.HOUSE.z, at = (n, x, z, ry, q = {}) => K.thing(n, x, z, ry, { y: H(x, z), ...q });
     at('bucket', X - 5.95, Z + 3.1, .4); at('basket', X - 4.5, Z + 2.9, 1.2, { s: .8 }); at('crate', o.GATE.x + .55, o.GATE.z - 1.75, .2); at('crate', o.GATE.x + .6, o.GATE.z - 1.72, .5, { y: H(o.GATE.x + .55, o.GATE.z - 1.75) + .305, s: .9 }); },
+  // the dark, home (Beaubreuil by night and in the morning): damp and cracks in the lane, puddles that mirror the lamps, a bin at every gate, pots under the lit window, a cat on the garden wall
+  darkhome(K, { W, HZ = 3 }) { const R = K.R;
+    K.scatter(40, R => { const z = -14 + R() * 42; K.stain(R() < .3 ? 'moss' : 'damp', 19.72 - R() * .2, z, 1, { ry: 1.57, sx: 1.2 + R() * 1.4, sz: .7 + R() * .5, k: .9 }); });
+    K.scatter(14, R => K.stain('crack', 15.2 + R() * 4, -12 + R() * 38, .6 + R() * .5, { ry: R() * 6.28, k: .32 }));
+    K.scatter(16, R => K.stain('damp', 15 + R() * 4.4, -12 + R() * 38, 1, { ry: R() * 6.28, sx: 1.6 + R() * 2, sz: 1.4 + R() * 1.6, k: .6 + R() * .3 }));
+    K.scatter(8, R => K.stain('crack', -2 + R() * 16, 24.2 + R() * 3, .6 + R() * .5, { ry: R() * 6.28, k: .32 }));
+    for (const [x, z, s, ry] of [[17.7, 8.3, 1.5, .3], [18.5, 12.6, 1.1, 1.2], [17.2, 20.4, 1.6, 2.2], [15.6, 24.9, 1.3, .6], [18.3, 1.2, 1.2, 1.9], [8.2, 25.7, 1.4, 1.1], [17.0, -4.5, 1.3, .2]]) K.wet(x, z, s, { ry, sx: s * (1 + R() * .5), sz: s * (.7 + R() * .4) });
+    K.scatter(34, R => K.flat(R() < .7 ? 'leafA' : 'leafB', 19.55 - Math.pow(R(), 2) * 1.6, -13 + R() * 40, .09 + R() * .05, { ry: R() * 6.28, rx: (R() - .5) * .2, c: [.34 + R() * .2, .30 + R() * .12, .12], y: .012 }));
+    for (const dz of [-13, 0, 13]) { const z = HZ + dz + 3.35 + (R() - .5) * .3; K.thing('bin', 19.58, z, -Math.PI / 2 + (R() - .5) * .16, { c: dz ? [1, 1, 1] : [.9, 1.1, .9] }); W.solid?.push([19.62, z, .40]); }
+    K.thing('crate', 19.52, HZ + 13 + 4.1, -1.4).thing('bucket', 23.3, HZ - 3.9, .4).thing('bucket', 21.0, HZ + 2.3, 2, { rz: 1.5, y: .13 });
+    for (const [z, s, c] of [[HZ - 3.0, 1, [1, 1, 1]], [HZ - 2.45, .85, [1, .85, .45]], [HZ - 1.85, 1.1, [1, 1, 1]]]) K.thing('pot', 24.08, z, R() * 6, { s, c });
+    K.thing('cat', 20.0, HZ - 3.1, 1.2, { y: .665, soft: 1 }); },
 };
 // ---- second pass: groups of bigger things, within a few metres of the way one really walks. The middle of every way stays free
 const MORE = {
