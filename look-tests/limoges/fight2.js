@@ -20,6 +20,8 @@ export const FEEL = {
   missRec: .30,                                                    // a dodged enemy needs this much longer to come back (instead of slow motion)
   flick: .12,                                                      // he blocks while he prepares his own blow: a guard one can see
   cam: { near: .74, y: 1.42, side: [.50, .76], drift: .09 },       // 26% closer, 1.42 m high, 29 to 44 degrees to the side, a slow drift
+  pain: .5,                                                        // the face shows pain for this long after a hit
+  tired: { hands: .04, knees: .018, chin: .07, rec: .10, pant: .5 }, // tired = 1 - life / all lives: hands 4 cm lower, knees a little deeper, chin down; a tired enemy needs up to 10% longer to come back (with 30% somebody who only strikes beat Ren 8 times of 10, and Ren is there to teach the opposite); from half tired one hears the breath
   ownEye: { newyork: 1 },                                          // places whose old fight camera steps aside by itself: the new one does that alone, and only asks the map for walls
 };
 
@@ -57,6 +59,7 @@ export function sounds(snd) {
     // the third blow of the chain: a longer, lower sweep than a normal swing
     sweep(pan) { const o = out(pan); nz(o, 520, 300, .8, .21, .26, 'bandpass', 0, .04); },
     // the one who strikes lets air out (no voice: it is only breath)
+    pant(pan, v = 1) { const o = out(pan), p = var8(); nz(o, 1300 * p, 1800 * p, .6, .035 * v, .20, 'bandpass', 0, .08); nz(o, 900 * p, 560 * p, .6, .075 * v, .30, 'bandpass', .30, .05); },
     breath(k, pan) { const o = out(pan), p = var8(); nz(o, 1900 * p, 1300 * p, .7, [.035, .05, .07][k], [.07, .09, .13][k], 'bandpass', 0, .012); },
   };
   for (const n in S) { const f = S[n]; S[n] = (...a) => { if (live()) try { f(...a); } catch (e) { console.warn('fight2 sound', n, e); } }; }
@@ -79,6 +82,15 @@ function puffs(scene) {
 const tool = (F, a) => { const u = a.blade.userData; return u.bare ? 'fist' : u.umbrella ? 'umbrella' : u.light ? 'light' : F.place === 'newyork' ? 'paper' : !F.wood || a.st?.steel ? 'steel' : u.stance === 'carry' ? 'mallet' : 'wood'; };
 const hard = t => t === 'steel' || t === 'light', woody = t => t === 'wood' || t === 'mallet';
 
+// ---- four ways to be hit, chosen by the blow that lands: from the left, from the right, pushed back, folded at the belly.
+// sp: the spine [turned, bent forward, leaning], hd: the head [turned, down], hf: the hips go back, hy: how high the hips are
+const HURT = { L: { sp: [-.58, .28, .28], hd: [.32, .24] }, R: { sp: [.52, .28, -.28], hd: [-.32, .24] }, back: { sp: [-.10, -.26, .05], hd: [.06, -.04], hf: -.19, hy: .765, g: [0, .06, -.06] }, fold: { sp: [-.12, .70, .07], hd: [.05, .48], hf: -.23, hy: .705, g: [0, -.10, .02] } };
+const hurtPose = (d, kind) => { const B = d.blade.userData.stance ? P.hurtH : P.hurt, o = HURT[kind], c = d.hp2 ||= {}; return c[kind] ||= { ...B, G: B.G.clone().add(V(...(o.g || [0, 0, 0]))), sp: o.sp, hd: o.hd, hy: o.hy ?? B.hy, hf: o.hf ?? B.hf }; };
+const hurtKind = (a, d, heavy, soft) => { const m = a.move; if (soft && d.hk) return d.hk === 'L' ? 'R' : d.hk === 'R' ? 'L' : m === 'kesaL' ? 'L' : 'R'; return m === 'men' ? 'fold' : heavy ? 'back' : m === 'kesaR' ? 'R' : m === 'kesaL' ? 'L' : 'back'; };
+// how somebody stands while he waits: knees a little bent, chin down; and the more tired, the lower the hands
+const stand0 = q => P[q.hero ? 'ready' : q.blade.userData.stance || 'readyS'];
+const stance = q => { const B = stand0(q), t = q.tired || 0, c = FEEL.tired, o = q.n2s ||= { ...B, G: B.G.clone(), sp: [...B.sp], hd: [...B.hd] }; o.G.copy(B.G); o.G.y -= c.hands * t; o.hy = B.hy - .010 - c.knees * t; o.hd[1] = B.hd[1] + .04 + c.chin * t; o.sp[1] = B.sp[1] + .05 * t; return o; };
+
 // ---- the state of one new fight
 function make(F) {
   const el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(6,5,9,0) 52%,rgba(6,5,9,.82) 100%)'; document.body.append(el);
@@ -93,6 +105,11 @@ function make(F) {
   N.body = (t, k, pan, hero) => { if (hard(t)) return F.snd.hit(hero); const f = { fist: N.S.fist, paper: N.S.paper, umbrella: N.S.umbrella }[t]; if (f) f(k, pan); else N.S.woodBody(t === 'mallet' ? Math.max(k, 1) : k, pan); };
   // the hit on a guard, by what meets what. Answers true if sparks are right here (steel only)
   N.guard = (ta, td, k, pan) => { if (hard(ta) && hard(td) || hard(ta) !== hard(td) && !woody(ta) && !woody(td)) { F.snd.clash(); return true; } if (hard(ta) || hard(td)) { F.snd.knock(.8); return false; } if (woody(ta) && woody(td)) { if (k === 2) N.S.woodHeavy(pan); else F.snd.knock(k ? 1 : .8); return false; } if (ta === 'fist' || td === 'fist') { N.S.slap(k, pan, ta === 'paper' || td === 'paper'); return false; } N.S.tock(k, pan); return false; };
+  // hit: the body answers the blow that landed, and the face shows it for half a second
+  N.hurt = (d, a, dir, soft) => { const third = a.hero && F.ci === 2, k = hurtKind(a, d, !soft && (a.st?.heavy || third), soft); d.hk = k; d.pose = hurtPose(d, k); if (d.p && !(d.pain > 0)) d.mood0 = d.p.mood; if (d.p) { d.p.mood = 'pain'; d.pain = FEEL.pain; } };
+  // everybody stands in his own stance, which gets tired with him
+  N.all = [F.me, ...F.foes]; for (const q of N.all) { const h = q.hold; Object.defineProperty(q, 'stand', { get() { return stance(this); }, configurable: true }); q.hold = function (name, lam) { h.call(this, name, lam); if (this.pose === stand0(this)) this.pose = stance(this); }; if (q.pose === stand0(q)) q.pose = stance(q); }
+  N.bt = 0;
   // he blocks while he prepares: his weapon comes across for a moment, then his blow goes on
   for (const q of F.foes) { const up = q.update; q.update = function (dt, foe) { const g = this.gf > 0 && this.act === 'attack'; if (g) { this.gf -= dt; this.t -= dt * .8; } const r = up.call(this, dt, foe); if (g) { const k = .6 * Math.sin(Math.PI * clamp(1 - this.gf / FEEL.flick)) + .25, c = this.cur, G = P.guard; c.G.lerp(G.G, k); c.q.slerp(G.q, k); this.solve(0); } return r; }; N.wrapped.push(q); }
   return N;
@@ -102,6 +119,9 @@ function make(F) {
 function frame(F, N, rt) {
   N.pf.update(rt); N.kt += rt; N.pt += rt;
   if (F.freeze > 0) F.fx.update(rt * .8, []);   // sparks and dust do not stop when the picture holds
+  // tired, pain, and the breath of whoever is more than half tired
+  for (const q of N.all) { q.tired = q.down || F.over ? 0 : clamp(1 - q.life / (q.hero ? F.full || 4 : q.max || 3)) * (F.training ? .4 : 1); stance(q); if (q.pain > 0 && (q.pain -= rt) <= 0 && q.p) q.p.mood = q.mood0; }
+  if ((N.bt -= rt) < 0) { const q = [F.me, F.foe].filter(q => q && !q.down && q.tired >= FEEL.tired.pant && q.act !== 'attack').sort((a, b) => b.tired - a.tired)[0]; N.bt = q ? 1.9 - .5 * q.tired : .4; if (q && !F.over) N.S.pant(N.pan(q), q.hero ? 1 : .8); }
   if (N.vg > .004) { N.vg *= Math.exp(-rt * 8); N.el.style.opacity = N.vg.toFixed(3); } else if (N.vg) { N.vg = 0; N.el.style.opacity = 0; }
 }
 
@@ -182,7 +202,7 @@ export function fight2(Fight) {
   // his blow begins: one hears it. The same sound for the same kind of blow, always
   Q.attack = function (f, cont, quick) { O.attack.call(this, f, cont, quick); const N = on(this); if (N && f.act === 'attack') N.S.tell(!!f.st?.heavy, !!cont, N.pan(f)); };
   // the third blow of the hero's chain is slower and heavier
-  Q.strike = function (a, name, t) { if (a.hero && this.ci === 2 && on(this)) { t.wind = FEEL.third.wind; t.rec = FEEL.third.rec; } return O.strike.call(this, a, name, t); };
+  Q.strike = function (a, name, t) { if (on(this)) { if (a.hero && this.ci === 2) { t.wind = FEEL.third.wind; t.rec = FEEL.third.rec; } else if (!a.hero && a.tired) t.rec *= 1 + FEEL.tired.rec * a.tired; } return O.strike.call(this, a, name, t); };
   Q.swing = function (f, d) { const N = on(this), was = f.sw2; if (N && f.hero && this.ci === 2 && f.act === 'attack' && !f.sw2 && f.t > f.T.wind - .02) { f.sw2 = 1; N.S.sweep(N.pan(f)); } O.swing.call(this, f, d); if (N && !was && f.sw2 && f.act === 'attack') N.S.breath(f.st?.heavy || f.hero && this.ci === 2 ? 2 : 1, N.pan(f)); };
-  Q.close = function () { const N = this.n2; if (N) { N.pf.off(); N.el.remove(); for (const q of N.wrapped) delete q.update; if (N.f0 && this.shot) this.shot.f = N.f0; this.n2 = null; } return O.close.call(this); };
+  Q.close = function () { const N = this.n2; if (N) { N.pf.off(); N.el.remove(); for (const q of N.wrapped) delete q.update; for (const q of N.all) { const st = q.pose === q.n2s; delete q.stand; delete q.hold; if (st) q.pose = q.stand; q.tired = 0; if (q.pain > 0 && q.p) q.p.mood = q.mood0; q.pain = 0; q.hk = null; } if (N.f0 && this.shot) this.shot.f = N.f0; this.n2 = null; } return O.close.call(this); };
 }
