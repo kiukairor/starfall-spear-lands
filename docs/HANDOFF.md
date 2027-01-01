@@ -703,7 +703,7 @@ It was not a pose set too early and nothing left over from an earlier visit.
 - With a girl (skin 3): scene 3 of the museum with real keys (`museum3.js good`: her hands take the post and strike), the first fight of the school (`fightrun.js`: won), walking into everybody in the museum (`stuck.js`: 937 walks, nobody stuck).
 - Every place opened once with a girl of the lightest skin, a girl of the darkest skin and a boy of the lightest skin (`heroall.js`): see the list of faults below for what the pictures showed.
 
-**Not tested:** by hand; on a phone or with touch; with a controller (the chooser has no controller keys); on a real graphics card; any chapter played to its end with a girl, so no cut scene was seen with her; the wave with her (the surf shorts are painted by a shader that was made for the boy's legs); Tata in the arena, on the roof and on the bench in Limoges (only opened, not played); sound.
+**Not tested:** by hand; on a phone or with touch; with a controller (the chooser has no controller keys); on a real graphics card; any chapter played to its end with a girl, so no cut scene was seen with her; the wave with her (opened only: the shorts and her bare legs are there, but nobody has surfed); Tata in the arena, on the roof and on the bench in Limoges (only opened, not played); sound.
 
 **Open**
 
