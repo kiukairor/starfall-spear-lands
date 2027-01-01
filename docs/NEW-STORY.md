@@ -850,3 +850,13 @@ What this means for everything built from now on:
 - **No fight, one has to be clever:** at the end the two stand at the water, ask for the porcelain ("Define 'where'.") and have the tree of hearts right behind them. He is a guest, and a guest may wish, and every word counts: "that they go away" moves them one metre, "a queue" lasts four seconds. The right wish says how long and where: a very long queue, with its end far away from here. Forty thousand are very good at waiting, and Voss's people never push in. Beyond the end of the queue stands a man in a coat with a watch. "Robots don't look at watches. Don't wave."
 - **To decide by the author:** the names; the francs; whether one sentence too many says "Voss said".
 
+## The tunnels race (31 December 2026; a proposal, built, the author has not seen it)
+
+A race on foot through the old cellars under Limoges, up into the gardens, to the door of the clock tower of the station. **It is not in the order of the story**: a place of its own in the menu.
+
+- **Who races whom:** the hero against **Kenza, Momo and Titouan**, the kids of Beaubreuil from the football match for the ship. Under one cellar door the tunnels "go on and on, under the whole old town", and the kids race in them. "Is that allowed?" "It's not forbidden if nobody knows." The first hand on the door of the clock tower wins.
+- **Where it could sit:** after the football match in the yard of the school (they are friends then, and they look after the ship), before the goodbye at the blue door. Or only as a thing to come back for after the end, like the Grand Tour. Nothing in the story needs it.
+- **The jokes:** Kenza, when she loses: "The clock up there is two minutes fast. So really I won, two minutes ago." Momo, when the hero is third: "The small hole is faster. If nobody is in front of you." "Now you tell me."
+- **True:** the old town really stands on cellars on two levels, about a thousand years old, with wells in them. **A liberty:** in the game the stair comes out in the gardens in front of the station; the real passages are about one kilometre away.
+- **To decide by the author:** whether it belongs in the story at all; whether the others should be the kids of Beaubreuil; on foot (as built) or on bicycles.
+

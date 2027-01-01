@@ -95,10 +95,11 @@ def key(who, s):  # the same small sum as in story.js
     h = 2166136261
     for c in who + '|' + s: h = ((h ^ ord(c)) * 16777619) & 0xffffffff
     return format(h, '08x')
+MORE = ('tunnels.js', 'jiu.js')
 def lines():
     global BY; BY = {}
     L, S = [], r"'((?:[^'\\]|\\.)*)'"; un = lambda t: t.replace("\\'", "'")
-    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'ride.js', 'rapids.js', 'newyork.js', 'agents-ny.js', 'toys.js', 'bedtime.js', 'tour.js', 'stage.js', 'skyride.js', 'reunion.js', 'mafate.js', 'cour.js', 'pocket-dragon.js', 'searchers.js', 'dakar.js', 'wave.js', 'laamb.js', 'terrace.js', 'village-story.js', 'mountain-story.js', 'lille-story.js', 'liftoff.js', 'orbit.js', 'wish-story.js', 'darkkit.js', 'dark.js', 'darkyork.js', 'darkhome.js', 'cell.js', 'jiu.js', 'glacius.js', 'last-story.js', 'cellar-story.js', 'after-story.js', 'london.js', 'home.js', 'shop.js', 'shop-help.js', 'pieces.js', 'food.js', 'pocket-money.js', 'main.js'):
+    for f in ('museum.js', 'china.js', 'nagasaki.js', 'school.js', 'garage.js', 'clocks.js', '../tokyo/main.js', 'tower.js', 'roof.js', 'ship.js', 'creek.js', 'press.js', 'ride.js', 'rapids.js', 'newyork.js', 'agents-ny.js', 'toys.js', 'bedtime.js', 'tour.js', 'stage.js', 'skyride.js', 'reunion.js', 'mafate.js', 'cour.js', 'pocket-dragon.js', 'searchers.js', 'dakar.js', 'wave.js', 'laamb.js', 'terrace.js', 'village-story.js', 'mountain-story.js', 'lille-story.js', 'liftoff.js', 'orbit.js', 'wish-story.js', 'darkkit.js', 'dark.js', 'darkyork.js', 'darkhome.js', 'cell.js', 'glacius.js', 'last-story.js', 'cellar-story.js', 'after-story.js', 'london.js', 'home.js', 'shop.js', 'shop-help.js', 'pieces.js', 'food.js', 'pocket-money.js', 'main.js') + MORE:
         s = open(os.path.join(G, f), encoding='utf8').read(); n0 = len(L)
         for who, t in re.findall(r"\['(" + '|'.join(re.escape(k) for k in CAST if len(k) > 2) + r")', " + S, s): re.search(r'\w', un(t)) and L.append((who, un(t)))
         for m in re.finditer(r"\['(" + '|'.join(re.escape(k) for k in CAST if len(k) > 2) + r")', [^'\[\]]+\? " + S + r" : (?:[^'\[\]]+\? " + S + r" : )?" + S + r"\]?", s): L += [(m[1], un(t)) for t in m.groups()[1:] if t and re.search(r'\w', un(t))]  # one of two or three, as it happened
