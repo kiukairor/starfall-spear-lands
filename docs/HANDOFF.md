@@ -581,6 +581,7 @@ Seven places got Voss's people on one day, and nobody had played them by hand. T
 - **One prompt at a time:** where the story has something to do (`taken()` in `grumble`), the man who complains is quiet, the throw is not offered, and his time does not run. When one has moved on and is still near him, the throw comes back. In New York nobody complains any more when all four loud ones are quiet.
 - **The hold goes on by itself:** without the key for 5 seconds the sign says "Press SPACE and keep it down"; after 12 seconds "Your arms hold him", he taps twice, and the arms let go. Mr. Kubo says the same as after a win, but `mat` is not counted. Whoever presses the key in between takes over. In testing mode every sign of the mat goes on after 20 seconds.
 - **Test:** `tools/quick/jiu.js` has `VIA='x,z;x,z'` (walk there first), `STRIKE=1`, `WALK=1`, `MASH=1` and the mode `nohold`; its first lines say what they do.
+- **The chosen hero:** the throw in Tokyo and the whole mat were also played with the girl (skin 1, style 1), and the pictures were looked at. Other skins and styles, and the other places, were not.
 
 ## Helper report: the tunnels race (31 December, night)
 
