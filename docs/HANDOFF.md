@@ -1459,3 +1459,20 @@ So the new set costs almost no draw calls (it is merged into the builders of the
 - Shadows of leaves on a neck are square from close (the shadow picture of the place, not the skin).
 - The old man's eyes look yellow in full sun.
 
+
+## Helper report: China, three repairs of the new look (1 January 2027)
+
+Only with the new look (`?look=new`, key L). With the switch off nothing of this is loaded: `china2.js` is not called, and the new option in `look2-world.js` is off by default.
+
+**1. The cost at level High.** Before: up to 826 draw calls and 3.18 million triangles in one picture. Now: 742 to 802 draw calls and 2.35 to 2.44 million, measured over seven pictures in a row from four places (the cold oven, the yard, the middle, looking back). Two things did it:
+- `look2-world.js`, a new option `turn` in the row of a place (only China has it): the wide shadow picture is drawn every sixth time, and in that turn the near shadow picture now waits. Before, that one picture paid for both. The shadow of a walking person stands still for one picture in six.
+- `china2.js`, `apart()`: a big piece of the town is drawn whole in every picture of the game, also when most of it is behind the camera. So the new set is cut out of the big pieces again at the end and sorted in five bands across the town (`BANDS`). A band that is not in a picture is not drawn there, and the puddles leave out a band that is more than 34 m away (`FAR`). Same surfaces, same shadows, and each band is a wall as before. `?look=new&c2=a` leaves the set in the big pieces, to compare.
+- Not repaired: the first four pictures after loading still draw both shadow pictures (3.05 to 3.15 million). That is the old rule "always in the first pictures of a place".
+
+**2. The middle of the yard** (`china2.js`, part 4c; `c2=m` leaves it out). The porters walk a long ring, down on one side and back on the other. Inside the ring, on the line of the middle: the pounder for the white stone (a long beam on a pin, a bowl of stone, a bar to hold on, the heap, a basket) at z 17 to 20, and three vats where the clay is washed (white in two of them, a paddle, a sieve, pails) at z 12.5 to 15.4. Above the ring, beside the straight way from the cold oven: a well with a windlass (x 1.75, z 26.3). All made by code, about 5 thousand triangles, all solid. Nothing lies under z 12 (two people talk there and the title picture looks from there), nothing in the guarded lane.
+- Tested with the keys: one walks into the well, the pounder and the vats and is stopped; both lanes of the porters (x -1.6 and x 1.6) and the straight way from the cold oven down to z 23 are free.
+- Weak: whoever holds "forward" from the start meets the pounder after 15 m and has to step to the side. The porters were not watched for a whole round next to the new things.
+
+**3. The face in the mouth of the cold oven** (`china2.js`, `c2=f` leaves it out): one narrow warm beam without shadow from the side of the lantern, on head and chest only, so the brick around stays dark. The older fill light is still there.
+
+**Tested:** `node --check`; the numbers above; the walk with keys; pictures before and after with the same camera (sheet `shots/wave2/black-2.jpg` in the work folder); the plain address in a laptop-sized and a phone-sized window. **Not tested:** a real graphics card, level Medium and lower after the change (the band cut also works there, the shadow turn only matters at High), the whole story of the place with the new things (the robot cannot walk it).
