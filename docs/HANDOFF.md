@@ -963,7 +963,7 @@ The lengths are measured (until 5% of the peak). The first thuds were too deep f
   - **Air with depth**: more haze with distance, glowing towards the sun, and stronger light shafts (the old ones, times 1.5).
   - **An eye** that gets used to bright and dark (fast to bright, slow to dark), within narrow limits.
   - **One colour table for each place**, made from a few numbers (`table()`): the old town is a late morning with warm stone and cool shade; the school is the golden hour with deep teal shadows; New York is a film of 1989, a little faded, with a strong blue sky. Skin keeps its own colour (`skin`).
-  - **Blur of a fast camera** (copied from the Tokyo race); the hero stays sharp.
+  - **Blur of a fast camera** (copied from the Tokyo race), only while the camera turns or moves fast; what is nearer than about three metres stays sharp. `blur` in `LOOKS` is its strength, 0 switches it off.
   - The soft background takes 24 looks instead of 64.
 - All numbers are in two tables: `SKIES` in `look2-world.js` and `LOOKS` in `look2-post.js`. The comments above them say what each number does.
 
