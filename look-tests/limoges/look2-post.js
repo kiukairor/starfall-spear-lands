@@ -37,6 +37,9 @@ export const LOOKS = {
   // dusk in a kiln town: the fire is the one warm thing, the rest is cool and dim
   china: { key: .095, amt: .4, lo: .85, hi: 1.25, cs: .9, len: .26, blur: .55, glow: [.30, .19, .09], th: [1.1, 4], roll: .14, deep: .85, deepC: [.06, .09, .16], split: 1, sunC: [1.10, .97, .82], shadeC: [.82, .91, 1.03], air: 1.0, halo: .4, rays: 1.5,
     grade: { lift: [.000, .003, .008], gain: [1.03, 1.0, .95], gamma: [1.02, 1, .98], sat: 1.08, con: 1.10, toe: .20, fade: 0, lo: [.82, .97, 1.10], hi: [1.08, 1.0, .86], skin: .6 } },
+  // the cell of the dark: one hard warm lamp through the bars, cold moon at the window. The eye hardly adapts (the dark must stay dark), the corners are deep, the lamp glows into the dust
+  cell: { key: .060, amt: .25, lo: .85, hi: 1.25, cs: .5, len: .22, blur: .4, glow: [.30, .22, .13], th: [1.0, 4], roll: .12, deep: .75, deepC: [.05, .06, .085], split: 1, sunC: [.96, 1.0, 1.06], shadeC: [1.0, 1.0, 1.0], air: 1.0, halo: 0, rays: 1.0,
+    grade: { lift: [.003, .005, .009], gain: [1.02, 1.0, .97], gamma: [1, 1, 1], sat: .96, con: 1.12, toe: .16, fade: .006, lo: [.86, .98, 1.10], hi: [1.10, 1.0, .86], skin: .6 } },
 };
 // a colour table as a picture: 32 small squares side by side, red to the right, green up, blue from square to square. Made once for each place from a few numbers;
 // a table from a grading program (32 x 32 x 32) can be loaded into the same picture instead.

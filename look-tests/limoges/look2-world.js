@@ -16,6 +16,8 @@ export const SKIES = {
   darkhome: { file: 'data/sky2-darkhome.jpg', sunU: .61, sunEl: 42, k: .045, knee: .3, see: 1.7, halo: 0, tint: [.74, .82, 1.0], low: [.008, .010, .016], env: 'bake', box: 13, amb: .45 },
   darkhome_am: { file: 'data/sky2-darkhome-am.jpg', sunU: .6119, sunEl: 4.6, k: .55, knee: .5, see: .9, halo: .9, tint: [1.06, .95, .90], low: [.34, .27, .24], env: 'bake', box: 13, amb: .40 },
   china: { file: 'data/sky2-china.jpg', sunU: .6046, sunEl: 7.4, k: .40, knee: .35, see: 1, halo: .7, tint: [.92, .88, 1.10], low: [.075, .07, .09], env: 'bake', box: 12, amb: .30 },
+  // the cell of the dark: the sky is only what one sees through the small window (the night sky of the dark home); the room takes its light from itself
+  cell: { file: 'data/sky2-darkhome.jpg', sunU: .61, sunEl: 42, k: .05, knee: .3, see: 2.4, halo: 0, tint: [.70, .82, 1.0], low: [.008, .010, .016], env: 'bake', box: 4.5, amb: .5 },
 };
 const load = url => new Promise((ok, no) => new T.TextureLoader().load(url, ok, undefined, no));
 // ---- the exact shadow near the camera is a second picture of the sun's shadows. The light of three.js reads it where it exists, and the old wide one elsewhere.

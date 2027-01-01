@@ -19,6 +19,8 @@ const PLACE = {
   darkhome: { a: [.14, .16, .55, 1.2], b: [0, 1, .8, .5], keys: ['stone', 'rubble', 'brick', 'plaster', 'wood', 'slate'] },
   // no 'slate' here: with it the underside of the shed roofs turns black in the puddles that mirror them
   china: { a: [.30, .60, .95, 1.4], b: [0, 1, .5, .4], keys: ['stone', 'brick', 'plaster', 'wood'] },
+  // the cell: walls, bars and floor paint their own wear (cell2.js); only wood and cloth take a little from here
+  cell: { a: [.22, .0, .0, 1.2], b: [0, 1, 0, 9], keys: ['wood', 'cloth'] },
 };
 const PARS = `
 uniform vec4 uH2, uH2b; uniform float uH2c; varying vec3 vH2, vH2n;

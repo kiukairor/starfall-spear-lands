@@ -199,6 +199,9 @@ const PLACES = {
     K.thing('bale', 8.1, 13.2, 1.5).thing('bale', 8.1, 12.5, 1.6).thing('bale', -8.0, 24.0, 1.55, { y: 0 }).thing('bale', 7.6, -65.3, .3);
     K.scatter(40, R => { const s = R() < .5 ? -1 : 1, z = -14.5 - R() * 43; if (Math.abs(z + 38) < 2.4) return; K.stain(R() < .4 ? 'moss' : 'damp', s * (3.42 - R() * .25), z, 1, { ry: 1.57, sx: 1.0 + R() * 1.3, sz: .5 + R() * .4, k: .5 }); });
     K.scatter(14, R => K.stain('crack', -3 + R() * 6, -15 - R() * 52, 1.2 + R() * 1.2, { ry: R() * 6.28, k: .5 })); },
+  // wave 2, the cell of the dark (cell2.js): rust that runs down below the window bars, the pipe brackets and the basin, damp in the corners, fine cracks in the floor. Only stains: one draw call
+  cell(K) { const R = K.R, RUST = [.55, .30, .16]; K.stain('streak', .60, -2.49, 1, { wall: 0, y: 1.55, sx: .55, sz: .9, c: RUST, k: .55 }); for (const x of [-1.2, -.1, 1.0]) K.stain('streak', x, -2.49, 1, { wall: 0, y: .12, sx: .22, sz: .2, c: RUST, k: .6 }); K.stain('streak', 1.74, -1.9, 1, { wall: -Math.PI / 2, y: .45, sx: .4, sz: .55, c: RUST, k: .5 });
+    for (const [x, z, s] of [[1.3, -2.0, 1.5], [-1.4, 1.5, 1.1], [1.45, 1.6, .9], [-.6, -2.2, 1.2], [.2, 3.3, 1.8], [-2.8, 5.4, 1.6], [2.9, 2.6, 1.4]]) K.stain('damp', x, z, s, { k: .7, ry: R() * 6 }); for (const [x, z, s] of [[-.5, .6, 1.1], [.9, -.6, .9], [.4, 4.6, 1.3], [-3, 3.6, 1.2]]) K.stain('crack', x, z, s, { ry: R() * 6, k: .55 }); K.stain('oil', -.35, 4.0, .5, { k: .35 }); },
 };
 // ---- second pass: groups of bigger things, within a few metres of the way one really walks. The middle of every way stays free
 const MORE = {
