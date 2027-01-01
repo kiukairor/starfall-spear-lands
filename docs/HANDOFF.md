@@ -914,3 +914,70 @@ The lengths are measured (until 5% of the peak). The first thuds were too deep f
 - `node tools/quick/look2-things.js PORT PLACE look=new [seconds] [hero]`: walks the ways of the place with a real W key held down, then walks into every new thing from many sides, keeps pushing, and tries to get out in eight directions. It prints who does not get out.
 - `node tools/quick/look2-view.js PORT PLACE PREFIX look=new 'VIEWS' [hero]`: fixed cameras, also in front of a person by name (`["@rosa", 3, .3, 28]`), with draw calls and triangles. The same views with `look=old` give the pair "old next to new". `TOG=1` takes the same pose with the people look on and off.
 - `node tools/quick/look2-plan.js PORT PLACE PREFIX look=old 'VIEWS'`: plan views from above.
+
+## Helper report: the look pilot, light and camera (1 January 2027)
+
+**A proposal, built, the author has not seen it.** A new look, first in three places: the old town of Limoges (`street`), the school in Japan (`school`), New York 1989 (`newyork`). Other places join with a row each (see "To take it to a new place"). One switch turns it on and off, so that old and new can be compared at once. Everything else in the game is as it was.
+
+**The switch** (`look2.js`). The button "Look: new / old" at the top, or the key L. It loads the page again at the same place with the other look. The browser remembers it (`starfall-look2`); `?look=old` and `?look=new` in the address do the same. The new look is the default. L does nothing while a fight runs (there L is the leaf), in a text field, and together with Ctrl. In a place outside the list the button is dim. Other code asks `look2For(placeId)`. The places are the list `PILOT`.
+
+**With the switch off** nothing of the new look is loaded: no file, no picture. Proved with the same camera before this work and with the switch off: the same draw calls and triangles in all three places, and pictures that differ only by the film grain.
+
+**What the new look is** (two files; nothing in `post.js`, `site.js`, `town.js`, `yard.js` is changed; `main.js` has three new lines):
+
+- `look2-world.js`, `dress()`: what is added to a place after it is built.
+  - **A photographed sky** (Poly Haven, CC0, in `CREDITS.md`; 100 to 300 KB each, `data/sky2-*.jpg`). It is turned so that its sun sits on the sun of the place, and the place takes its light from it. Around the sun there is a warm glow. The photographs have their sun at another height than the game (school: 6 degrees against 15); the sky is tilted to fit, so the horizon is stretched on the side of the sun.
+  - **An exact shadow near the camera**: a second, small shadow picture of the sun that follows the camera (11 to 14 m to each side). The light of three.js reads it where it exists and the old wide one elsewhere (`cascade()` changes one line of the light code of three.js; without the second picture that line does what it did). Small things now have shadows: a bicycle, a flower box, a drain pipe. The old wide picture is drawn every sixth picture only.
+  - **A hand-held camera**: the camera sways a little, more when the hero runs. Not with "less motion", and not in the `?test` mode of the tools (there `scene.userData.look2.sway = true` switches it on). It never adds up in a pause.
+- `look2-post.js`, `look2Post()`: a second way to draw the picture, used only when the scene is one of the three. If anything in it fails, the old picture is drawn.
+  - **Shadows at the feet**: a short search towards the sun in the picture itself, laid into the sun light only.
+  - **A real dark end**: where the light of the sky does not reach (under awnings, in doorways, under cars) it gets clearly darker, but only in the shade, and never on lamps, signs or lit windows.
+  - **Sun and shade have two colours**, read from the real shadows, not from the brightness: warm stone in the sun, cool shade.
+  - **A sun that burns**: bright things shine into the air with a warm colour (the sun, lamps, paper windows, wet ground; a white wall in the sun does not), and very bright things end softly.
+  - **Air with depth**: more haze with distance, glowing towards the sun, and stronger light shafts (the old ones, times 1.5).
+  - **An eye** that gets used to bright and dark (fast to bright, slow to dark), within narrow limits.
+  - **One colour table for each place**, made from a few numbers (`table()`): the old town is a late morning with warm stone and cool shade; the school is the golden hour with deep teal shadows; New York is a film of 1989, a little faded, with a strong blue sky. Skin keeps its own colour (`skin`).
+  - **Blur of a fast camera** (copied from the Tokyo race); the hero stays sharp.
+  - The soft background takes 24 looks instead of 64.
+- All numbers are in two tables: `SKIES` in `look2-world.js` and `LOOKS` in `look2-post.js`. The comments above them say what each number does.
+
+**To take it to a new place:** (1) add its name to `PILOT` in `look2.js`; (2) make a sky: a "pure sky" from Poly Haven, 4k, `.hdr`, then `python3 tools/make/sky2.py in.hdr limoges/data/sky2-NAME.jpg`; write the `sunU` and `sunEl` that it prints into a new row of `SKIES`, and name the sky in `CREDITS.md`; (3) copy a row of `LOOKS` and change it by eye, with pictures of old and new side by side. The place must have `W.sun` (the only light with shadows), `W.SUN`, and a sky that is a ball with the numbers `sun`, `disc` and `t` (all places built with `site.js`, `town.js` or `yard.js` have them). A place that takes its light from itself (`W.bake`) needs `env: 'bake'`, one with an empty `bake()` needs `env: 'sky'`. To take only one part: every part can be switched off for a place, `scene.userData.look2.q = { contact: false }` (also `near`, `bold`, `eye`, `grade`, `blur`); that is how each part was tested alone.
+
+**A device that cannot do it.** `look2Post()` checks in the first pictures whether a shader failed, and catches every error of its drawing. Then the switch goes off and the page loads again once with the old look, at the same place (`bad()` in `look2-post.js`; the reason is kept in `starfall-look2-fail` for this visit). The eye can never make the picture black: a number that is not a number counts as "no change". Not tried on a real phone.
+
+**The debug box** (`debug-box.js`, one line in `index.html`, one in `main.js`): add `?debug` to any address, in any place, with the old or the new look. A text box over the picture says: errors of the page, shaders that failed, how many pictures the page draws in a second, three points of the finished picture (black or not), the picture level, what the picture chain draws into, and what the graphics card of the device can do. One screenshot of it from a phone is enough to find a fault.
+
+**A trap that cost an hour: never give a player an address with `?test`.** `?test` is the mode of the test tools: the game then builds `window.dbg` and does NOT start its picture loop, so the scene stays black while the top bar and the thumb circle live. A player who gets such an address sees a black old town on a phone, with the old and the new look: it happened. The debug box says so in capital letters.
+
+**Tools** (they need the machine with the browser, see `tools/README.md`): `tools/quick/look2-shot.js` (the same cameras with `look=old` and `look=new`, and one part switched off in the same picture), `look2-key.js` (the button and the key with a real key and a real click), `look2-motion.js` (the blur, the sway, draw calls of eight pictures in a row at three picture levels, and walking from a pilot place into other places and back), `look2-guard.js` (breaks a shader on purpose: the page must come back with the old look).
+
+**What it costs** (counted, not timed: the test machine draws in software, and no machine with a real graphics card could be rented, the project has a limit of zero for them):
+
+| Place, level High | Old: draw calls / triangles | New, five pictures of six | New, every sixth picture |
+|---|---|---|---|
+| Old town | 179 / 1.43 M | 178 / 1.43 M | 223 / 1.90 M |
+| The school | 283 / 1.21 M | 285 / 1.21 M | 390 / 1.54 M |
+| New York | 807 / 5.88 M | 811 / 5.90 M | 1029 / 7.71 M |
+
+(The row of New York was counted with the new people and things of the pilot in it; the other two without.) So about 4 to 7% more draw calls and 5% more triangles on average; the sixth picture is the one that draws both shadow pictures. If that picture stutters on a real card: `box` in `SKIES` smaller, or the number 6 in `nearShadow()` larger. In the picture chain itself: 8 more looks around each point and 10 steps towards the sun at half size, two very small passes for the eye, one pass for the blur only while the camera is fast, and 40 looks fewer for the soft background.
+
+**Tested** (rented machine, software drawing, tools with real keys):
+- The three places with the switch on and off, the same cameras, pictures of old and new side by side looked at (the sheets are not in the repository).
+- Switch off against the branch before this work: the same draw calls and triangles, pictures that differ by the grain only. Five other places with the switch on (museum, station, République, China, garage): the same as before.
+- The button and the key L with a real key and a real click: the same place after the reload; nothing in a text field, with Ctrl, or while the page has the class `fight`.
+- Walking in one visit from the old town into the museum, back, into the city hall, the school, New York and the station: the new look is there in the three places and nowhere else, no error.
+- The girl of the chooser in the old town: her skin keeps its colour.
+- The blur while the camera turns, and the sway (numbers of the camera and pictures).
+- As a phone (touch, a phone screen on its side, level Low chosen by the game): the old town is drawn with both looks, no error.
+- The guard: one shader broken on purpose, and the drawing broken on purpose: both times the page came back with the old look.
+
+**Not tested:** by hand; on a real phone; on a real graphics card (so nobody knows the real time for a picture); a real fight with the new look (only the key during one); the blur and the sway seen as a film (only single pictures); the levels Low and Very low seen in pictures side by side; any place outside the three with the new look (the tables have rows for these three only).
+
+**Open, and weak:**
+- The old town at its start view is much hazier towards the sun than before. That is wanted ("the end of the street disappears in light"), but it may be too much for the author: `air` and `halo` of `street` in `LOOKS`.
+- The dark end is clear under awnings and in doorways, weaker under cars (the wide search is 8 looks at half size: coarse, and it sees only what is in the picture).
+- Sun and shade colours come from the real shadow pictures, so beyond the wide shadow picture (far away) everything counts as lit.
+- The photographed sky is turned and tilted to the sun of the place; near the horizon on the side of the sun it is stretched.
+- Shadows at the feet see only what is in the picture: a thing that hides the feet takes the shadow away.
+- The colour tables were chosen by eye from pictures in software, never on a real screen beside the old look in motion.
+- The near shadow draws every caster of the place again (the places are a few big merged shapes, so cutting by distance saves nothing).
