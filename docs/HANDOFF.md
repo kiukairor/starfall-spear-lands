@@ -1074,3 +1074,60 @@ The lengths are measured (until 5% of the peak). The first thuds were too deep f
 - The sky of clouds costs one noise shader over the sky; on the lowest quality level it is the same shader.
 - The moon of the new look stands elsewhere than the old moon, so shadows differ from the old look on purpose.
 - The lit windows of the blocks are random at each visit (as before), with the new look there are more of them.
+
+## Wave 1: the take-off in Kabylia, built again behind the look switch (1 January 2027)
+
+**A proposal, built, the author has not seen it.** Place `liftoff`. With the switch off (key L, the button, `?look=old`) the place is the old one: `liftoff2.js` is never loaded. Story, words, keys, times and the way the ship flies are not changed.
+
+**What stands behind the switch**
+
+- **The field:** short grass that bends in the wind and lies down in the blast, a track with two ruts from the shed to the east, a stone shed (the `axxam` of the village) with crates, bags and a ladder, a fence, telephone poles with wires, a low wall of stones, olive terraces above, single olive trees round the field, footprints to the ship.
+- **The land:** 15 km drawn by numbers (`land(x, z)`): fields in several colours, olive rows, pale tracks, terraces, a lake, rock, the **Djurdjura** with snow in the north-west, the sea in the north-east.
+- **The village** on the next shoulder: houses in rows with lanes, stone and plaster walls, windows, tiled roofs, a free square with 34 small people who wave, one chimney that smokes, olive trees round it.
+- **The sky:** a photographed sky as a dome of its own. It fades out between 2.4 and 6.4 km, and the old sky of the Earth (`earthSky`) takes over, so the way to the stars has no cut.
+- **The clouds:** four real clouds cut out of that photograph (`data/clouds-liftoff.jpg`). They hang in the land as boards that face the camera, a few boards for each cloud, in a layer at about 600 to 700 m, with five towers and thin ones above. From the field one does not see them (they come in with height). At 9.5 to 10.6 s the ship is inside the layer: white, with streaks that come at it; then blue, and the clouds lie below.
+- **The take-off:** the ship stands level and lifts its nose in the first seconds. The beam of the engine has a white core and a blue rim and flickers. One ring of dust runs over the ground and lays the grass down. Under the engine the ground glows a little and its pattern wobbles.
+- **Softer shadows:** the near shadow of the new look is switched off in this place (it is made for a sun that stands still; here the sun turns with the ship), and the shadow picture of the sun is small on purpose (1024), so the edges are soft.
+
+**Files**
+
+- `liftoff2.js`: everything. `set2()` builds, `S2.begin()` moves it. Exports `land`, `terr`, `trackZ`, `GY`, `SEA`.
+- `liftoff.js`: three hooks (the import, `set2()` before `K.done`, `W.set2.begin()` before the updater).
+- Rows, each on a line of its own: `PILOT` (`look2.js`), `SKIES` (`look2-world.js`), `LOOKS` (`look2-post.js`), `PLACES` (`clutter.js`), `PLACE` (`patina.js`, with no stains: they are drawn in the space of the world and would swim on land that moves).
+- `data/sky2-liftoff.jpg`, `data/clouds-liftoff.jpg` (`tools/make/cloud-cuts.py` cuts the clouds out of a sky picture).
+- Tools: `tools/quick/liftoff-shots.js` (pictures and counts at story times, `ROBOT=1` flies through the rings), `tools/quick/liftoff-keys.js` (bad play with real keys; the plain address in any window size).
+
+**How it works, and how to reuse it**
+
+- **One group under the ship.** The old place keeps the ship at the middle and turns and drops the world. So everything new hangs in ONE group `G` (turn) with `L` inside (drop). **Every pattern is drawn in the space of the land, never of the world**, or it swims. A new thing on the field: add it to `L`, its height is `land(x, z) - GY`.
+- **The climb** is one curve in `S2.begin()`: `drop` and `zoff` from the story time. The land is hidden from 13.4 s.
+- **`sprites(parent, n, { map, soft, haze, near, wrap })`**: boards that face the camera, one draw call: puffs drawn by numbers, or cut-outs from a picture with four tiles (red = brightness, green = thickness). Used for the clouds, the white inside a cloud, the dust and the smoke. Another place with a wide view can use it as it is.
+- **`hazed(material)`** lays the blue of far air over any material of the land (this place has no fog of its own).
+- **The camera sees 400 m** in the game. While the land is there, this place sets near .4 and far 9600 and puts both back when it is left (`lens()`).
+- **The mirror picture of the ground** (`W.reflect`) is not drawn here: nothing in this place mirrors, and it would draw the land twice.
+- The beam of the engine is a new material on the old cone `W.fire` (the old material is kept in `userData.old`).
+
+**Numbers** (960 × 540, Medium, software drawing): old 91 to 95 draw calls, 0.27 million triangles. New: 80 draw calls and 1.53 million triangles before "Go", 67 and 1.52 million at 5 s, 51 and 1.49 million from 7.5 s, 23 to 28 calls and under 0.13 million triangles once the land is gone (from 13.4 s). High and Very low draw the same triangles. The budget was 139 calls and 2.5 million triangles.
+
+**Tested** (rented machine, software drawing): 
+- The whole flight with the robot through the rings (`ROBOT=1 liftoff-shots.js`, pictures at 14, 17, 20, 30, 45, 60, 70 and 76 s): the land, the clouds, the white, the blue, the old Earth and the stars follow each other with no cut and no page error.
+- Bad play with real keys (`liftoff-keys.js bad`, two runs): S, A, D, W and the arrows held before and after "Go", other keys in between. The ship was pushed to its left limit and to the ground; the flight reached its end; no page error. (The first run also pressed Tab, and Tab with Space on the button "Places" starts any place again: that is the page, and the tool no longer does it.)
+- The plain address `/limoges/#liftoff` without `?test`: it draws with the new look in a phone-sized window (390 × 844) and a laptop-sized one (1366 × 768), at the title with the menu over it. In software the tool could not click "Start" in time there, so the flight itself at the plain address was seen only with the old look.
+- Picture levels High, Medium and Very low: pictures before "Go" and at 5 s.
+- The switch off, next to the author's branch at the same story times: the same pictures at 0.1, 1.2 and 5 s (only the streaks of air differ, they are placed by chance). At 10.8 s the old clouds differ, and they are placed by chance as well. The old draw calls and triangles are the same numbers.
+- `node --check` on every changed file.
+
+**Not tested:** by hand; on a real phone; on a real graphics card (nobody knows the real time for a picture); with sound; as a film (only single pictures); the girl as the hero; a controller or touch.
+
+**Open, and weak**
+
+- **Heat shimmer is a fake.** The picture behind the beam is not bent: that would need a change in the shared last pass, or a second drawing of the place. Only the ground pattern wobbles and glows, and the beam flickers.
+- **The clouds are flat boards.** From the side and from above they read as clouds; when the camera passes close by one, it fades instead of being flown through. The white inside the layer is a veil over the whole picture, not the cloud one saw coming.
+- **Between 12.7 and 14 s** a second thin veil hides that the land is taken away. Whoever looks for it sees the mountains fade into white.
+- **The village is 200 m away** and is made of simple houses with painted walls. It is good from the air at 5 s; nobody can walk there. The people on the square are small waving figures, not the people of the story.
+- **The shed stands by the track** at the west edge. If the ship is pushed fully to the left before "Go", its wing tip comes within a few metres of the shed and its things. Nothing of the new set stands where the ship can be pushed (a low wall that did was taken away).
+- **The sun of the sky photograph** stands higher than a winter sun in Kabylia would.
+- **1.5 million triangles** is much for a phone. The lowest picture level draws the same land; nothing is made simpler for it yet.
+- The old clouds (`W.puffs`) and the old hills are only hidden, not removed.
+- **At the title** (before "Start") the hero stands on top of the ship. The old look does the same; it was not changed.
+- The dust ring is a pale band on the ground with small puffs over it. It is thin on purpose: big puffs near the camera looked like cotton pads.
