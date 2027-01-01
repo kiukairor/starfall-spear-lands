@@ -16,8 +16,8 @@ const { chromium } = require('playwright'); (async () => {
   while (t < 170) {
     if (mode === 'still' && t < 24) await hold(); else if (mode === 'wrong' && t < 10) { aim = 'back'; await hold('KeyW'); } else if (mode === 'wrong' && t < 14) { aim = 'papi'; await hold('KeyW'); } else if (mode === 'ahead') { aim = 'door'; await hold('KeyW', 'ShiftLeft'); } else { aim = 'door'; await hold('KeyW'); }
     const s = await step(2); t += 2; min = Math.min(min, s.d); console.log(mode, t + 's', JSON.stringify(s)); if (s.place !== 'The walk with Papi') break;
-    if (mode === 'good' && t === 8) { await p.evaluate(() => { const c = dbg.W.clock; dbg.view(c.x - .42, c.y - .35, c.z + 2.75, c.x, c.y, c.z, 17, 2.8, 0); }); await p.screenshot({ path: pre + 'good-clock.jpg', type: 'jpeg', quality: 82, timeout: 150000 }); }
     if ((mode === 'good' || mode === 'girl') && (t === 8 || (/MUSEUM/.test(s.said.join()) && !shots++))) await shot(t === 8 ? 'walk' : 'museum-seen');
+    if (mode === 'good' && t === 8) { await p.evaluate(() => { const c = dbg.W.clock; dbg.view(c.x - .42, c.y - .35, c.z + 2.75, c.x, c.y, c.z, 17, 2.8, 0); }); await p.screenshot({ path: pre + 'good-clock.jpg', type: 'jpeg', quality: 82, timeout: 150000 }); }
     if (/Go in/.test(s.act)) { if (!into++) await shot('door'); await hold(); await (touch ? p.tap('#act') : p.keyboard.press('KeyE')); for (let i = 0; i < 40; i++) { await step(.5); await p.waitForTimeout(400); if (await p.evaluate(() => dbg.st === 'walk' && dbg.here.name !== 'The walk with Papi')) break; } } }
   await hold(); const m = await step(7); console.log(mode, 'after', t + 's of play. Then:', JSON.stringify(m)); console.log(m.place === 'A Cup of Trouble' ? 'ok  in the museum' : 'BAD not in the museum', '| nearest to Papi', min, min < .35 ? 'BAD through Papi' : 'ok'); if (mode === 'good' || mode === 'girl') await shot('in');
   await b.close(); })();
