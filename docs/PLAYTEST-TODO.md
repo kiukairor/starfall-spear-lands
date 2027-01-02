@@ -3,7 +3,7 @@
 **The author gave the go on 2 January 2027: all 27 points are being built.** Each point says "Done" when it is built; everything decided by a helper is a proposal, the author has not seen it. The author played the main game and gave these points. They are sorted by place here; the meaning is the author's.
 
 ## Museum
-1. When Papi loses his arm and ARIA explains what is happening, the screen is grey, as if the camera were stuck in the back of the hero. (Repair.)
+1. When Papi loses his arm and ARIA explains what is happening, the screen is grey, as if the camera were stuck in the back of the hero. (Repair.) **Partly, 2 Jan 2027:** the grey screen did not come back in our tests (software drawing). Now the camera hides the hero whenever it would sit in the back of the hero, in every place. The author should look again.
 2. The hero must not trust ARIA at once. First he tries to talk to Papi and explain what is happening. But everybody freezes, so he follows ARIA because he has no other choice.
 3. The question about the river (the Vienne) is an easy one: the hero should say so.
 
