@@ -12,7 +12,7 @@
 5. Why does he talk with ARIA at this moment about memories of his old self and of Senegal? (Move it or take it out.) **Done, 2 Jan 2027:** the two memory talks are taken out of the school (a proposal, built; the author has not seen it).
 
 ## Tokyo
-6. Kaz should suspect the hero first: the hero comes out of the closet, and Kaz's grandfather is found dead.
+6. Kaz should suspect the hero first: the hero comes out of the closet, and Kaz's grandfather is found dead. **Done, 2 Jan 2027:** one sees the hero use Mr. Arata's trick to lift the bolt, so Kaz suspects the hero first; the boot prints and the gold dust clear the hero (a proposal, built; the author has not seen it).
    - **The locked door does not make sense (the author, 1 January 2027):** how did they get into the grandfather's room if it was closed? Today the scene starts with both of them inside, and Kaz asks "It was locked. How did you open that?" "I don't know. My hands knew." But later the clue at the door says that the key *and* the bolt are on the inside, so nobody can open it from outside. (`clocks.js`)
    - *Suggestion, not decided:* one sees the hero do it: a hidden trick in the door that lifts the bolt from outside. Kaz: "Only my grandfather knew that." So the hero is the first suspect (point 6), and later one understands that the older self of the hero had learned it from Mr. Arata.
 7. The race should be longer. (Asked for a second time.) **Done, 2 Jan 2027:** Race 1.5 times as long (5.2 km), time limit grows with it (150 s). A car that is hit from behind now flies to the side and stays there. A run with no keys pressed finishes in 141 s (the old race did not finish in time). Proposal, built, the author has not seen it.
