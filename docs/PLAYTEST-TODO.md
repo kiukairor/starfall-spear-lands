@@ -4,8 +4,8 @@
 
 ## Museum
 1. When Papi loses his arm and ARIA explains what is happening, the screen is grey, as if the camera were stuck in the back of the hero. (Repair.) **Partly, 2 Jan 2027:** the grey screen did not come back in our tests (software drawing). Now the camera hides the hero whenever it would sit in the back of the hero, in every place. The author should look again.
-2. The hero must not trust ARIA at once. First he tries to talk to Papi and explain what is happening. But everybody freezes, so he follows ARIA because he has no other choice.
-3. The question about the river (the Vienne) is an easy one: the hero should say so.
+2. The hero must not trust ARIA at once. First he tries to talk to Papi and explain what is happening. But everybody freezes, so he follows ARIA because he has no other choice. **Done, 2 Jan 2027:** the hero first says no to the voice and tries to tell Papi; everybody is frozen, so the hero follows ARIA until Papi moves.
+3. The question about the river (the Vienne) is an easy one: the hero should say so. **Done, 2 Jan 2027:** after the river question the hero says it was easy.
 
 ## The samurai school
 4. The hero seems to fight the master first. The master must be the last one he fights.
