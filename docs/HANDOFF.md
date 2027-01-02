@@ -1594,3 +1594,12 @@ A proposal, built, the author has not played it. The author: "in tokyo race we w
 10. **Beaubreuil, the court in the shade: not done.** Tried `amb` (no change to see), `shadeC` and the `lift` of the grade: none lifts the shade of the trees on the court without making the whole quarter milky, and the row is shared with `last` and `after`. It needs the light of the place itself.
 - **Found on the way** (`look2-post.js`, one condition and a comment): a picture drawn while a place was still being built failed and switched the new look off for good. Seen when the walk with Papi was opened after another place; the old code had it too.
 - **Test:** `node tools/quick/repairs-keys.js PORT tab PLACE`, `... touch`, `... china`: real keys and real touches, it prints ok or FAULT. **Not tested:** by hand, on a real phone, on a real graphics card, with a controller; a whole race with the new driver in the real loop (the race robot that drives into everything ran its 100 s with two wrecks and no error, too late as before).
+
+## Playtest list, 2 Jan 2027 (docs/PLAYTEST-TODO.md)
+All 27 points were worked on; each point carries its own note there. Point 1 (grey screen) is only partly done.
+Built as proposals that the author has not seen: 6 (the trick in the door), 10, 15 (waterfall and the shore with the statue),
+16 (Sarah's gold), 19 (recipes from La Reunion).
+- Falls: `Fight.way()` in `fight.js` picks back, side or face from the blow and the room; `p.fallOff` carries it to `lay` and `sprawl` in `fighter.js`.
+  Friendly bouts still end with a bow. Seen with staged blows only.
+- The shore at the end of the river is a small set of its own, built and removed inside `rapids.js`.
+Not tested: real keys and phone, new voices by ear, clothes while fighting or running.
