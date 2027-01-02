@@ -28,7 +28,7 @@
 
 ## Georgia
 12. The right ear of the headset, in the corn. (Repair; look at it first, the note is short.) **Done, 2 Jan 2027:** the ear cups of the hero’s headphones were built inside out: from behind the shoulder one looked into a hollow cup with the band stuck inside. Both cups are solid now (also for the girl).
-13. The uncle looks as old as the lady in the printing room.
+13. The uncle looks as old as the lady in the printing room. **Done, 2 Jan 2027:** the uncle has white hair, an older face and glasses now (a proposal, built; the author has not seen it).
 14. The canoe is too slow, and the picture still blinks at the end. (Repair.) **Done, 2 Jan 2027:** The canoe is about 1.4 times faster (a slow robot hits no more stones than before). The white flash at the end is gone: the page turns into the newspaper softly. Not seen on a real graphics card.
 15. The river ends with a big fall. When the hero stands up, he is in New York.
     - **The joke at the end (the author, 1 January 2027), on top of the other changes:** when the hero feels that he has escaped them, he says "Oh, my liberty is back!" Then comes the big fall, and he wakes up in front of the Statue of Liberty.
