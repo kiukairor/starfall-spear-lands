@@ -116,7 +116,7 @@ export function heroKind(kind) {
   const k = warm ? 'girlhot' : 'girl', f = c.skin ? tone(BASE.girl, SKINS[c.skin], c.skin > 2 ? 1.14 : 1) : null, hair = HAIR[c.skin], eye = c.skin ? [530, 1910, 52, c.skin > 1 ? [74, 46, 30] : [104, 74, 44]] : null;
   return { kind: k, girl: 1, legs: legs(c), bc: f || !plain ? painted(id + k + 'b', k + '_body_c.jpg', k + '_body_m.jpg', { skin: f, zone: [warm ? null : st[1], warm && st[2] ? st[2].map(v => v * 1.5) : st[2], st[3]], zoneL: warm ? [30, 190, 75] : [146, 46, 75] }) : null,
     hc: f || !plain ? painted(id + 'gh', 'girl_head_c.jpg', 'girl_head_m.jpg', { skin: f, hair, hairL: 104, zone: [st[3], null, null], zoneL: [200, 1, 1], eye }) : null,
-    async dress(out, tools) { const b = out.B[out.ix.LEye].pos; out.parts[1].material.roughness = c.skin > 2 ? .52 : .70; { const m = out.parts[1].material; if (m.normalScale && !m.userData.deep) { m.userData.deep = 1; m.normalScale.multiplyScalar(1.5); } } if (warm) { summer(out, tools); tools.swim(); } else { const h = await hoodie(out, tools, st, c.style); phones(out, { y: b.y - .013, w: h.wide + .016, top: h.top, hz: b.z - .078, s: 1 }); } } };
+    async dress(out, tools) { out.girl = c.girl; const b = out.B[out.ix.LEye].pos; out.parts[1].material.roughness = c.skin > 2 ? .52 : .70; { const m = out.parts[1].material; if (m.normalScale && !m.userData.deep) { m.userData.deep = 1; m.normalScale.multiplyScalar(1.5); } } if (warm) { summer(out, tools); tools.swim(); } else { const h = await hoodie(out, tools, st, c.style); phones(out, { y: b.y - .013, w: h.wide + .016, top: h.top, hz: b.z - .078, s: 1 }); } } };
 }
 
 // ---- the hero grown up. A man with a white beard, or a woman with white hair: the same sunglasses, long sleeves, and the skin of the hero
