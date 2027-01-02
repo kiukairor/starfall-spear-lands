@@ -8,8 +8,8 @@
 3. The question about the river (the Vienne) is an easy one: the hero should say so. **Done, 2 Jan 2027:** after the river question the hero says it was easy.
 
 ## The samurai school
-4. The hero seems to fight the master first. The master must be the last one he fights.
-5. Why does he talk with ARIA at this moment about memories of his old self and of Senegal? (Move it or take it out.)
+4. The hero seems to fight the master first. The master must be the last one he fights. **Done, 2 Jan 2027:** the lessons with the master stay at the start, the real fight with the master comes last, after the Iron Guest.
+5. Why does he talk with ARIA at this moment about memories of his old self and of Senegal? (Move it or take it out.) **Done, 2 Jan 2027:** the two memory talks are taken out of the school (a proposal, built; the author has not seen it).
 
 ## Tokyo
 6. Kaz should suspect the hero first: the hero comes out of the closet, and Kaz's grandfather is found dead.
