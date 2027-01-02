@@ -19,7 +19,7 @@
 8. When the hero hits cars or things, he says that Kaz won't be happy.
 9. The three other cars have crashes too, and the film scene shows them: on arriving in time, one also sees all the cars crash.
 10. The tower, men with helmets. The hero asks if they are the drivers. "Why?" "Because of the helmet?" "No." "Then why wear a helmet?" "Why not?" Then he steals a helmet and walks past one of them, who takes him for one of their team, until a team mate recognises the shoes. Then they fight.
-11. A greenish thing like a bottle floats on the Lumen on the roof of the tower. (Repair.)
+11. A greenish thing like a bottle floats on the Lumen on the roof of the tower. (Repair.) **Done, 2 Jan 2027:** it was the tea flask of the red tool cart, placed at the wrong spot so that it hung at the Lumen. It stands on the cart now.
 
 - **More on the race (the author, 1 January 2027, after playing it again):**
     - He did not see the enemy cars crash. (Today one only crashes when its attack misses, when it is pushed into a wall or into traffic, or after four hits.)
