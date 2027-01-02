@@ -27,7 +27,7 @@
     - **When he hits a car from behind, it stays stuck in front of him and turns on itself.** "It should just crash, not always block me in this very weird way." The likely cause: `bump` in `tokyo/drive.js` puts the hero right behind the car he hit, and `placeCars` turns that car back and pulls it into a lane, so it goes on in front of him. It should fly off to the side and stay a wreck. How the hero's own car drives stays as it is.
 
 ## Georgia
-12. The right ear of the headset, in the corn. (Repair; look at it first, the note is short.)
+12. The right ear of the headset, in the corn. (Repair; look at it first, the note is short.) **Done, 2 Jan 2027:** the ear cups of the hero’s headphones were built inside out: from behind the shoulder one looked into a hollow cup with the band stuck inside. Both cups are solid now (also for the girl).
 13. The uncle looks as old as the lady in the printing room.
 14. The canoe is too slow, and the picture still blinks at the end. (Repair.)
 15. The river ends with a big fall. When the hero stands up, he is in New York.
