@@ -1,6 +1,6 @@
 # To do after the author's play-through (1 January 2027)
 
-**Stored only. Do not build any of this before the author says so** ("don't perform them, just store them"). The author played the main game and gave these points. They are sorted by place here; the meaning is the author's.
+**The author gave the go on 2 January 2027: all 27 points are being built.** Each point says "Done" when it is built; everything decided by a helper is a proposal, the author has not seen it. The author played the main game and gave these points. They are sorted by place here; the meaning is the author's.
 
 ## Museum
 1. When Papi loses his arm and ARIA explains what is happening, the screen is grey, as if the camera were stuck in the back of the hero. (Repair.)
@@ -38,7 +38,7 @@
 16. He can buy clothes there (optional) with some gold that the lady gave him before he had to flee.
 
 ## The ship
-17. The Pocket Hoshi is hidden behind the blue cup on the desk. (Repair.)
+17. The Pocket Hoshi is hidden behind the blue cup on the desk. (Repair.) **Done, 2 Jan 2027:** the blinking Pocket Hoshi at the start of the tower lay inside the desk, behind the blue vase. It now stands on the desk top, and both film shots look at it.
 
 ## All fights, later
 18. People who fall or lose always jump back and land on their back. They could fall on the side or to the front, depending on the blow and where they stand. ("To be fixed later.")
