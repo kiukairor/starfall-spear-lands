@@ -62,3 +62,22 @@
     - *Bug found:* with "Keys: two hands" the button says "Shout · E", but E belongs to the left half of the keys and only turns him left. Space, Enter or a click shouts. (`mountain-story.js`, `main.js`; look at every other place with `W.two` and a button, too.)
     - *Should be clearer:* keep "Left / right: turn. Space: shout." on the screen the whole time, show the three directions, and say after a wrong answer where he has not tried yet.
     - *Without sound:* the author played it with the sound off, heard "That's a view" as text, and did not understand that it means "wrong way, turn first". The scene must be clear without sound: near or far must be seen, and a wrong answer must say "Turn, and shout again".
+
+## Second list (the author, 2 January 2027, after playing the full story). Open: being built
+The author gave the go for all of it, and also asked to check points 1 to 17 again in the game as it is now.
+
+28. **Winter jackets slimmer** (Tokyo and New York, boy and girl). They still look inflated, the red college jacket most of all.
+29. **The tower, the chase:** if the hero does not run fast enough, the men just overtake him and do nothing. Being caught must mean something.
+30. **The ship: the Pocket Hoshi lies in a weird way on the console.** It should lie or stand there as a person would put it down.
+31. **The cheese is never properly introduced.** In Georgia one suddenly learns that he has a cheese. He could simply find it in the ship, and ARIA says that this is new.
+32. **ARIA no longer says "I don't like new", but "I don't know if I like new".** Because new can also mean that she will not lose him again.
+33. **A style all in black,** to choose from the beginning.
+34. **The end of Kabylia, repairing and checking the ship:** the lady works in the air instead of on the ship.
+35. **Sonia in Lille is Kabyle. She should not teach computing.** She receives the cheese and gives a key element to go on.
+36. **"Eleven times he burned his hands ... and today, a blanket":** it should be said that it is a Kabyle blanket, so it can do anything.
+37. **From Beaubreuil to Beaublanc one takes the bus 10 and the trolley.**
+38. **The hat often looks weird:** one sees his forehead between the hood and the hat.
+39. **Shiyo, when he grows and throws fire, sounds more like an engine than a dragon.**
+40. **Hands and falls are a bit broken:** taking Shiyo out of the pocket, how people fall during and after a fight, how the hero falls from Shiyo, and the like. All of it needs repair.
+41. **From warm clothes to a T-shirt in La Reunion is not explained.** In New York ARIA says: fine for the new look, but please take something for hot weather, I have a feeling. If he does not, he complains in La Reunion that he is too hot in long sleeves, and ARIA says "I told you so".
+42. **The end of the story is of lower quality than the rest,** in the graphics and in the way one scene goes over into the next. First a review, then the repair.
