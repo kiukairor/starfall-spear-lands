@@ -175,7 +175,7 @@ function contact2(F, N, a, d) {
   F.slowTo = .15; F.slowT = .9;
   if (d.hero && Skills.has('wind') && !F.again && !F.training) { F.again = 1; d.life = 1; d.lastHit = F.clock + .8; F.marks(); snd.gust?.(); F.shake = 1; for (const q of F.foes) if (!q.down) { q.push.set(q.x - d.x, 0, q.z - d.z).normalize().multiplyScalar(5); q.act = 'open'; q.t = -1.2; q.hold('open', 16); q.ai.combo = 0; } const e = document.getElementById('tip'); e.textContent = 'Second wind!'; e.className = 'on'; setTimeout(() => { if (e.textContent === 'Second wind!') e.className = ''; }, 1600); return; }
   if (d.hero) { F.over = .01; F.won = false; return; }
-  d.down = .01; F.last = d;
+  d.down = .01; d.by = a; F.last = d;
   if (F.duo) { if (F.foes.some(q => !q.down)) F.onDown?.(1); else { F.over = .01; F.won = true; } } else if (F.i < F.foes.length - 1) { F.i++; const q = F.foe; q.ai.m = 'circle'; q.ai.t = 1.7; F.onDown?.(F.i); } else { F.over = .01; F.won = true; }
 }
 

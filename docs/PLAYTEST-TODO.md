@@ -41,7 +41,7 @@
 17. The Pocket Hoshi is hidden behind the blue cup on the desk. (Repair.) **Done, 2 Jan 2027:** the blinking Pocket Hoshi at the start of the tower lay inside the desk, behind the blue vase. It now stands on the desk top, and both film shots look at it.
 
 ## All fights, later
-18. People who fall or lose always jump back and land on their back. They could fall on the side or to the front, depending on the blow and where they stand. ("To be fixed later.")
+18. People who fall or lose always jump back and land on their back. They could fall on the side or to the front, depending on the blow and where they stand. ("To be fixed later.") **Done, 2 Jan 2027:** in the fights where somebody is knocked down, the blow decides: a thrust on the back, a sweep onto the side it goes to, a blow from above or from behind on the face; if there is no room, another way. The friendly bouts end with a bow as before.
 
 ## New ideas (stored too, not to be built before the author says so)
 19. **The cellar: Papi's secret recipes from La Réunion.** Papi comes from La Réunion, and the cellar also holds his secret recipes from the island. **Done, 2 Jan 2027:** a notebook of recipes from La Reunion lies in the cellar; Papi's soup is his mother's; Elie says one line about it (a proposal, built; the author has not seen it).
