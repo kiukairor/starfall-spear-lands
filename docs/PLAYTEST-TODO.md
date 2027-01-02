@@ -35,7 +35,7 @@
     - *To solve when it is built:* today the chapter ends quietly on the bank: the printed page fills the picture and becomes a newspaper, and behind it is New York (`rapids.js`). The fall takes the place of that, or the page comes before it. The statue stands on an island, so he can wake up on the shore of the city with the statue across the water, close and large. (Suggestions, not decided.)
 
 ## New York
-16. He can buy clothes there (optional) with some gold that the lady gave him before he had to flee.
+16. He can buy clothes there (optional) with some gold that the lady gave him before he had to flee. **Done, 2 Jan 2027:** Sarah gives a bit of gold as the hero leaves; it is money in the purse for the shop in New York (optional).
 
 ## The ship
 17. The Pocket Hoshi is hidden behind the blue cup on the desk. (Repair.) **Done, 2 Jan 2027:** the blinking Pocket Hoshi at the start of the tower lay inside the desk, behind the blue vase. It now stands on the desk top, and both film shots look at it.
